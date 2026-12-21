@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>查詢建築管理或地籍圖資資料聯繫單【第 64 版 (V64)】</title>
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 6mm 10mm 6mm 10mm;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: #f4f4f4;
+            color: #000000;
+            font-family: "標楷體", "DFKai-SB", "BiauKai", "KaiTi", serif;
+            -webkit-print-color-adjust: exact;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px 0;
+        }
+
+        /* 頂部操作工具列（列印時自動隱藏） */
+        .top-toolbar {
+            width: 185mm;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #ffffff;
+            padding: 8px 16px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            font-family: "微軟正黑體", sans-serif;
+        }
+
+        .toolbar-info {
+            font-size: 15px;
+            font-weight: bold;
+            color: #333333;
+        }
+
+        .toolbar-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-tb {
+            font-family: "微軟正黑體", sans-serif;
+            font-size: 13px;
+            font-weight: bold;
+            padding: 5px 12px;
+            border: 1px solid #333333;
+            background: #ffffff;
+            color: #000000;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-tb:hover {
+            background: #e6e6e6;
+        }
+
+        .btn-print {
+            background: #1b5e20;
+            color: #ffffff;
+            border-color: #1b5e20;
+        }
+        .btn-print:hover {
+            background: #2e7d32;
+        }
+
+        /* 主 A4 容器 */
+        .page-container {
+            width: 185mm;
+            background: #ffffff;
+            padding: 4mm 6mm;
+            box-shadow: 0 0 10px rgba(0,0,0,0.15);
+            position: relative;
+        }
+
+        .form-title {
+            text-align: center;
+            font-size: 23px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            margin-bottom: 14px;
+        }
+        
+        /* 表格區塊與右側標籤外掛結構 */
+        .block-wrapper {
+            position: relative;
+            margin-right: 24px;
+            margin-bottom: 14px;
+        }
+
+        .block-wrapper:last-child {
+            margin-bottom: 0;
+        }
+        
+        /* 懸掛於黑框外右側頁緣的豎標 */
+        .outer-side-label {
+            position: absolute;
+            right: -22px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 15px;
+            font-weight: bold;
+            line-height: 1.25;
+            text-align: center;
+            width: 18px;
+        }
+
+        .form-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 2px solid #000000;
+            table-layout: fixed;
+        }
+
+        .form-table td {
+            border: 2px solid #000000;
+            padding: 7px 6px;
+            vertical-align: top;
+            font-size: 15px;
+            line-height: 1.48;
+            position: relative;
+            overflow: hidden;
+            word-break: break-all;
+        }
+
+        /* 儲存格內懸浮編輯按鈕 */
+        .cell-edit-btn {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            font-family: "微軟正黑體", sans-serif;
+            font-size: 12px;
+            padding: 1px 5px;
+            background: #2980b9;
+            color: #ffffff;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            opacity: 0.85;
+            transition: opacity 0.2s ease;
+            z-index: 5;
+        }
+
+        .cell-edit-btn:hover {
+            opacity: 1;
+            background: #1a5276;
+        }
+
+        /* 最左側欄位：橫向排版、兩字一換行、置中 */
+        .left-header-cell {
+            width: 3.2em;
+            text-align: center;
+            vertical-align: middle !important;
+            font-weight: bold;
+            font-size: 15px;
+            line-height: 1.35;
+            padding: 4px 2px !important;
+            white-space: nowrap;
+        }
+
+        .left-header-cell div {
+            white-space: nowrap;
+            letter-spacing: 2px;
+        }
+
+        .field-title {
+            font-weight: bold;
+            margin-bottom: 2px;
+            white-space: nowrap;
+        }
+
+        .nowrap-line {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+
+        .flex-row {
+            display: flex;
+            align-items: flex-end;
+            width: 100%;
+            white-space: nowrap;
+            margin-bottom: 2px;
+            overflow: hidden;
+        }
+
+        .flex-1 {
+            flex: 1;
+        }
+        .flex-row .line-underline.flex-1 {
+            display: inline-block;
+            text-align: center;
+        }
+
+        .indent-1 {
+            padding-left: 12px;
+        }
+        .indent-2 {
+            padding-left: 24px;
+        }
+
+        /* 滿版或固定底線 + 動態填寫文字容器：採用 display: inline 確保與左右文字基線 100% 同高平齊 */
+        .line-underline {
+            display: inline;
+            border-bottom: 2px solid #000000;
+            font-weight: bold;
+            font-size: inherit;
+            font-family: inherit;
+            padding: 0 3px;
+            white-space: nowrap;
+        }
+
+        .w-nano { min-width: 20px; }
+        .w-micro { min-width: 30px; }
+        .w-vshort { min-width: 40px; }
+        .w-short { min-width: 60px; }
+        .w-medium { min-width: 90px; }
+        .w-docno { min-width: 110px; }
+        .w-bureau-line { min-width: 108px; }
+        .w-office-line { min-width: 58px; }
+
+        .black-hr {
+            border: none;
+            border-top: 1px solid #000000;
+            margin: 5px 0;
+        }
+
+        .stamp-title {
+            font-weight: normal;
+            white-space: nowrap;
+        }
+
+        .time-title {
+            white-space: nowrap;
+        }
+        .time-values {
+            padding-left: 2.2em;
+            display: flex;
+            justify-content: space-between;
+            white-space: nowrap;
+        }
+
+        /* 回復資料欄（Cell 6）專用美化：字體稍微緊湊，確保畫面與列印 100% 不跨頁 */
+        .cell6-container {
+            font-size: 13.8px;
+            line-height: 1.45;
+            letter-spacing: -0.2px;
+            overflow: hidden;
+        }
+
+        .notice-text {
+            font-size: 12.5px;
+            font-weight: bold;
+            line-height: 1.35;
+            margin-top: 6px;
+            letter-spacing: normal;
+        }
+
+        /* Modal 彈出編輯視窗樣式 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-card {
+            background: #ffffff;
+            width: 580px;
+            max-width: 94vw;
+            max-height: 88vh;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            font-family: "微軟正黑體", sans-serif;
+        }
+
+        .modal-header {
+            background: #2c3e50;
+            color: #ffffff;
+            padding: 12px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .modal-close {
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .modal-body {
+            padding: 18px;
+            overflow-y: auto;
+            font-size: 15px;
+            line-height: 1.6;
+            color: #222222;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 4px;
+            color: #333333;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 6px 10px;
+            font-size: 15px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .form-control:focus {
+            border-color: #2980b9;
+            box-shadow: 0 0 4px rgba(41, 128, 185, 0.3);
+        }
+
+        .form-row-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .modal-footer {
+            background: #f8f9fa;
+            padding: 12px 18px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            border-top: 1px solid #eeeeee;
+        }
+
+        .btn-modal {
+            padding: 7px 16px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-save {
+            background: #27ae60;
+            color: #ffffff;
+        }
+        .btn-save:hover {
+            background: #219150;
+        }
+
+        .btn-cancel {
+            background: #95a5a6;
+            color: #ffffff;
+        }
+        .btn-cancel:hover {
+            background: #7f8c8d;
+        }
+
+        /* 列印模式下隱藏所有 UI 按鈕與浮層，並嚴格鎖定單頁高度 */
+        @media print {
+            html, body {
+                height: 100%;
+                overflow: hidden;
+                background: #ffffff;
+                padding: 0;
+            }
+            .top-toolbar, .cell-edit-btn, .modal-overlay {
+                display: none !important;
+            }
+            .page-container {
+                width: 100%;
+                box-shadow: none;
+                padding: 0;
+                page-break-after: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 頂部功能列 -->
+    <div class="top-toolbar">
+        <div class="toolbar-info">
+            📋 查詢建築管理或地籍圖資資料聯繫單【第 64 版 (V64)】
+        </div>
+        <div class="toolbar-btns">
+            <button class="btn-tb btn-print" onclick="window.print()">🖨️ 列印 / 導出 PDF</button>
+            <button class="btn-tb" onclick="resetAllData()">🔄 清空內容</button>
+        </div>
+    </div>
+
+    <div class="page-container">
+        <!-- 大標題 -->
+        <div class="form-title">查詢建築管理或地籍圖資資料聯繫單</div>
+
+        <!-- ================= 查詢聯 ================= -->
+        <div class="block-wrapper">
+            <div class="outer-side-label">
+                <div>︵</div>
+                <div>查</div>
+                <div>詢</div>
+                <div>聯</div>
+                <div>︶</div>
+            </div>
+            <table class="form-table">
+                <colgroup>
+                    <col style="width: 3.2em;">
+                    <col style="width: 48%;">
+                    <col style="width: 48%;">
+                </colgroup>
+                <tr>
+                    <td class="left-header-cell">
+                        <div>案件</div>
+                        <div>處理</div>
+                        <div>機關</div>
+                    </td>
+                    <!-- 欄位 1：案件處理機關 -->
+                    <td>
+                        <button class="cell-edit-btn" onclick="openEditModal('sec1')">✏️ 編輯本欄</button>
+                        <div class="field-title">地政機關：</div>
+                        <div class="indent-1">
+                            <div class="nowrap-line"><span id="val_sec1_cb1">□</span> 台東縣 <span class="line-underline" id="val_sec1_land_office">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> 地政事務所 /</div>
+                            <div class="nowrap-line"><span id="val_sec1_cb2">□</span> 金門縣 &nbsp;&nbsp; <span id="val_sec1_cb3">□</span> 連江縣地政局</div>
+                        </div>
+                        <div style="height: 4px;"></div>
+                        <div class="field-title">主管建築機關：</div>
+                        <div class="indent-1" style="font-size: 13.8px; letter-spacing: -0.2px;">
+                            <div class="nowrap-line"><span id="val_sec1_cb4">☑</span> <span class="line-underline" id="val_sec1_build_city">台東縣</span> 市（縣）政府</div>
+                            <div class="nowrap-line"><span style="visibility: hidden;">□ </span><span class="line-underline" id="val_sec1_build_bureau">建設處</span> 局（處）</div>
+                            <div class="nowrap-line"><span style="visibility: hidden;">□ </span><span class="line-underline" id="val_sec1_build_office">建築管理科</span> 區（鄉鎮市）公所</div>
+                            <div class="flex-row" style="margin-top: 2px;">
+                                <span><span id="val_sec1_cb5">□</span> 其他：</span><span class="line-underline flex-1" id="val_sec1_build_other">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                            </div>
+                        </div>
+                        <div style="height: 6px;"></div>
+                        <div>
+                            <div class="nowrap-line">聯絡電話：( <span class="line-underline" id="val_sec1_tel_code">089</span> ) <span class="line-underline" id="val_sec1_tel_num">851936</span> 分機 <span class="line-underline" id="val_sec1_tel_ext">&nbsp;&nbsp;&nbsp;</span></div>
+                            <div class="nowrap-line">傳真電話：( <span class="line-underline" id="val_sec1_fax_code">089</span> ) <span class="line-underline" id="val_sec1_fax_num">853140</span></div>
+                        </div>
+                    </td>
+                    <!-- 欄位 2：查詢事由 -->
+                    <td>
+                        <button class="cell-edit-btn" onclick="openEditModal('sec2')">✏️ 編輯本欄</button>
+                        <div>
+                            <div class="field-title">查詢事由：</div>
+                            <div class="nowrap-line">(收件案號 / 公文號：</div>
+                            <div class="nowrap-line" style="padding-left: 0.3em; font-size: 13.5px; letter-spacing: -0.3px;"><span class="line-underline flex-1" id="val_sec2_doc_no">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>)</div>
+                            <hr class="black-hr">
+                            <div class="stamp-title">承辦人（職章）：</div>
+                            <div class="stamp-box-normal" style="height:36px;"></div>
+                            <div class="stamp-title">單位主管(職章)：</div>
+                            <div class="stamp-box-normal" style="height:36px;"></div>
+                            <div class="time-title" style="margin-top:4px;">傳送時間：</div>
+                            <div class="time-values">
+                                <span><span class="line-underline" id="val_sec2_year">&nbsp;&nbsp;&nbsp;</span> 年</span>
+                                <span><span class="line-underline" id="val_sec2_month">&nbsp;&nbsp;</span> 月</span>
+                                <span><span class="line-underline" id="val_sec2_day">&nbsp;&nbsp;</span> 日</span>
+                                <span><span class="line-underline" id="val_sec2_hour">&nbsp;&nbsp;</span> 時</span>
+                                <span><span class="line-underline" id="val_sec2_minute">&nbsp;&nbsp;</span> 分</span>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="left-header-cell">
+                        <div>查證</div>
+                        <div>事項</div>
+                    </td>
+                    <!-- 欄位 3：查詢原因 -->
+                    <td>
+                        <button class="cell-edit-btn" onclick="openEditModal('sec3')">✏️ 編輯本欄</button>
+                        <div class="field-title">查詢原因：</div>
+                        <div>
+                            <div class="nowrap-line"><span id="val_sec3_cb1">□</span> 有無申請建築(建造、使用)執照</div>
+                            <div class="nowrap-line"><span id="val_sec3_cb2">□</span> 有無受套繪管制</div>
+                            <div class="nowrap-line"><span id="val_sec3_cb3">□</span> 建造執照申請日期</div>
+                            <div class="nowrap-line"><span id="val_sec3_cb4">□</span> 竣工圖標示項目之建築法令依據</div>
+                            <div class="nowrap-line"><span id="val_sec3_cb5">□</span> 提供建物地籍套繪圖</div>
+                            <div class="nowrap-line"><span id="val_sec3_cb6">□</span> 提供重測（劃）前地籍圖</div>
+                            <div class="nowrap-line"><span id="val_sec3_cb7">□</span> 地籍圖之坐標系統</div>
+                            <div class="flex-row">
+                                <span><span id="val_sec3_cb8">□</span> 其他：</span><span class="line-underline flex-1" id="val_sec3_other1">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                            </div>
+                            <div class="flex-row">
+                                <span style="visibility: hidden;">□ 其他：</span><span class="line-underline flex-1" id="val_sec3_other2">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                            </div>
+                        </div>
+                    </td>
+                    <!-- 欄位 4：已知條件 -->
+                    <td>
+                        <button class="cell-edit-btn" onclick="openEditModal('sec4')">✏️ 編輯本欄</button>
+                        <div class="field-title">已知條件：</div>
+                        <div>
+                            <div class="flex-row">
+                                <span><span id="val_sec4_cb1">□</span> 土地地號：</span><span class="line-underline flex-1" id="val_sec4_land_full">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                            </div>
+                            <div class="flex-row">
+                                <span style="visibility: hidden;">□ 土地地號：<span class="w-vshort"></span> </span><span class="line-underline flex-1" id="val_sec4_land_num">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span><span> 地號</span>
+                            </div>
+                            <div class="flex-row indent-1">
+                                <span>（標示異動前地號：</span><span class="line-underline flex-1" id="val_sec4_old_full">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                            </div>
+                            <div class="flex-row">
+                                <span style="visibility: hidden;">□ 土地地號：<span class="w-vshort"></span> </span><span class="line-underline flex-1" id="val_sec4_old_num">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span><span> 地號）</span>
+                            </div>
+                            <div class="flex-row">
+                                <span><span id="val_sec4_cb2">□</span> 建造執照字號：</span><span class="line-underline flex-1" id="val_sec4_lic_word">&nbsp;&nbsp;&nbsp;&nbsp;</span><span> 字 </span><span class="line-underline flex-1" id="val_sec4_lic_num">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span><span> 號</span>
+                            </div>
+                            <div class="flex-row">
+                                <span><span id="val_sec4_cb3">□</span> 竣工圖圖號：</span><span class="line-underline flex-1" id="val_sec4_map_no">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span><span> 項目：</span><span class="line-underline flex-1" id="val_sec4_map_item">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                            </div>
+                            <div class="flex-row">
+                                <span><span id="val_sec4_cb4">□</span> 重測(劃)前土地地號：</span><span class="line-underline flex-1" id="val_sec4_pre_full">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                            </div>
+                            <div class="flex-row indent-2">
+                                <span class="line-underline flex-1" id="val_sec4_pre_num">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span><span> 地號</span>
+                            </div>
+                            <div class="flex-row">
+                                <span><span id="val_sec4_cb5">□</span> 其他：</span><span class="line-underline flex-1" id="val_sec4_other">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                            </div>
+                        </div>
+                        <div class="flex-row" style="margin-top: 5px; font-weight: bold;">
+                            <span>◎後附資料，共計 </span><span class="line-underline flex-1" id="val_sec4_page_count">&nbsp;&nbsp;&nbsp;&nbsp;</span><span> 頁</span>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- ================= 回復聯 ================= -->
+        <div class="block-wrapper">
+            <div class="outer-side-label">
+                <div>︵</div>
+                <div>回</div>
+                <div>復</div>
+                <div>聯</div>
+                <div>︶</div>
+            </div>
+            <table class="form-table">
+                <colgroup>
+                    <col style="width: 3.2em;">
+                    <col style="width: 48%;">
+                    <col style="width: 48%;">
+                </colgroup>
+                <tr>
+                    <td class="left-header-cell">
+                        <div>受理</div>
+                        <div>查證</div>
+                        <div>機關</div>
+                    </td>
+                    <!-- 欄位 5：受理查證機關（純靜態公文，無編輯鈕，單行呈列不換行） -->
+                    <td colspan="2">
+                        <div style="margin-bottom: 4px;">
+                            <div class="field-title">主管建築機關：</div>
+                            <div class="indent-1 nowrap-line">
+                                <span id="val_sec5_cb1">□</span> <span class="line-underline" id="val_sec5_build_city">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> 市（縣）政府 <span class="line-underline" id="val_sec5_build_bureau">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> 局（處） / <span class="line-underline" id="val_sec5_build_office">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> 區（鄉鎮市）公所
+                            </div>
+                            <div class="indent-1 nowrap-line" style="margin-top:2px;">
+                                <span id="val_sec5_cb2">□</span> 其他：<span class="line-underline" id="val_sec5_build_other">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="field-title">地政機關：</div>
+                            <div class="indent-1 nowrap-line">
+                                <span id="val_sec5_cb3">□</span> <span class="line-underline" id="val_sec5_land_city">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> 市（縣） <span class="line-underline" id="val_sec5_land_office">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> 地政事務所 / <span id="val_sec5_cb4">□</span> 金門縣 &nbsp;&nbsp; <span id="val_sec5_cb5">□</span> 連江縣地政局
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="left-header-cell">
+                        <div>回復</div>
+                        <div>資料</div>
+                    </td>
+                    <!-- 欄位 6：回復資料（純靜態公文，無編輯鈕；字體13.8px防溢出） -->
+                    <td>
+                        <div class="cell6-container">
+                            <div class="nowrap-line"><span id="val_sec6_cb1">□</span> 查詢之土地地號 <span id="val_sec6_cb1_yes">□</span>有 <span id="val_sec6_cb1_no">□</span>無 申領建築執照</div>
+                            <div class="indent-1">
+                                <div class="flex-row">
+                                    <span>建造執照：</span><span class="line-underline flex-1" id="val_sec6_build_year">&nbsp;&nbsp;&nbsp;&nbsp;</span><span> 年 </span><span class="line-underline flex-1" id="val_sec6_build_word">&nbsp;&nbsp;&nbsp;&nbsp;</span><span> 字 </span><span class="line-underline flex-1" id="val_sec6_build_num">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span><span> 號</span>
+                                </div>
+                                <div class="flex-row">
+                                    <span>使用執照：</span><span class="line-underline flex-1" id="val_sec6_use_year">&nbsp;&nbsp;&nbsp;&nbsp;</span><span> 年 </span><span class="line-underline flex-1" id="val_sec6_use_word">&nbsp;&nbsp;&nbsp;&nbsp;</span><span> 字 </span><span class="line-underline flex-1" id="val_sec6_use_num">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span><span> 號</span>
+                                </div>
+                            </div>
+                            <div class="nowrap-line"><span id="val_sec6_cb2">□</span> 查詢之土地地號 <span id="val_sec6_cb2_yes">□</span>有 <span id="val_sec6_cb2_no">□</span>無 受套繪管制</div>
+                            <div class="flex-row">
+                                <span><span id="val_sec6_cb3">□</span> 查詢之執照申請日：</span><span class="line-underline flex-1" id="val_sec6_app_year">&nbsp;&nbsp;&nbsp;&nbsp;</span><span> 年 </span><span class="line-underline flex-1" id="val_sec6_app_month">&nbsp;&nbsp;</span><span> 月 </span><span class="line-underline flex-1" id="val_sec6_app_day">&nbsp;&nbsp;</span><span> 日</span>
+                            </div>
+                            <div class="flex-row">
+                                <span><span id="val_sec6_cb4">□</span> 查詢標示項目依據：</span><span class="line-underline flex-1" id="val_sec6_basis">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                            </div>
+                            <div class="nowrap-line"><span id="val_sec6_cb5">□</span> 建物地籍套繪圖如傳真附件</div>
+                            <div class="nowrap-line"><span id="val_sec6_cb6">□</span> 重測（劃）前地籍圖如傳真附件</div>
+                            <div class="flex-row">
+                                <span><span id="val_sec6_cb7">□</span> 查詢之地籍圖坐標系統：</span><span class="line-underline flex-1" id="val_sec6_coord">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                            </div>
+                            <div class="nowrap-line"><span id="val_sec6_cb8">□</span> 查無本件查詢資料</div>
+                            <div class="flex-row" style="margin-bottom: 0;">
+                                <span><span id="val_sec6_cb9">□</span> 其他：</span><span class="line-underline flex-1" id="val_sec6_other">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                            </div>
+                        </div>
+                        <div class="notice-text" style="margin-top: calc(1.48em + 6px);">
+                            <div class="nowrap-line">◎回復資料較複雜，請於其他欄位詳予填載</div>
+                            <div class="nowrap-line">◎本資料僅供機關內部參考，不作其他用途。</div>
+                        </div>
+                    </td>
+                    <!-- 欄位 7：回復聯電話與時間（純靜態公文，無編輯鈕；時間下移至第13、14行） -->
+                    <td>
+                        <div style="display: flex; flex-direction: column; justify-content: space-between; height: 100%;">
+                            <!-- 上半部 -->
+                            <div>
+                                <!-- Line 1: 電話 -->
+                                <div class="nowrap-line">聯絡電話：( <span class="line-underline" id="val_sec7_tel_code">&nbsp;&nbsp;&nbsp;</span> ) <span class="line-underline" id="val_sec7_tel_num">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> 分機 <span class="line-underline" id="val_sec7_tel_ext">&nbsp;&nbsp;&nbsp;</span></div>
+                                <hr class="black-hr">
+                                
+                                <!-- Line 3: 承辦人 -->
+                                <div class="nowrap-line">承辦人(職章)：</div>
+                                
+                                <!-- Lines 4..7: 承辦人用印空白 (4 lines) -->
+                                <div style="height: calc(4 * 1.48em - 2px);"></div>
+                                
+                                <!-- Line 8: 單位主管 (精準對齊左側『□ 重測（劃）前地籍圖如傳真附件』) -->
+                                <div class="nowrap-line">單位主管(職章)：</div>
+                                
+                                <!-- Lines 9..12: 單位主管用印空白 (4 lines) -->
+                                <div style="height: calc(4 * 1.48em - 2px);"></div>
+                            </div>
+
+                            <!-- 下半部：第 13、14 行，精準水平對齊左側 notice-text (兩行警語) -->
+                            <div style="margin-top: 2px;">
+                                <!-- Line 13: 回復時間 (對齊左側『◎回復資料較複雜...』) -->
+                                <div class="time-title">回復時間：</div>
+                                <!-- Line 14: 時間數據列 (對齊左側『◎本資料僅供機關內部參考...』) -->
+                                <div class="time-values" style="margin-top: 2px;">
+                                    <span><span class="line-underline" id="val_sec7_year">&nbsp;&nbsp;&nbsp;</span> 年</span>
+                                    <span><span class="line-underline" id="val_sec7_month">&nbsp;&nbsp;</span> 月</span>
+                                    <span><span class="line-underline" id="val_sec7_day">&nbsp;&nbsp;</span> 日</span>
+                                    <span><span class="line-underline" id="val_sec7_hour">&nbsp;&nbsp;</span> 時</span>
+                                    <span><span class="line-underline" id="val_sec7_minute">&nbsp;&nbsp;</span> 分</span>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    
+    <!-- Modal 自訂地段管理視窗 -->
+    <div class="modal-overlay" id="customLandModal" style="z-index: 1050;">
+        <div class="modal-card" style="width: 620px;">
+            <div class="modal-header" style="background: #27ae60;">
+                <span id="customLandModalTitle">⚙️ 管理自訂地段與小段選項</span>
+                <button class="modal-close" onclick="closeCustomLandModal()">✕</button>
+            </div>
+            <div class="modal-body" id="customLandModalBody">
+                <!-- 動態注入內容 -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn-modal btn-cancel" onclick="closeCustomLandModal()">關閉視窗</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 通用彈出視窗 -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <span id="modalTitle">欄位編輯</span>
+                <button class="modal-close" onclick="closeModal()">✕</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- 動態注入編輯表單 -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn-modal btn-cancel" onclick="closeModal()">取消</button>
+                <button class="btn-modal btn-save" onclick="saveModalData()">儲存並帶入表格</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 地方地段資料庫 (靜態內建)
+        const landData = {
+          "成功鎮": {
+            "大濱段": ["宜灣小段", "重安小段"],
+            "小湊段": ["石傘小段", "小港小段", "美山小段"],
+            "新港段": ["白蓮小段", "芝田小段", "新港小段", "八邊小段"],
+            "嘉平段": [],
+            "都歷段": ["豐田小段", "都歷小段"],
+            "小馬段": [], "忠仁段": [], "忠智段": [], "忠勇段": [], "三民段": [],
+            "成功段": [], "高台段": [], "三仙段": [], "坪頂段": [], "仙民段": [],
+            "富民段": [], "小馬東段": [], "南都歷段": [], "北都歷段": [], "都豐段": [],
+            "和平南段": [], "和平北段": [], "都靡呀仔段": [], "沙阿汝灣段": [], "嘎拉樸奈段": [],
+            "重安溪段": [], "開眼山段": [], "吧啦飛伊喃段": [], "崎發哈鞍段": [], "加呼啦灣段": [],
+            "馬多阿呀嗯段": [], "卡卡嘎萬段": [], "阿發呀蓋段": [], "新都威段": [], "玉港段": [],
+            "新美山段": [], "沙泥灣段": [], "新八邊段": [], "麒麟段": []
+          },
+          "東河鄉": {
+            "高原段": [], "北源段": [], "大馬段": [], "佳里段": [], "八里段": [],
+            "都蘭段": [], "萬年段": [], "東河段": [], "南河段": [], "隆昌段": [],
+            "七里段": [], "興隆段": [], "興昌段": [], "藍寶段": [], "那界段": [],
+            "濁水段": [], "中興段": [], "烏心石段": [], "銅礦段": [], "北佳里段": [],
+            "南佳里段": [], "北八里段": [], "南八里段": [], "吉樸伊賽段": [], "清水段": [],
+            "札楞奈段": [], "紅菜寮段": [], "金都來段": [], "吉烏嚕岸段": [], "吉馬那漢段": [],
+            "馬達吉達段": [], "馬沙沙翁段": [], "沙吉道段": [], "達卡岸段": [], "吉嚕耶旦段": [],
+            "獅子山段": [], "八里芒段": [], "馬拉道段": [], "鳩力岸段": [], "北都欄段": [],
+            "南都欄段": [], "阿都欄段": [], "新大馬段": [], "瑪屋撈外段": [], "福亨段": []
+          },
+          "長濱鄉": {
+            "樟原段": ["大峰峰小段", "姑仔律小段"],
+            "三間段": ["大來小段", "三間小段"],
+            "真柄段": [], "長濱段": [],
+            "中濱段": ["掃別小段", "竹湖小段"],
+            "城山段": ["彭仔存小段", "八桑安小段", "僅那鹿角小段"],
+            "寧埔段": ["石寧埔小段", "胆𫆳小段"],
+            "長光段": [], "濱海段": [], "仰光段": [], "黃金橋段": [], "八仙洞段": [],
+            "大俱來段": [], "大霸來段": [], "三間屋段": [], "東柄段": [], "中柄段": [],
+            "馬稼海段": [], "城仔埔段": [], "加走灣段": [], "朻櫓桿段": [], "逤菈渥滋段": [],
+            "莎翁呢鄂水段": [], "馬拿醠嗨段": [], "嘎紮鞍段": [], "吧斯嘎旦段": [], "三間溪段": [],
+            "真柄溪段": [], "拿阿德泛段": [], "石坑溪段": [], "巴啦鬧段": [], "發韃鞍北段": [],
+            "發韃鞍南段": [], "塞塞雅段": [], "提歐崗段": [], "烏石鼻段": [], "玉長段": [],
+            "八桑灣段": [], "新竹湖段": [], "永福段": [], "田組段": [], "石坑段": []
+          }
+        };
+
+        // 使用者自訂地段資料庫 (持久化儲存於 localStorage)
+        let customLandData = {};
+
+        function loadCustomLandData() {
+            try {
+                const stored = localStorage.getItem('custom_land_data_v1');
+                if (stored) {
+                    customLandData = JSON.parse(stored);
+                } else {
+                    customLandData = {};
+                }
+            } catch(e) {
+                customLandData = {};
+            }
+        }
+
+        function saveCustomLandData() {
+            try {
+                localStorage.setItem('custom_land_data_v1', JSON.stringify(customLandData));
+            } catch(e) {
+                console.error('Save custom land data failed', e);
+            }
+        }
+
+        function getMergedLandData() {
+            loadCustomLandData();
+            let merged = JSON.parse(JSON.stringify(landData));
+            for (let dist in customLandData) {
+                if (!merged[dist]) merged[dist] = {};
+                for (let sec in customLandData[dist]) {
+                    if (!merged[dist][sec]) {
+                        merged[dist][sec] = [];
+                    }
+                    if (Array.isArray(customLandData[dist][sec])) {
+                        customLandData[dist][sec].forEach(sub => {
+                            if (sub && !merged[dist][sec].includes(sub)) {
+                                merged[dist][sec].push(sub);
+                            }
+                        });
+                    }
+                }
+            }
+            return merged;
+        }
+
+        function addCustomSection(dist, secName) {
+            if (!dist || !secName) return;
+            secName = secName.trim();
+            if (!secName) return;
+            loadCustomLandData();
+            if (!customLandData[dist]) customLandData[dist] = {};
+            if (!customLandData[dist][secName]) {
+                customLandData[dist][secName] = [];
+            }
+            saveCustomLandData();
+        }
+
+        function addCustomSubsection(dist, secName, subName) {
+            if (!dist || !secName || !subName) return;
+            secName = secName.trim();
+            subName = subName.trim();
+            if (!secName || !subName) return;
+            loadCustomLandData();
+            if (!customLandData[dist]) customLandData[dist] = {};
+            if (!customLandData[dist][secName]) customLandData[dist][secName] = [];
+            if (!customLandData[dist][secName].includes(subName)) {
+                customLandData[dist][secName].push(subName);
+            }
+            saveCustomLandData();
+        }
+
+        function editCustomSection(dist, oldSec, newSec) {
+            if (!dist || !oldSec || !newSec || oldSec === newSec) return;
+            newSec = newSec.trim();
+            if (!newSec) return;
+            loadCustomLandData();
+            if (customLandData[dist] && customLandData[dist][oldSec] !== undefined) {
+                const subs = customLandData[dist][oldSec];
+                delete customLandData[dist][oldSec];
+                customLandData[dist][newSec] = subs;
+                saveCustomLandData();
+            }
+        }
+
+        function deleteCustomSection(dist, secName) {
+            if (!dist || !secName) return;
+            loadCustomLandData();
+            if (customLandData[dist] && customLandData[dist][secName] !== undefined) {
+                delete customLandData[dist][secName];
+                saveCustomLandData();
+            }
+        }
+
+        function editCustomSubsection(dist, secName, oldSub, newSub) {
+            if (!dist || !secName || !oldSub || !newSub || oldSub === newSub) return;
+            newSub = newSub.trim();
+            if (!newSub) return;
+            loadCustomLandData();
+            if (customLandData[dist] && customLandData[dist][secName]) {
+                const idx = customLandData[dist][secName].indexOf(oldSub);
+                if (idx !== -1) {
+                    customLandData[dist][secName][idx] = newSub;
+                    saveCustomLandData();
+                }
+            }
+        }
+
+        function deleteCustomSubsection(dist, secName, subName) {
+            if (!dist || !secName || !subName) return;
+            loadCustomLandData();
+            if (customLandData[dist] && customLandData[dist][secName]) {
+                const idx = customLandData[dist][secName].indexOf(subName);
+                if (idx !== -1) {
+                    customLandData[dist][secName].splice(idx, 1);
+                    saveCustomLandData();
+                }
+            }
+        }
+
+        function getCurrentTime() {
+            const now = new Date();
+            const year = now.getFullYear() - 1911; // 轉為民國年
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hour = String(now.getHours()).padStart(2, '0');
+            const minute = String(now.getMinutes()).padStart(2, '0');
+            return { year, month, day, hour, minute };
+        }
+
+        function initCurrentTime() {
+            const t = getCurrentTime();
+            setTxt('val_sec2_year', t.year, 3);
+            setTxt('val_sec2_month', t.month, 2);
+            setTxt('val_sec2_day', t.day, 2);
+            setTxt('val_sec2_hour', t.hour, 2);
+            setTxt('val_sec2_minute', t.minute, 2);
+        }
+
+        function buildExtOptions(startExt, endExt, selectedVal) {
+            let options = '<option value="">-- 分機 --</option>';
+            for (let e = startExt; e <= endExt; e++) {
+                let sel = (selectedVal && String(selectedVal) === String(e)) ? 'selected' : '';
+                options += `<option value="${e}" ${sel}>${e}</option>`;
+            }
+            return options;
+        }
+
+        function buildYearOptions(startYear, endYear, selectedVal) {
+            let options = '<option value="">-- 年份 --</option>';
+            for (let y = startYear; y <= endYear; y++) {
+                let sel = (selectedVal && String(selectedVal) === String(y)) ? 'selected' : '';
+                options += `<option value="${y}" ${sel}>${y}</option>`;
+            }
+            return options;
+        }
+
+        function buildNumberOptions(start, end, unit, selectedVal) {
+            let options = `<option value="">-- ${unit} --</option>`;
+            for (let i = start; i <= end; i++) {
+                let val = i < 10 ? '0' + i : '' + i;
+                let sel = (selectedVal && String(selectedVal) === String(val)) ? 'selected' : '';
+                options += `<option value="${val}" ${sel}>${val}</option>`;
+            }
+            return options;
+        }
+
+        function onSec2PrefixChange() {
+            const pref = document.getElementById('m_sec2_doc_prefix').value;
+            const lbl = document.getElementById('m_sec2_suffix_label');
+            if (!lbl) return;
+            if (pref === '東成地') {
+                lbl.innerText = '號函';
+            } else if (pref === '成地複') {
+                lbl.innerText = '號 土地複丈案件';
+            } else if (pref === '成地建') {
+                lbl.innerText = '號 建物複丈案件';
+            } else {
+                lbl.innerText = '號';
+            }
+        }
+
+        let currentSection = '';
+
+        function openEditModal(secId) {
+            currentSection = secId;
+            const modal = document.getElementById('editModal');
+            const title = document.getElementById('modalTitle');
+            const body = document.getElementById('modalBody');
+
+            let html = '';
+
+            if (secId === 'sec1') {
+                title.innerText = '編輯：案件處理機關';
+                const curExt = document.getElementById('val_sec1_tel_ext').innerText.trim();
+                html = `
+                    <div class="form-group">
+                        <label>地政機關選項：</label>
+                        <div class="checkbox-group">
+                            <label class="checkbox-item"><input type="checkbox" id="m_sec1_cb1"> 台東縣地政事務所</label>
+                            <div class="form-row-group" style="padding-left:24px; align-items:center;">
+                                <span style="font-weight:bold;">台東縣</span>
+                                <select class="form-control" id="m_sec1_land_office_sel" style="width:180px;">
+                                    <option value="">-- 請選擇地政事務所 --</option>
+                                    <option value="成功">成功</option>
+                                    <option value="台東">台東</option>
+                                    <option value="關山">關山</option>
+                                    <option value="太麻里">太麻里</option>
+                                </select>
+                                <span>地政事務所</span>
+                            </div>
+                            <label class="checkbox-item"><input type="checkbox" id="m_sec1_cb2"> 金門縣地政局</label>
+                            <label class="checkbox-item"><input type="checkbox" id="m_sec1_cb3"> 連江縣地政局</label>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="form-group">
+                        <label>主管建築機關選項：</label>
+                        <div class="checkbox-group">
+                            <label class="checkbox-item"><input type="checkbox" id="m_sec1_cb4" checked> 市（縣）政府 / 局（處） / 公所</label>
+                            <div class="form-row-group" style="padding-left:24px; flex-direction:column; gap:6px; align-items:flex-start;">
+                                <input type="text" class="form-control" id="m_sec1_build_city" value="台東縣" placeholder="市（縣）政府名稱" style="width:220px;">
+                                <input type="text" class="form-control" id="m_sec1_build_bureau" value="建設處" placeholder="局（處）名稱" style="width:220px;">
+                                <input type="text" class="form-control" id="m_sec1_build_office" value="建築管理科" placeholder="區（鄉鎮市）公所名稱" style="width:220px;">
+                            </div>
+                            <label class="checkbox-item"><input type="checkbox" id="m_sec1_cb5"> 其他：</label>
+                            <div style="padding-left:24px;">
+                                <input type="text" class="form-control" id="m_sec1_build_other" placeholder="其他機關名稱">
+                            </div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="form-group">
+                        <label>聯絡與傳真電話：</label>
+                        <div class="form-row-group" style="margin-bottom:8px;">
+                            <span>電話：(</span>
+                            <input type="text" class="form-control" id="m_sec1_tel_code" value="089" style="width:70px;" placeholder="區號">
+                            <span>)</span>
+                            <input type="text" class="form-control" id="m_sec1_tel_num" value="851936" style="width:140px;" placeholder="號碼">
+                            <span>分機</span>
+                            <select class="form-control" id="m_sec1_tel_ext_sel" style="width:100px;">
+                                ${buildExtOptions(201, 217, curExt)}
+                            </select>
+                        </div>
+                        <div class="form-row-group">
+                            <span>傳真：(</span>
+                            <input type="text" class="form-control" id="m_sec1_fax_code" value="089" style="width:70px;" placeholder="區號">
+                            <span>)</span>
+                            <input type="text" class="form-control" id="m_sec1_fax_num" value="853140" style="width:140px;" placeholder="號碼">
+                        </div>
+                    </div>
+                `;
+            } else if (secId === 'sec2') {
+                title.innerText = '編輯：查詢事由與傳送時間';
+                
+                const existingDoc = document.getElementById('val_sec2_doc_no').innerText.trim();
+                let parsedDoc = { year: '', prefix: '', no: '', suffixLabel: '號' };
+                if (existingDoc) {
+                    const mYear = existingDoc.match(/^(\d+)年/);
+                    if (mYear) parsedDoc.year = mYear[1];
+                    
+                    if (existingDoc.includes('東成地')) parsedDoc.prefix = '東成地';
+                    else if (existingDoc.includes('成地複')) parsedDoc.prefix = '成地複';
+                    else if (existingDoc.includes('成地建')) parsedDoc.prefix = '成地建';
+                    
+                    const mNo = existingDoc.match(/字第(\d+)號/);
+                    if (mNo) parsedDoc.no = mNo[1];
+                    
+                    if (parsedDoc.prefix === '東成地') parsedDoc.suffixLabel = '號函';
+                    else if (parsedDoc.prefix === '成地複') parsedDoc.suffixLabel = '號 土地複丈案件';
+                    else if (parsedDoc.prefix === '成地建') parsedDoc.suffixLabel = '號 建物複丈案件';
+                }
+                const curT = getCurrentTime();
+                const curY = document.getElementById('val_sec2_year').innerText.trim() || curT.year;
+                const curM = document.getElementById('val_sec2_month').innerText.trim() || curT.month;
+                const curD = document.getElementById('val_sec2_day').innerText.trim() || curT.day;
+                const curH = document.getElementById('val_sec2_hour').innerText.trim() || curT.hour;
+                const curMin = document.getElementById('val_sec2_minute').innerText.trim() || curT.minute;
+
+                html = `
+                    <div class="form-group">
+                        <label>收件案號 / 公文號（000年 東成地/成地複/成地建 字第____號）：</label>
+                        <div class="form-row-group" style="margin-bottom:8px;">
+                            <select class="form-control" id="m_sec2_doc_year" style="width:110px;">
+                                ${buildYearOptions(115, 150, parsedDoc.year || (curT.year > 115 ? curT.year : 115))}
+                            </select> 年
+                            <select class="form-control" id="m_sec2_doc_prefix" style="width:130px;" onchange="onSec2PrefixChange()">
+                                <option value="" ${!parsedDoc.prefix ? 'selected' : ''}>-- 字號前綴 --</option>
+                                <option value="東成地" ${parsedDoc.prefix==='東成地' ? 'selected' : ''}>東成地</option>
+                                <option value="成地複" ${parsedDoc.prefix==='成地複' ? 'selected' : ''}>成地複</option>
+                                <option value="成地建" ${parsedDoc.prefix==='成地建' ? 'selected' : ''}>成地建</option>
+                            </select> 字第
+                            <input type="text" class="form-control" id="m_sec2_doc_no" value="${parsedDoc.no || ''}" placeholder="號碼（例：12345）" style="width:110px;">
+                            <span id="m_sec2_suffix_label" style="font-weight:bold; white-space:nowrap;">${parsedDoc.suffixLabel || '號'}</span>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="form-group">
+                        <label>傳送時間（已自動抓取系統時間 / 可調整）：</label>
+                        <div class="form-row-group">
+                            <select class="form-control" id="m_sec2_year" style="width:100px;">${buildYearOptions(113, 150, curY)}</select> 年
+                            <select class="form-control" id="m_sec2_month" style="width:90px;">${buildNumberOptions(1, 12, '月', curM)}</select> 月
+                            <select class="form-control" id="m_sec2_day" style="width:90px;">${buildNumberOptions(1, 31, '日', curD)}</select> 日
+                            <select class="form-control" id="m_sec2_hour" style="width:90px;">${buildNumberOptions(0, 23, '時', curH)}</select> 時
+                            <select class="form-control" id="m_sec2_minute" style="width:90px;">${buildNumberOptions(0, 59, '分', curMin)}</select> 分
+                        </div>
+                    </div>
+                `;
+            } else if (secId === 'sec3') {
+                title.innerText = '編輯：查詢原因';
+                html = `
+                    <div class="form-group">
+                        <label>請勾選查詢原因項目：</label>
+                        <div class="checkbox-group">
+                            <label class="checkbox-item"><input type="checkbox" id="m_sec3_cb1"> 有無申請建築(建造、使用)執照</label>
+                            <label class="checkbox-item"><input type="checkbox" id="m_sec3_cb2"> 有無受套繪管制</label>
+                            <label class="checkbox-item"><input type="checkbox" id="m_sec3_cb3"> 建造執照申請日期</label>
+                            <label class="checkbox-item"><input type="checkbox" id="m_sec3_cb4"> 竣工圖標示項目之建築法令依據</label>
+                            <label class="checkbox-item"><input type="checkbox" id="m_sec3_cb5"> 提供建物地籍套繪圖</label>
+                            <label class="checkbox-item"><input type="checkbox" id="m_sec3_cb6"> 提供重測（劃）前地籍圖</label>
+                            <label class="checkbox-item"><input type="checkbox" id="m_sec3_cb7"> 地籍圖之坐標系統</label>
+                            <label class="checkbox-item"><input type="checkbox" id="m_sec3_cb8"> 其他：</label>
+                            <div style="padding-left:24px; display:flex; flex-direction:column; gap:6px;">
+                                <input type="text" class="form-control" id="m_sec3_other1" placeholder="其他內容（第一行）">
+                                <input type="text" class="form-control" id="m_sec3_other2" placeholder="其他內容（第二行）">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (secId === 'sec4') {
+                title.innerText = '編輯：已知條件';
+                html = `
+                    <div class="form-group">
+                        <label><input type="checkbox" id="m_sec4_cb1"> 土地地號（可使用《地段表》選單、新增段名或管理自訂資料）：</label>
+                        <div class="form-row-group" style="margin-top:6px; margin-bottom:6px;">
+                            <select class="form-control" id="m_sec4_dist" onchange="onModalDistChange()">
+                                <option value="">-- 請選擇區/鄉鎮 --</option>
+                                <option value="成功鎮">成功鎮</option>
+                                <option value="東河鄉">東河鄉</option>
+                                <option value="長濱鄉">長濱鄉</option>
+                            </select>
+                            <select class="form-control" id="m_sec4_sec" onchange="onModalSecChange()">
+                                <option value="">-- 請選擇段 --</option>
+                            </select>
+                            <select class="form-control" id="m_sec4_subsec" onchange="onModalSubsecChange()">
+                                <option value="">-- 請選擇小段 --</option>
+                            </select>
+                        </div>
+                        <div style="padding-left:4px;">
+                            <input type="text" class="form-control" id="m_sec4_land_num" placeholder="地號（例如：123-4）">
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="form-group">
+                        <label>標示異動前地號：</label>
+                        <div class="form-row-group">
+                            <input type="text" class="form-control" id="m_sec4_old_sec" placeholder="段"> 段
+                            <input type="text" class="form-control" id="m_sec4_old_subsec" placeholder="小段"> 小段
+                            <input type="text" class="form-control" id="m_sec4_old_num" placeholder="地號"> 地號
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="form-group">
+                        <label><input type="checkbox" id="m_sec4_cb2"> 建造執照字號：</label>
+                        <div class="form-row-group">
+                            <input type="text" class="form-control" id="m_sec4_lic_word" placeholder="字"> 字
+                            <input type="text" class="form-control" id="m_sec4_lic_num" placeholder="號"> 號
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="form-group">
+                        <label><input type="checkbox" id="m_sec4_cb3"> 竣工圖圖號：</label>
+                        <div class="form-row-group">
+                            <input type="text" class="form-control" id="m_sec4_map_no" placeholder="圖號"> 項目：
+                            <input type="text" class="form-control" id="m_sec4_map_item" placeholder="項目">
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="form-group">
+                        <label><input type="checkbox" id="m_sec4_cb4"> 重測(劃)前土地地號：</label>
+                        <div class="form-row-group" style="margin-bottom:6px;">
+                            <input type="text" class="form-control" id="m_sec4_pre_dist" placeholder="區/鄉鎮"> 區
+                            <input type="text" class="form-control" id="m_sec4_pre_sec" placeholder="段"> 段
+                        </div>
+                        <div class="form-row-group">
+                            <input type="text" class="form-control" id="m_sec4_pre_subsec" placeholder="小段"> 小段
+                            <input type="text" class="form-control" id="m_sec4_pre_num" placeholder="地號"> 地號
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="form-group">
+                        <label><input type="checkbox" id="m_sec4_cb5"> 其他：</label>
+                        <input type="text" class="form-control" id="m_sec4_other" placeholder="其他已知條件">
+                    </div>
+                    <hr>
+                    <div class="form-group">
+                        <label>後附資料頁數：</label>
+                        <div class="form-row-group">
+                            共計 <input type="text" class="form-control" id="m_sec4_page_count" style="width:80px;" placeholder="頁數"> 頁
+                        </div>
+                    </div>
+                `;
+            }
+
+            body.innerHTML = html;
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+
+        function onModalDistChange() {
+            const dist = document.getElementById('m_sec4_dist').value;
+            populateSecDropdown(dist);
+        }
+
+        function populateSecDropdown(dist, selectSecVal) {
+            const secSel = document.getElementById('m_sec4_sec');
+            const subsecSel = document.getElementById('m_sec4_subsec');
+            if (!secSel) return;
+
+            secSel.innerHTML = '<option value="">-- 請選擇段 --</option>';
+            if (subsecSel) subsecSel.innerHTML = '<option value="">-- 請選擇小段 --</option>';
+
+            if (dist) {
+                const mergedData = getMergedLandData();
+                if (mergedData[dist]) {
+                    for (let sec in mergedData[dist]) {
+                        let opt = document.createElement('option');
+                        opt.value = sec;
+                        let isCustom = (customLandData[dist] && customLandData[dist][sec] !== undefined && !(landData[dist] && landData[dist][sec] !== undefined));
+                        opt.textContent = isCustom ? `⭐ ${sec} (自訂)` : sec;
+                        if (selectSecVal && selectSecVal === sec) opt.selected = true;
+                        secSel.appendChild(opt);
+                    }
+                }
+                
+                let optAdd = document.createElement('option');
+                optAdd.value = '__add_sec__';
+                optAdd.textContent = '➕ 新增段名...';
+                secSel.appendChild(optAdd);
+
+                let optManage = document.createElement('option');
+                optManage.value = '__manage_custom__';
+                optManage.textContent = '⚙️ 管理自訂段名/小段 (修改/刪除)...';
+                secSel.appendChild(optManage);
+            }
+        }
+
+        function onModalSecChange() {
+            const dist = document.getElementById('m_sec4_dist').value;
+            const secSel = document.getElementById('m_sec4_sec');
+            const sec = secSel.value;
+
+            if (sec === '__add_sec__') {
+                if (!dist) {
+                    alert('請先選擇區/鄉鎮！');
+                    secSel.value = '';
+                    return;
+                }
+                const newSecName = prompt(`請輸入要在 [${dist}] 新增的段名（例：自強段）：`);
+                if (newSecName && newSecName.trim()) {
+                    addCustomSection(dist, newSecName.trim());
+                    populateSecDropdown(dist, newSecName.trim());
+                    populateSubsecDropdown(dist, newSecName.trim());
+                } else {
+                    secSel.value = '';
+                }
+                return;
+            }
+
+            if (sec === '__manage_custom__') {
+                secSel.value = '';
+                openManageCustomModal(dist);
+                return;
+            }
+
+            populateSubsecDropdown(dist, sec);
+        }
+
+        function populateSubsecDropdown(dist, sec, selectSubVal) {
+            const subsecSel = document.getElementById('m_sec4_subsec');
+            if (!subsecSel) return;
+
+            subsecSel.innerHTML = '<option value="">-- 請選擇小段 --</option>';
+
+            if (dist && sec && sec !== '__add_sec__' && sec !== '__manage_custom__') {
+                const mergedData = getMergedLandData();
+                if (mergedData[dist] && mergedData[dist][sec]) {
+                    const builtInSubs = (landData[dist] && landData[dist][sec]) || [];
+                    mergedData[dist][sec].forEach(sub => {
+                        if (sub) {
+                            let opt = document.createElement('option');
+                            opt.value = sub;
+                            let isCustomSub = !builtInSubs.includes(sub);
+                            opt.textContent = isCustomSub ? `⭐ ${sub} (自訂)` : sub;
+                            if (selectSubVal && selectSubVal === sub) opt.selected = true;
+                            subsecSel.appendChild(opt);
+                        }
+                    });
+                }
+
+                let optAddSub = document.createElement('option');
+                optAddSub.value = '__add_subsec__';
+                optAddSub.textContent = '➕ 新增小段...';
+                subsecSel.appendChild(optAddSub);
+
+                let optManageSub = document.createElement('option');
+                optManageSub.value = '__manage_custom__';
+                optManageSub.textContent = '⚙️ 管理自訂段名/小段 (修改/刪除)...';
+                subsecSel.appendChild(optManageSub);
+            }
+        }
+
+        function onModalSubsecChange() {
+            const dist = document.getElementById('m_sec4_dist').value;
+            const sec = document.getElementById('m_sec4_sec').value;
+            const subsecSel = document.getElementById('m_sec4_subsec');
+            const subVal = subsecSel.value;
+
+            if (subVal === '__add_subsec__') {
+                if (!dist || !sec) {
+                    alert('請先選擇區/鄉鎮與段名！');
+                    subsecSel.value = '';
+                    return;
+                }
+                const newSubName = prompt(`請輸入要在 [${dist} - ${sec}] 新增的小段名（例：第一小段）：`);
+                if (newSubName && newSubName.trim()) {
+                    addCustomSubsection(dist, sec, newSubName.trim());
+                    populateSubsecDropdown(dist, sec, newSubName.trim());
+                } else {
+                    subsecSel.value = '';
+                }
+                return;
+            }
+
+            if (subVal === '__manage_custom__') {
+                subsecSel.value = '';
+                openManageCustomModal(dist, sec);
+                return;
+            }
+        }
+
+        function openManageCustomModal(defaultDist, defaultSec) {
+            loadCustomLandData();
+            let manageModal = document.getElementById('manageCustomModal');
+            if (!manageModal) {
+                manageModal = document.createElement('div');
+                manageModal.id = 'manageCustomModal';
+                manageModal.className = 'modal-overlay';
+                manageModal.style.zIndex = '1100';
+                manageModal.innerHTML = `
+                    <div class="modal-card" style="width:620px;">
+                        <div class="modal-header">
+                            <span>⚙️ 管理自訂段名與小段資料庫</span>
+                            <button class="modal-close" onclick="closeManageCustomModal()">✕</button>
+                        </div>
+                        <div class="modal-body" id="manageCustomModalBody" style="max-height:75vh; overflow-y:auto;">
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn-modal btn-cancel" onclick="closeManageCustomModal()">關閉</button>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(manageModal);
+            }
+
+            renderManageCustomBody(defaultDist, defaultSec);
+            manageModal.style.display = 'flex';
+        }
+
+        function closeManageCustomModal() {
+            const manageModal = document.getElementById('manageCustomModal');
+            if (manageModal) manageModal.style.display = 'none';
+
+            const distSel = document.getElementById('m_sec4_dist');
+            if (distSel && distSel.value) {
+                const curDist = distSel.value;
+                const secSel = document.getElementById('m_sec4_sec');
+                const curSec = secSel ? secSel.value : '';
+                const subsecSel = document.getElementById('m_sec4_subsec');
+                const curSub = subsecSel ? subsecSel.value : '';
+
+                populateSecDropdown(curDist, curSec);
+                if (curSec) {
+                    populateSubsecDropdown(curDist, curSec, curSub);
+                }
+            }
+        }
+
+        function renderManageCustomBody() {
+            const body = document.getElementById('manageCustomModalBody');
+            if (!body) return;
+
+            loadCustomLandData();
+            let hasAnyCustom = false;
+            let html = '<div style="font-size:14px; color:#555; margin-bottom:12px;">您可以修改或刪除自行新增的自訂段名與小段名：</div>';
+
+            for (let dist in customLandData) {
+                const secs = customLandData[dist];
+                if (secs && Object.keys(secs).length > 0) {
+                    hasAnyCustom = true;
+                    html += `<div style="background:#f1f4f6; border-radius:6px; padding:10px 14px; margin-bottom:12px;">`;
+                    html += `<div style="font-weight:bold; font-size:16px; color:#2c3e50; border-bottom:1px solid #ddd; padding-bottom:4px; margin-bottom:8px;">📍 ${dist}</div>`;
+
+                    for (let sec in secs) {
+                        html += `
+                            <div style="background:#ffffff; border:1px solid #e0e0e0; border-radius:4px; padding:8px 12px; margin-bottom:8px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <span style="font-weight:bold; font-size:15px; color:#16a085;">⭐ ${sec} <span style="font-size:12px; font-weight:normal; color:#888;">(自訂段名)</span></span>
+                                    <div style="display:flex; gap:6px;">
+                                        <button class="btn-tb" style="padding:2px 8px; font-size:12px; background:#3498db; color:#fff; border:none;" onclick="handleEditCustomSec('${dist}', '${sec}')">✏️ 修改段名</button>
+                                        <button class="btn-tb" style="padding:2px 8px; font-size:12px; background:#e74c3c; color:#fff; border:none;" onclick="handleDeleteCustomSec('${dist}', '${sec}')">🗑️ 刪除段</button>
+                                    </div>
+                                </div>
+                        `;
+
+                        const subs = secs[sec];
+                        if (Array.isArray(subs) && subs.length > 0) {
+                            html += `<div style="margin-top:6px; padding-left:16px; display:flex; flex-direction:column; gap:4px;">`;
+                            subs.forEach(sub => {
+                                html += `
+                                    <div style="display:flex; justify-content:space-between; align-items:center; background:#f9f9f9; padding:3px 8px; border-radius:3px;">
+                                        <span style="font-size:14px; color:#333;">▫️ ${sub} <span style="font-size:11px; color:#888;">(自訂小段)</span></span>
+                                        <div style="display:flex; gap:4px;">
+                                            <button class="btn-tb" style="padding:1px 6px; font-size:11px; background:#2980b9; color:#fff; border:none;" onclick="handleEditCustomSub('${dist}', '${sec}', '${sub}')">✏️ 修改小段</button>
+                                            <button class="btn-tb" style="padding:1px 6px; font-size:11px; background:#c0392b; color:#fff; border:none;" onclick="handleDeleteCustomSub('${dist}', '${sec}', '${sub}')">🗑️ 刪除</button>
+                                        </div>
+                                    </div>
+                                `;
+                            });
+                            html += `</div>`;
+                        } else {
+                            html += `<div style="margin-top:4px; padding-left:16px; font-size:12px; color:#999;">(無自訂小段)</div>`;
+                        }
+
+                        html += `</div>`;
+                    }
+                    html += `</div>`;
+                }
+            }
+
+            if (!hasAnyCustom) {
+                html += `
+                    <div style="text-align:center; padding:30px 0; color:#888;">
+                        <div style="font-size:32px; margin-bottom:10px;">📭</div>
+                        <div style="font-size:15px; font-weight:bold;">目前尚無自訂的段名或小段資料</div>
+                        <div style="font-size:13px; margin-top:4px;">您可以在【已知條件】編輯視窗中的下拉選單選擇「➕ 新增段名...」來建立專屬地段！</div>
+                    </div>
+                `;
+            }
+
+            body.innerHTML = html;
+        }
+
+        function handleEditCustomSec(dist, oldSec) {
+            const newSec = prompt(`請輸入新的段名（將 [${oldSec}] 修改為）：`, oldSec);
+            if (newSec && newSec.trim() && newSec.trim() !== oldSec) {
+                editCustomSection(dist, oldSec, newSec.trim());
+                renderManageCustomBody();
+            }
+        }
+
+        function handleDeleteCustomSec(dist, sec) {
+            if (confirm(`確定要刪除自訂段名 [${sec}] 以及旗下的所有自訂小段嗎？`)) {
+                deleteCustomSection(dist, sec);
+                renderManageCustomBody();
+            }
+        }
+
+        function handleEditCustomSub(dist, sec, oldSub) {
+            const newSub = prompt(`請輸入新的小段名（將 [${oldSub}] 修改為）：`, oldSub);
+            if (newSub && newSub.trim() && newSub.trim() !== oldSub) {
+                editCustomSubsection(dist, sec, oldSub, newSub.trim());
+                renderManageCustomBody();
+            }
+        }
+
+        function handleDeleteCustomSub(dist, sec, sub) {
+            if (confirm(`確定要刪除自訂小段 [${sub}] 嗎？`)) {
+                deleteCustomSubsection(dist, sec, sub);
+                renderManageCustomBody();
+            }
+        }
+
+        function setTxt(id, val, emptySpaces) {
+            const el = document.getElementById(id);
+            if (el) {
+                if (val && val.trim() !== '') {
+                    el.innerText = val;
+                } else {
+                    let sp = emptySpaces || 6;
+                    let s = '';
+                    for (let i = 0; i < sp; i++) s += ' ';
+                    el.innerText = s;
+                }
+            }
+        }
+
+        function setCb(id, checked) {
+            const el = document.getElementById(id);
+            if (el) el.innerText = checked ? '☑' : '□';
+        }
+
+        function saveModalData() {
+            if (currentSection === 'sec1') {
+                setCb('val_sec1_cb1', document.getElementById('m_sec1_cb1').checked);
+                setTxt('val_sec1_land_office', document.getElementById('m_sec1_land_office_sel').value, 6);
+                setCb('val_sec1_cb2', document.getElementById('m_sec1_cb2').checked);
+                setCb('val_sec1_cb3', document.getElementById('m_sec1_cb3').checked);
+                setCb('val_sec1_cb4', document.getElementById('m_sec1_cb4').checked);
+                setTxt('val_sec1_build_city', document.getElementById('m_sec1_build_city').value, 4);
+                setTxt('val_sec1_build_bureau', document.getElementById('m_sec1_build_bureau').value, 6);
+                setTxt('val_sec1_build_office', document.getElementById('m_sec1_build_office').value, 6);
+                setCb('val_sec1_cb5', document.getElementById('m_sec1_cb5').checked);
+                setTxt('val_sec1_build_other', document.getElementById('m_sec1_build_other').value, 16);
+                setTxt('val_sec1_tel_code', document.getElementById('m_sec1_tel_code').value, 3);
+                setTxt('val_sec1_tel_num', document.getElementById('m_sec1_tel_num').value, 8);
+                setTxt('val_sec1_tel_ext', document.getElementById('m_sec1_tel_ext_sel').value, 3);
+                setTxt('val_sec1_fax_code', document.getElementById('m_sec1_fax_code').value, 3);
+                setTxt('val_sec1_fax_num', document.getElementById('m_sec1_fax_num').value, 8);
+            } else if (currentSection === 'sec2') {
+                let y = document.getElementById('m_sec2_doc_year').value;
+                let pref = document.getElementById('m_sec2_doc_prefix').value;
+                let num = document.getElementById('m_sec2_doc_no').value;
+                let fullDoc = '';
+                if (y || pref || num) {
+                    let suffix = '號';
+                    if (pref === '東成地') {
+                        suffix = '號函';
+                    } else if (pref === '成地複') {
+                        suffix = '號 土地複丈案件';
+                    } else if (pref === '成地建') {
+                        suffix = '號 建物複丈案件';
+                    }
+                    
+                    let numPart = num ? '字第' + num + suffix : (pref ? '字第    ' + suffix : '');
+                    fullDoc = (y ? y + '年 ' : '') + (pref ? pref : '') + numPart;
+                }
+                setTxt('val_sec2_doc_no', fullDoc, 24);
+
+                setTxt('val_sec2_year', document.getElementById('m_sec2_year').value, 3);
+                setTxt('val_sec2_month', document.getElementById('m_sec2_month').value, 2);
+                setTxt('val_sec2_day', document.getElementById('m_sec2_day').value, 2);
+                setTxt('val_sec2_hour', document.getElementById('m_sec2_hour').value, 2);
+                setTxt('val_sec2_minute', document.getElementById('m_sec2_minute').value, 2);
+            } else if (currentSection === 'sec3') {
+                setCb('val_sec3_cb1', document.getElementById('m_sec3_cb1').checked);
+                setCb('val_sec3_cb2', document.getElementById('m_sec3_cb2').checked);
+                setCb('val_sec3_cb3', document.getElementById('m_sec3_cb3').checked);
+                setCb('val_sec3_cb4', document.getElementById('m_sec3_cb4').checked);
+                setCb('val_sec3_cb5', document.getElementById('m_sec3_cb5').checked);
+                setCb('val_sec3_cb6', document.getElementById('m_sec3_cb6').checked);
+                setCb('val_sec3_cb7', document.getElementById('m_sec3_cb7').checked);
+                setCb('val_sec3_cb8', document.getElementById('m_sec3_cb8').checked);
+                setTxt('val_sec3_other1', document.getElementById('m_sec3_other1').value, 16);
+                setTxt('val_sec3_other2', document.getElementById('m_sec3_other2').value, 16);
+            } else if (currentSection === 'sec4') {
+                setCb('val_sec4_cb1', document.getElementById('m_sec4_cb1').checked);
+                let d = document.getElementById('m_sec4_dist').value;
+                let sVal = document.getElementById('m_sec4_sec').value;
+                let s = (sVal !== '__add_sec__' && sVal !== '__manage_custom__') ? sVal : '';
+
+                let subVal = document.getElementById('m_sec4_subsec').value;
+                let sub = (subVal !== '__add_subsec__' && subVal !== '__manage_custom__') ? subVal : '';
+
+                let fullLand = (d || '') + (s || '') + (sub || '');
+                setTxt('val_sec4_land_full', fullLand, 20);
+                setTxt('val_sec4_land_num', document.getElementById('m_sec4_land_num').value, 10);
+
+                let o_s = document.getElementById('m_sec4_old_sec').value;
+                let o_sub = document.getElementById('m_sec4_old_subsec').value;
+                let fullOld = (o_s ? o_s + '段' : '') + (o_sub ? o_sub + '小段' : '');
+                setTxt('val_sec4_old_full', fullOld, 14);
+                setTxt('val_sec4_old_num', document.getElementById('m_sec4_old_num').value, 10);
+
+                setCb('val_sec4_cb2', document.getElementById('m_sec4_cb2').checked);
+                setTxt('val_sec4_lic_word', document.getElementById('m_sec4_lic_word').value, 4);
+                setTxt('val_sec4_lic_num', document.getElementById('m_sec4_lic_num').value, 6);
+
+                setCb('val_sec4_cb3', document.getElementById('m_sec4_cb3').checked);
+                setTxt('val_sec4_map_no', document.getElementById('m_sec4_map_no').value, 6);
+                setTxt('val_sec4_map_item', document.getElementById('m_sec4_map_item').value, 6);
+
+                setCb('val_sec4_cb4', document.getElementById('m_sec4_cb4').checked);
+                let p_d = document.getElementById('m_sec4_pre_dist').value;
+                let p_s = document.getElementById('m_sec4_pre_sec').value;
+                let p_sub = document.getElementById('m_sec4_pre_subsec').value;
+                let fullPre = (p_d ? p_d + '區' : '') + (p_s ? p_s + '段' : '') + (p_sub ? p_sub + '小段' : '');
+                setTxt('val_sec4_pre_full', fullPre, 14);
+                setTxt('val_sec4_pre_num', document.getElementById('m_sec4_pre_num').value, 10);
+
+                setCb('val_sec4_cb5', document.getElementById('m_sec4_cb5').checked);
+                setTxt('val_sec4_other', document.getElementById('m_sec4_other').value, 16);
+                setTxt('val_sec4_page_count', document.getElementById('m_sec4_page_count').value, 4);
+            }
+            closeModal();
+        }
+
+        function resetAllData() {
+            if (confirm('確定要清空所有已填寫的欄位資料嗎？')) {
+                const spans = document.querySelectorAll('.line-underline');
+                spans.forEach(span => {
+                    span.innerText = '      ';
+                });
+                
+                const cbSpans = document.querySelectorAll('span[id^="val_"]');
+                cbSpans.forEach(span => {
+                    if (span.id.includes('cb')) {
+                        span.innerText = '□';
+                    }
+                });
+                // 恢復預設案件處理機關與電話傳真
+                setCb('val_sec1_cb4', true);
+                setTxt('val_sec1_build_city', '台東縣');
+                setTxt('val_sec1_build_bureau', '建設處');
+                setTxt('val_sec1_build_office', '建築管理科');
+                setTxt('val_sec1_tel_code', '089');
+                setTxt('val_sec1_tel_num', '851936');
+                setTxt('val_sec1_tel_ext', '');
+                setTxt('val_sec1_fax_code', '089');
+                setTxt('val_sec1_fax_num', '853140');
+                initCurrentTime();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initCurrentTime();
+        });
+
+    </script>
+</body>
+</html>

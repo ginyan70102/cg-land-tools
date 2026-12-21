@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>成功地政事務所｜整合工具平台</title>
+    <style>
+        :root {
+            --nav-bg-1: #0f2957;
+            --nav-bg-2: #1e40af;
+            --accent: #f59e0b;
+            --accent-hover: #d97706;
+            --bg: #f1f5f9;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --nav-height: 60px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            font-family: "Microsoft JhengHei", "PingFang TC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+        }
+
+        /* 頂部整合導覽列 */
+        .portal-header {
+            height: var(--nav-height);
+            background: linear-gradient(135deg, var(--nav-bg-1) 0%, var(--nav-bg-2) 100%);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            box-shadow: 0 2px 10px rgba(15, 41, 87, 0.25);
+            position: relative;
+            z-index: 100;
+            gap: 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        .brand-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .brand-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.15;
+        }
+
+        .brand-title {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .brand-sub {
+            font-size: 11px;
+            color: #cbd5e1;
+            white-space: nowrap;
+        }
+
+        /* 頁籤列 */
+        .nav-tabs {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            flex: 1;
+            justify-content: center;
+            padding: 4px 0;
+        }
+
+        .nav-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .nav-tab {
+            appearance: none;
+            border: 1px solid transparent;
+            background: rgba(255, 255, 255, 0.1);
+            color: #e2e8f0;
+            font-family: inherit;
+            font-size: 13.5px;
+            font-weight: 600;
+            padding: 8px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            transition: all 0.18s ease;
+        }
+
+        .nav-tab:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+        }
+
+        .nav-tab.active {
+            background: #ffffff;
+            color: var(--nav-bg-1);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+        }
+
+        .nav-tab .tab-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #22c55e;
+            display: none;
+        }
+
+        .nav-tab.loaded .tab-dot {
+            display: inline-block;
+        }
+
+        /* 右側工具按鈕 */
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .action-btn {
+            appearance: none;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            background: rgba(255, 255, 255, 0.12);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            padding: 7px 10px;
+            border-radius: 7px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+            text-decoration: none;
+            transition: all 0.18s ease;
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 255, 255, 0.24);
+        }
+
+        .action-btn.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #0f172a;
+        }
+
+        .action-btn.primary:hover {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+            color: #ffffff;
+        }
+
+        .action-btn.hidden {
+            display: none;
+        }
+
+        /* 主內容區域 */
+        .portal-main {
+            position: relative;
+            width: 100%;
+            height: calc(100% - var(--nav-height));
+            overflow: hidden;
+            background: var(--bg);
+        }
+
+        /* 總覽首頁 */
+        .home-view {
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            padding: 36px 24px 48px;
+            display: none;
+        }
+
+        .home-view.active {
+            display: block;
+        }
+
+        .home-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+
+        .hero {
+            background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
+            border: 1px solid #dbeafe;
+            border-radius: 16px;
+            padding: 30px 32px;
+            margin-bottom: 28px;
+            box-shadow: 0 4px 16px rgba(15, 41, 87, 0.06);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .hero h1 {
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--nav-bg-1);
+            margin-bottom: 8px;
+        }
+
+        .hero p {
+            font-size: 14.5px;
+            color: #475569;
+            line-height: 1.6;
+        }
+
+        .hero-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: 999px;
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+
+        .badge.green {
+            background: #dcfce7;
+            color: #15803d;
+            border-color: #bbf7d0;
+        }
+
+        .tool-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 22px;
+            margin-bottom: 26px;
+        }
+
+        .tool-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-top: 5px solid #2563eb;
+            border-radius: 14px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            cursor: pointer;
+        }
+
+        .tool-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(15, 41, 87, 0.12);
+        }
+
+        .tool-card.card-travel { border-top-color: #1d4ed8; }
+        .tool-card.card-area   { border-top-color: #0d9488; }
+        .tool-card.card-farm   { border-top-color: #15803d; }
+
+        .card-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .card-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            flex-shrink: 0;
+        }
+
+        .card-travel .card-icon { background: #dbeafe; }
+        .card-area .card-icon   { background: #ccfbf1; }
+        .card-farm .card-icon   { background: #dcfce7; }
+
+        .version-tag {
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 6px;
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+
+        .tool-card h2 {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--nav-bg-1);
+            margin-bottom: 8px;
+        }
+
+        .tool-card .desc {
+            font-size: 13.5px;
+            color: #475569;
+            line-height: 1.6;
+            margin-bottom: 14px;
+            flex: 1;
+        }
+
+        .tool-card ul {
+            list-style: none;
+            margin-bottom: 18px;
+            font-size: 13px;
+            color: #334155;
+        }
+
+        .tool-card ul li {
+            position: relative;
+            padding-left: 16px;
+            margin-bottom: 5px;
+        }
+
+        .tool-card ul li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #16a34a;
+            font-weight: 800;
+        }
+
+        .open-btn {
+            width: 100%;
+            appearance: none;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            color: #ffffff;
+            cursor: pointer;
+            transition: opacity 0.18s ease;
+        }
+
+        .card-travel .open-btn { background: #1d4ed8; }
+        .card-area .open-btn   { background: #0d9488; }
+        .card-farm .open-btn   { background: #15803d; }
+
+        .open-btn:hover { opacity: 0.92; }
+
+        .info-panel {
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            border-radius: 12px;
+            padding: 16px 20px;
+            font-size: 13.5px;
+            color: #0c4a6e;
+            line-height: 1.65;
+        }
+
+        .info-panel strong { color: #075985; }
+
+        /* 工具 iframe 容器 */
+        .tool-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #ffffff;
+            display: none;
+        }
+
+        .tool-frame.active {
+            display: block;
+        }
+
+        @media (max-width: 960px) {
+            .brand-sub { display: none; }
+            .nav-tab { font-size: 12.5px; padding: 7px 10px; }
+            .action-btn span.btn-label { display: none; }
+        }
+
+        @media (max-width: 640px) {
+            :root { --nav-height: 56px; }
+            .portal-header { padding: 0 10px; gap: 8px; }
+            .brand-text { display: none; }
+            .nav-tabs { justify-content: flex-start; }
+            .home-view { padding: 20px 14px 36px; }
+            .hero { padding: 20px; }
+            .hero h1 { font-size: 21px; }
+        }
+
+        /* 列印時隱藏外框 */
+        @media print {
+            html, body {
+                overflow: visible !important;
+                height: auto !important;
+            }
+            .portal-header,
+            .home-view {
+                display: none !important;
+            }
+            .portal-main {
+                height: auto !important;
+                overflow: visible !important;
+            }
+            .tool-frame.active {
+                display: block !important;
+                width: 100% !important;
+                height: 100vh !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="portal-header">
+        <div class="brand" onclick="switchTab('home')" title="返回整合首頁">
+            <div class="brand-icon">🏛️</div>
+            <div class="brand-text">
+                <span class="brand-title">成功地政整合工具</span>
+                <span class="brand-sub">臺東縣成功地政事務所</span>
+            </div>
+        </div>
+
+        <nav class="nav-tabs" aria-label="功能切換">
+            <button type="button" class="nav-tab active" data-tab="home" onclick="switchTab('home')">
+                <span>🏠</span><span>總覽首頁</span>
+            </button>
+            <button type="button" class="nav-tab" data-tab="travel" onclick="switchTab('travel')">
+                <span>🚗</span><span>差勤車錢計算器</span><span class="tab-dot" title="已開啟（資料保留中）"></span>
+            </button>
+            <button type="button" class="nav-tab" data-tab="area" onclick="switchTab('area')">
+                <span>📐</span><span>面積認定紀錄表</span><span class="tab-dot" title="已開啟（資料保留中）"></span>
+            </button>
+            <button type="button" class="nav-tab" data-tab="farm" onclick="switchTab('farm')">
+                <span>📋</span><span>農建地查詢聯繫單</span><span class="tab-dot" title="已開啟（資料保留中）"></span>
+            </button>
+        </nav>
+
+        <div class="nav-actions">
+            <button type="button" id="btnPrintActive" class="action-btn primary hidden" onclick="printActiveTool()" title="列印目前工具頁面或匯出 PDF">
+                <span>🖨️</span><span class="btn-label">列印 / PDF</span>
+            </button>
+            <a id="btnOpenNewTab" class="action-btn hidden" href="#" target="_blank" rel="noopener" title="在新分頁單獨開啟此工具">
+                <span>↗</span><span class="btn-label">新分頁</span>
+            </a>
+            <button type="button" id="btnReloadActive" class="action-btn hidden" onclick="reloadActiveTool()" title="重新載入目前工具（抓取最新版本，會清除未儲存的填寫內容）">
+                <span>↺</span><span class="btn-label">重整</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="portal-main">
+        <!-- 總覽首頁 -->
+        <section id="view-home" class="home-view active">
+            <div class="home-inner">
+                <div class="hero">
+                    <div>
+                        <h1>臺東縣成功地政事務所｜整合工具平台</h1>
+                        <p>將常用業務工具整合於單一網址，加入瀏覽器書籤即可隨時使用。系統更新時只需由管理者替換網站檔案，重新整理頁面就能取得最新版本。</p>
+                    </div>
+                    <div class="hero-badges">
+                        <span class="badge green" id="lastUpdatedBadge">● 版本：2026-12-21</span>
+                        <span class="badge">免下載・免安裝</span>
+                        <span class="badge">獨立列印格式</span>
+                    </div>
+                </div>
+
+                <div class="tool-grid" id="toolCards">
+                    <article class="tool-card card-travel" onclick="switchTab('travel')">
+                        <div class="card-header">
+                            <div class="card-icon">🚗</div>
+                            <span class="version-tag" id="ver-travel">V124</span>
+                        </div>
+                        <h2>台東差勤與車錢計算器</h2>
+                        <p class="desc">臺東縣政府員工出差天數、路程補休時數與各路段交通車錢自動計算工具。</p>
+                        <ul>
+                            <li>出差天數、路程時數與補休試算</li>
+                            <li>支援政府行事曆匯入與本機記憶</li>
+                            <li>自訂路段、票價與時數群組管理</li>
+                        </ul>
+                        <button type="button" class="open-btn" onclick="event.stopPropagation(); switchTab('travel')">開啟差勤計算器 →</button>
+                    </article>
+
+                    <article class="tool-card card-area" onclick="switchTab('area')">
+                        <div class="card-header">
+                            <div class="card-icon">📐</div>
+                            <span class="version-tag" id="ver-area">V101</span>
+                        </div>
+                        <h2>面積認定範圍紀錄表</h2>
+                        <p class="desc">臺東縣成功地政事務所更正編定案件之面積認定範圍紀錄表填寫與列印工具。</p>
+                        <ul>
+                            <li>擬真 A4 直式公文表格與標楷體排版</li>
+                            <li>內建圖面繪製與自由編輯模式</li>
+                            <li>一鍵列印或匯出清晰 PDF</li>
+                        </ul>
+                        <button type="button" class="open-btn" onclick="event.stopPropagation(); switchTab('area')">開啟面積認定紀錄表 →</button>
+                    </article>
+
+                    <article class="tool-card card-farm" onclick="switchTab('farm')">
+                        <div class="card-header">
+                            <div class="card-icon">📋</div>
+                            <span class="version-tag" id="ver-farm">V64</span>
+                        </div>
+                        <h2>農建地查詢聯繫單</h2>
+                        <p class="desc">查詢建築管理或地籍圖資資料聯繫單快速套印、編輯與管理工具。</p>
+                        <ul>
+                            <li>標準 A4 聯繫單框架與外側豎標</li>
+                            <li>自訂地段資料庫本機持久化保存</li>
+                            <li>支援直接列印或另存 PDF</li>
+                        </ul>
+                        <button type="button" class="open-btn" onclick="event.stopPropagation(); switchTab('farm')">開啟查詢聯繫單 →</button>
+                    </article>
+                </div>
+
+                <div class="info-panel">
+                    <strong>💡 使用說明：</strong><br>
+                    1. 建議將本頁加入瀏覽器書籤（Ctrl + D）；日後工具更新時，只要按重新整理（F5）即可使用最新版。<br>
+                    2. 切換上方頁籤時，系統會保留各工具目前已填寫的內容（頁籤旁出現綠點代表開啟保留中）。<br>
+                    3. 所有輸入的案件與計算資料僅保留在<strong>您個人的瀏覽器</strong>中，不會上傳至伺服器，請安心使用。
+                </div>
+            </div>
+        </section>
+
+        <!-- 三個獨立隔離的 iframe，直接載入同資料夾的個別工具檔案，方便日後單檔更新 -->
+        <iframe id="frame-travel" class="tool-frame" title="台東差勤與車錢計算器"></iframe>
+        <iframe id="frame-area" class="tool-frame" title="面積認定範圍紀錄表"></iframe>
+        <iframe id="frame-farm" class="tool-frame" title="農建地查詢聯繫單"></iframe>
+    </main>
+
+    <script>
+        /* =========================================================
+         *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
+         *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
+         * ========================================================= */
+        const SITE_UPDATED = '2026-12-21';
+
+        const TOOLS = {
+            travel: {
+                frameId: 'frame-travel',
+                name: '台東差勤與車錢計算器',
+                file: '台東差勤計算器-v124.html',
+                version: 'V124 經典穩定版'
+            },
+            area: {
+                frameId: 'frame-area',
+                name: '面積認定範圍紀錄表',
+                file: '更正編定記錄表_v101鄉鎮增修版.html',
+                version: 'V101 鄉鎮增修版'
+            },
+            farm: {
+                frameId: 'frame-farm',
+                name: '農建地查詢聯繫單',
+                file: '農建地查詢連繫單-v64.html',
+                version: 'V64 版'
+            }
+        };
+
+        (function () {
+            const loadedTabs = {};
+            let currentTab = 'home';
+
+            // 同步版本標籤到首頁卡片
+            const updatedBadge = document.getElementById('lastUpdatedBadge');
+            if (updatedBadge) updatedBadge.textContent = '● 更新日期：' + SITE_UPDATED;
+            Object.keys(TOOLS).forEach(function (key) {
+                const verEl = document.getElementById('ver-' + key);
+                if (verEl) verEl.textContent = TOOLS[key].version;
+            });
+
+            function getToolUrl(tabKey, extraBust) {
+                const meta = TOOLS[tabKey];
+                const v = encodeURIComponent(SITE_UPDATED + '-' + meta.version + (extraBust ? '-' + Date.now() : ''));
+                return './' + encodeURIComponent(meta.file) + '?v=' + v;
+            }
+
+            function ensureLoaded(tabKey, forceReload) {
+                if (!TOOLS[tabKey]) return;
+                if (loadedTabs[tabKey] && !forceReload) return;
+
+                const frame = document.getElementById(TOOLS[tabKey].frameId);
+                if (!frame) return;
+
+                frame.src = getToolUrl(tabKey, !!forceReload);
+                loadedTabs[tabKey] = true;
+
+                const tabBtn = document.querySelector('.nav-tab[data-tab="' + tabKey + '"]');
+                if (tabBtn) tabBtn.classList.add('loaded');
+            }
+
+            window.switchTab = function (tabKey, skipHash) {
+                if (tabKey !== 'home' && !TOOLS[tabKey]) {
+                    tabKey = 'home';
+                }
+
+                currentTab = tabKey;
+
+                document.querySelectorAll('.nav-tab').forEach(function (btn) {
+                    btn.classList.toggle('active', btn.getAttribute('data-tab') === tabKey);
+                });
+
+                const homeView = document.getElementById('view-home');
+                if (homeView) homeView.classList.toggle('active', tabKey === 'home');
+
+                Object.keys(TOOLS).forEach(function (key) {
+                    const frame = document.getElementById(TOOLS[key].frameId);
+                    if (frame) frame.classList.toggle('active', key === tabKey);
+                });
+
+                const isTool = tabKey !== 'home';
+                document.getElementById('btnPrintActive').classList.toggle('hidden', !isTool);
+                document.getElementById('btnOpenNewTab').classList.toggle('hidden', !isTool);
+                document.getElementById('btnReloadActive').classList.toggle('hidden', !isTool);
+
+                if (isTool) {
+                    ensureLoaded(tabKey, false);
+                    document.getElementById('btnOpenNewTab').href = getToolUrl(tabKey, false);
+                    document.title = TOOLS[tabKey].name + '｜成功地政整合工具';
+                } else {
+                    document.title = '成功地政事務所｜整合工具平台';
+                }
+
+                // 讓同事可以直接把特定工具的網址（如 #travel）加入書籤
+                if (!skipHash) {
+                    const targetHash = tabKey === 'home' ? '' : '#' + tabKey;
+                    if (location.hash !== targetHash) {
+                        history.replaceState(null, '', targetHash || location.pathname + location.search);
+                    }
+                }
+            };
+
+            window.printActiveTool = function () {
+                if (currentTab === 'home' || !TOOLS[currentTab]) return;
+                const frame = document.getElementById(TOOLS[currentTab].frameId);
+                if (!frame || !frame.contentWindow) return;
+                try {
+                    frame.contentWindow.focus();
+                    frame.contentWindow.print();
+                } catch (e) {
+                    window.print();
+                }
+            };
+
+            window.reloadActiveTool = function () {
+                if (currentTab === 'home' || !TOOLS[currentTab]) return;
+                const meta = TOOLS[currentTab];
+                const ok = confirm('確定要重新載入「' + meta.name + '」以取得最新版本嗎？\n（目前頁面上尚未儲存的填寫內容將會清空）');
+                if (!ok) return;
+                ensureLoaded(currentTab, true);
+            };
+
+            window.addEventListener('hashchange', function () {
+                const h = (location.hash || '').replace('#', '');
+                window.switchTab(TOOLS[h] ? h : 'home', true);
+            });
+
+            // 支援直接用 #travel / #area / #farm 網址直達該工具
+            const initHash = (location.hash || '').replace('#', '');
+            window.switchTab(TOOLS[initHash] ? initHash : 'home', true);
+        })();
+    </script>
+</body>
+</html>

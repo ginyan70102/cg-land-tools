@@ -1,0 +1,4189 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>臺東縣政府員工出差天數、路程補休與車錢計算器 (V124 經典穩定版)</title>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #eff6ff;
+            --primary-border: #bfdbfe;
+            --success: #16a34a;
+            --success-light: #f0fdf4;
+            --success-border: #bbf7d0;
+            --gray-dark: #374151;
+            --gray-light: #f3f4f6;
+            --border-color: #d1d5db;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Microsoft JhengHei", sans-serif; }
+        body { background-color: #f0f4f8; color: var(--gray-dark); line-height: 1.6; padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; padding: 22px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); text-align: center; }
+        header h1 { font-size: 1.7rem; margin-bottom: 6px; }
+        header p { font-size: 0.9rem; opacity: 0.95; }
+        .badge-offline { display: inline-block; background-color: #f59e0b; color: white; padding: 3px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; margin-top: 8px; }
+        
+        /* 頁面改為 3 欄式水平並排，無需向下捲動 */
+        .grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+        @media (min-width: 1024px) { 
+            .grid { grid-template-columns: 1fr 1.05fr 1.15fr; } 
+        }
+
+        .card { background-color: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05); border: 1px solid rgba(0, 0, 0, 0.05); margin-bottom: 20px; }
+        .card h2 { font-size: 1.12rem; color: var(--primary); margin-bottom: 12px; padding-bottom: 6px; border-bottom: 2px solid var(--primary-light); display: flex; align-items: center; justify-content: space-between; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-weight: bold; font-size: 0.88rem; margin-bottom: 4px; color: #4b5563; }
+        .form-control { width: 100%; padding: 9px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 0.92rem; color: var(--gray-dark); outline: none; transition: border-color 0.2s; }
+        .form-control:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15); }
+        .result-box { display: flex; flex-direction: column; gap: 12px; }
+        .result-item { background-color: var(--primary-light); border: 1px solid var(--primary-border); padding: 12px 15px; border-radius: 8px; }
+        .result-item.success-item { background-color: var(--success-light); border: 1px solid var(--success-border); }
+        .result-label { font-size: 0.82rem; color: #4b5563; font-weight: bold; margin-bottom: 2px; }
+        .result-value { font-size: 1.25rem; font-weight: bold; color: var(--primary); }
+        .result-item.success-item .result-value { color: var(--success); }
+        .itinerary-list { list-style: none; margin-top: 8px; }
+        .itinerary-list li { position: relative; padding-left: 18px; margin-bottom: 6px; font-size: 0.88rem; }
+        .itinerary-list li::before { content: "•"; color: var(--primary); font-weight: bold; font-size: 1.1rem; position: absolute; left: 4px; top: -2px; }
+        .tip-box { background-color: #fffbeb; border: 1px solid #fef3c7; padding: 12px 15px; border-radius: 8px; font-size: 0.85rem; color: #92400e; margin-top: 10px; }
+        .tip-box h4 { font-weight: bold; margin-bottom: 4px; }
+        .fare-box { background-color: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 8px; margin-top: 12px; }
+        .fare-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+        .how-to-use { background-color: #fef2f2; border: 1px solid #fecaca; padding: 12px 15px; border-radius: 8px; color: #991b1b; font-size: 0.85rem; margin-bottom: 15px; }
+        .how-to-use ol { padding-left: 18px; margin-top: 4px; }
+        .time-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+        .footer { text-align: center; margin-top: 20px; font-size: 0.8rem; color: #6b7280; }
+        .btn-reset { font-size: 0.75rem; background-color: #ef4444; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; transition: background 0.2s; }
+        .btn-reset:hover { background-color: #dc2626; }
+
+        .btn-config { font-size: 0.75rem; background-color: #0284c7; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; transition: background 0.2s; }
+        .btn-config:hover { background-color: #0369a1; }
+
+        
+        /* 狀態標籤樣式 */
+        .status-badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; margin-left: 4px; }
+        .badge-checked { background-color: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+        .badge-confirmed { background-color: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+        .badge-unconfirmed { background-color: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+
+        .segment-item { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+        .segment-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; }
+        .segment-input-group { display: flex; align-items: center; gap: 6px; }
+        .price-input-sm { width: 90px; text-align: center; font-weight: bold; color: #0284c7; padding: 5px; }
+    
+        /* 規定標準表 Modal 對話視窗樣式 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(4px);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .modal-card {
+            background-color: #ffffff;
+            border-radius: 16px;
+            max-width: 900px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            border: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+        }
+        .modal-header {
+            padding: 18px 24px;
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top-left-radius: 15px;
+            border-top-right-radius: 15px;
+        }
+        .modal-header h3 { margin: 0; font-size: 1.15rem; color: #ffffff; font-weight: bold; }
+        .btn-modal-close {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: #ffffff;
+            font-size: 1.2rem;
+            border-radius: 50%;
+            width: 32px; height: 32px;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s;
+        }
+        .btn-modal-close:hover { background: rgba(255, 255, 255, 0.4); }
+        .modal-body { padding: 20px 24px; color: #334155; font-size: 0.88rem; line-height: 1.6; }
+        
+        .rules-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+            margin-bottom: 16px;
+            font-size: 0.85rem;
+        }
+        .rules-table th {
+            background-color: #f1f5f9;
+            color: #0f172a;
+            font-weight: bold;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            text-align: center;
+        }
+        .rules-table td {
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            vertical-align: middle;
+        }
+        .rules-table tr:nth-child(even) { background-color: #f8fafc; }
+        .badge-rule { display: inline-block; padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 0.78rem; }
+        .badge-day1 { background-color: #e0f2fe; color: #0369a1; }
+        .badge-day2 { background-color: #fef3c7; color: #92400e; }
+        .badge-day3 { background-color: #fee2e2; color: #991b1b; }
+
+
+        /* 動態上下飄浮與彈跳動畫 (Float & Bounce Animations) */
+        @keyframes floatUpDown {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 6px 14px rgba(2, 132, 199, 0.45); }
+            50% { box-shadow: 0 10px 22px rgba(2, 132, 199, 0.75), 0 0 14px rgba(56, 189, 248, 0.6); }
+        }
+        @keyframes iconBounce {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-4px) scale(1.18); }
+        }
+        @keyframes iconUp {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+        @keyframes iconDown {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(5px); }
+        }
+        @keyframes iconSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 1. 查看核給標準表 3D 動態飄浮按鈕 */
+        .btn-3d-rules {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 50%, #0369a1 100%);
+            color: #ffffff !important;
+            border: 1px solid #0284c7;
+            border-bottom: 4px solid #075985;
+            padding: 10px 22px;
+            border-radius: 25px;
+            font-size: 0.96rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 6px 14px rgba(2, 132, 199, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease-in-out;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+            letter-spacing: 0.5px;
+            animation: floatUpDown 2.2s infinite ease-in-out, pulseGlow 2.5s infinite ease-in-out;
+        }
+        .btn-3d-rules:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 10px 22px rgba(2, 132, 199, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+            background: linear-gradient(180deg, #7dd3fc 0%, #0284c7 50%, #0369a1 100%);
+        }
+        .btn-3d-rules:active {
+            transform: translateY(2px);
+            border-bottom: 1px solid #075985;
+            box-shadow: 0 2px 4px rgba(2, 132, 199, 0.3);
+        }
+        .btn-3d-rules .btn-icon-animated {
+            display: inline-block;
+            animation: iconBounce 1.8s infinite ease-in-out;
+        }
+
+        /* 2. 📤 匯出設定 3D 動態按鈕 */
+        .btn-3d-export {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            color: #ffffff !important;
+            border: 1px solid #0284c7;
+            border-bottom: 3px solid #075985;
+            padding: 5px 13px;
+            border-radius: 20px;
+            font-size: 0.82rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(2, 132, 199, 0.35);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s ease-in-out;
+            animation: floatUpDown 2.4s infinite ease-in-out;
+        }
+        .btn-3d-export:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 16px rgba(2, 132, 199, 0.55);
+            background: linear-gradient(180deg, #7dd3fc 0%, #0284c7 100%);
+        }
+        .btn-3d-export:hover .icon-export {
+            animation: iconUp 0.6s infinite ease-in-out;
+        }
+
+        /* 3. 📥 匯入設定 3D 動態按鈕 */
+        .btn-3d-import {
+            background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+            color: #ffffff !important;
+            border: 1px solid #059669;
+            border-bottom: 3px solid #047857;
+            padding: 5px 13px;
+            border-radius: 20px;
+            font-size: 0.82rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(5, 150, 105, 0.35);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s ease-in-out;
+            animation: floatUpDown 2.4s infinite ease-in-out 0.4s;
+        }
+        .btn-3d-import:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 16px rgba(5, 150, 105, 0.55);
+            background: linear-gradient(180deg, #6ee7b7 0%, #059669 100%);
+        }
+        .btn-3d-import:hover .icon-import {
+            animation: iconDown 0.6s infinite ease-in-out;
+        }
+
+        /* 4. 🔄 恢復預設 3D 動態按鈕 */
+        .btn-3d-reset {
+            background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+            color: #ffffff !important;
+            border: 1px solid #dc2626;
+            border-bottom: 3px solid #991b1b;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.82rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(220, 38, 38, 0.35);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s ease-in-out;
+            animation: floatUpDown 2.4s infinite ease-in-out 0.8s;
+        }
+        .btn-3d-reset:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 16px rgba(220, 38, 38, 0.55);
+            background: linear-gradient(180deg, #fca5a5 0%, #dc2626 100%);
+        }
+        .btn-3d-reset:hover .icon-reset {
+            animation: iconSpin 0.8s infinite linear;
+        }
+
+
+        /* 5. 🖨️ 匯出 PDF/附件單 3D 動態按鈕 */
+        .btn-3d-print {
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+            color: #ffffff !important;
+            border: 1px solid #d97706;
+            border-bottom: 3px solid #92400e;
+            padding: 5px 13px;
+            border-radius: 20px;
+            font-size: 0.82rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(217, 119, 6, 0.35);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.2s ease-in-out;
+            animation: floatUpDown 2.4s infinite ease-in-out 1.2s;
+        }
+        .btn-3d-print:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 7px 16px rgba(217, 119, 6, 0.55);
+            background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+        }
+
+        /* 🖨️ 專屬列印 / 另存 PDF 附件單三頁版 (v121: 參數/指南/車費試算精準三頁，徹底隱藏小鴿與吉祥物工具) */
+        @media print {
+            body { 
+                background: #ffffff !important; 
+                color: #000000 !important; 
+                font-family: "Microsoft JhengHei", "PMingLiU", "MingLiU", sans-serif !important; 
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .container { 
+                max-width: 100% !important; 
+                margin: 0 !important; 
+                padding: 10px !important; 
+                box-shadow: none !important; 
+            }
+            
+            /* 100% 徹底隱藏小鴿吉祥物、小鴿工具箱、鳥籠、SOP與所有系統按鈕 */
+            header, 
+            .how-to-use, 
+            .sop-horizontal-card, 
+            .mascot-dock-container, 
+            #floatingMascotContainer, 
+            #pigeonMascot, 
+            #birdCageOverlay, 
+            .bird-cage-frame, 
+            .mascot-speech-bubble, 
+            .speech-bubble, 
+            .btn-3d-rules, 
+            .btn-3d-export, 
+            .btn-3d-import, 
+            .btn-3d-reset, 
+            .btn-3d-print, 
+            button, 
+            input[type="file"], 
+            .badge-offline { 
+                display: none !important; 
+                visibility: hidden !important; 
+                opacity: 0 !important; 
+                width: 0 !important; 
+                height: 0 !important; 
+            }
+
+            /* 匯出單專屬正規公務頁首 */
+            .print-header { 
+                display: block !important; 
+                text-align: center; 
+                border-bottom: 2.5px solid #0f172a; 
+                padding-bottom: 12px; 
+                margin-bottom: 20px; 
+            }
+            .print-header h1 { 
+                font-size: 1.55rem; 
+                margin: 0; 
+                color: #0f172a; 
+                font-weight: bold; 
+            }
+            .print-header p { 
+                font-size: 0.92rem; 
+                margin: 6px 0 0 0; 
+                color: #334155; 
+            }
+
+            /* 三大卡片分頁列印：第一頁(參數)、第二頁(指南)、第三頁(車費試算) */
+            .grid { 
+                display: block !important; 
+            }
+            .card { 
+                border: 2px solid #334155 !important; 
+                box-shadow: none !important; 
+                margin-bottom: 0 !important; 
+                padding: 20px !important; 
+                background: #ffffff !important; 
+                page-break-after: always !important; 
+                break-after: page !important; 
+                page-break-inside: avoid !important; 
+                min-height: 85vh; 
+            }
+            .card:last-child { 
+                page-break-after: auto !important; 
+                break-after: auto !important; 
+            }
+            .card h2 { 
+                background: #f1f5f9 !important; 
+                color: #0f172a !important; 
+                border-bottom: 2px solid #334155 !important; 
+                padding: 10px 15px !important; 
+                font-size: 1.22rem !important; 
+            }
+            
+            input, select { 
+                border: 1px solid #cbd5e1 !important; 
+                background: #ffffff !important; 
+                appearance: none !important; 
+                -webkit-appearance: none; 
+                font-weight: bold !important; 
+            }
+            .form-control { 
+                padding: 6px 10px !important; 
+            }
+        }
+        .print-header { display: none; }
+
+
+        /* 三大卡片主題階層色彩漸層標題 (v121 旗艦美化) */
+        .card:nth-child(1) h2 {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            color: #ffffff !important;
+            padding: 12px 18px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            border-bottom: none;
+            box-shadow: 0 4px 10px rgba(30, 58, 138, 0.25);
+        }
+        .card:nth-child(2) h2 {
+            background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+            color: #ffffff !important;
+            padding: 12px 18px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            border-bottom: none;
+            box-shadow: 0 4px 10px rgba(5, 150, 105, 0.25);
+        }
+        .card:nth-child(3) h2 {
+            background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+            color: #ffffff !important;
+            padding: 12px 18px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            border-bottom: none;
+            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
+        }
+
+        /* 金額更新金光脈衝動效 (Golden Glow) */
+        @keyframes goldenGlow {
+            0% {
+                background-color: #fef08a;
+                box-shadow: 0 0 20px rgba(234, 179, 8, 0.85);
+                transform: scale(1.02);
+            }
+            50% {
+                background-color: #fef9c3;
+                box-shadow: 0 0 25px rgba(234, 179, 8, 0.95);
+                transform: scale(1.03);
+            }
+            100% {
+                background-color: transparent;
+                box-shadow: none;
+                transform: scale(1);
+            }
+        }
+        .gold-pulse {
+            animation: goldenGlow 1.2s ease-in-out;
+            border-radius: 8px;
+        }
+
+        /* 玻璃質感狀態標籤 */
+        .status-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            margin-left: 6px;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+            letter-spacing: 0.3px;
+        }
+        .badge-checked { background-color: rgba(220, 252, 231, 0.95); color: #15803d; border: 1px solid #86efac; }
+        .badge-confirmed { background-color: rgba(219, 234, 254, 0.95); color: #1e40af; border: 1px solid #93c5fd; }
+        .badge-unconfirmed { background-color: rgba(254, 243, 199, 0.95); color: #b45309; border: 1px solid #fde68a; }
+
+
+        /* ===== V121 高級網頁質感與飛翔吉祥物動畫 ===== */
+        .card {
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
+        }
+
+        /* 飛翔小吉祥物 CSS */
+        #floatingMascotContainer {
+            position: fixed;
+            z-index: 9990;
+            user-select: none;
+            cursor: pointer;
+            transition: left 1.8s cubic-bezier(0.25, 1, 0.5, 1), top 1.8s cubic-bezier(0.25, 1, 0.5, 1);
+            filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.2));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .mascot-avatar {
+            font-size: 2.8rem;
+            line-height: 1;
+            transition: transform 0.2s ease;
+            animation: mascotWingFlap 1.2s infinite ease-in-out;
+            display: inline-block;
+        }
+        .mascot-avatar:hover {
+            transform: scale(1.18) rotate(8deg);
+        }
+        .mascot-avatar.clicked-anim {
+            animation: mascotShake 0.5s ease-in-out;
+        }
+        @keyframes mascotWingFlap {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(-6deg); }
+        }
+        @keyframes mascotShake {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            20% { transform: scale(1.3) rotate(-18deg); }
+            40% { transform: scale(1.3) rotate(18deg); }
+            60% { transform: scale(1.2) rotate(-10deg); }
+            80% { transform: scale(1.2) rotate(10deg); }
+        }
+
+        /* 吉祥物對話框 (Speech Bubble) */
+        .mascot-speech-bubble {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%) translateY(-10px);
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            color: #ffffff;
+            border: 1px solid #38bdf8;
+            padding: 10px 14px;
+            border-radius: 14px;
+            font-size: 0.88rem;
+            font-weight: bold;
+            white-space: nowrap;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            pointer-events: none;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s;
+            z-index: 10000;
+        }
+        .mascot-speech-bubble::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 8px;
+            border-style: solid;
+            border-color: #0f172a transparent transparent transparent;
+        }
+        .mascot-speech-bubble.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(-16px);
+        }
+        .mascot-badge-tag {
+            background: #f59e0b;
+            color: #ffffff;
+            font-size: 0.68rem;
+            padding: 1px 6px;
+            border-radius: 8px;
+            margin-bottom: 2px;
+            font-weight: 800;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+        }
+
+
+        /* 🕊️ 向量純白真實拍翅小鴿 (v121 修復版：翅膀真實拍打、離屏定位、絕不干擾試算) */
+        .pigeon-mascot {
+            position: fixed;
+            top: -200px; /* 預設離屏隱藏，絕不出現在左上角 (0,0) */
+            left: -200px;
+            width: 55px;
+            height: 55px;
+            z-index: 9990;
+            cursor: pointer;
+            user-select: none;
+            transition: left 2.5s ease-in-out, top 2.5s ease-in-out;
+            filter: drop-shadow(0 6px 14px rgba(0,0,0,0.22));
+            pointer-events: auto;
+        }
+        .pigeon-sprite-box {
+            width: 55px;
+            height: 55px;
+            display: inline-block;
+            transition: transform 0.3s ease;
+        }
+        
+        /* 前後翅膀真實旋轉拍打 (翅膀獨立動態，鳥身完全不縮放變形) */
+        @keyframes flapWingFront {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(-52deg) translateY(-6px); }
+        }
+        @keyframes flapWingBack {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(-42deg) translateY(-5px); }
+        }
+        .dove-wing-front {
+            transform-origin: 48px 42px;
+            animation: flapWingFront 0.32s infinite ease-in-out;
+        }
+        .dove-wing-back {
+            transform-origin: 42px 40px;
+            animation: flapWingBack 0.32s infinite ease-in-out;
+        }
+
+        /* 點擊時加速拍翅 */
+        .pigeon-mascot.fast-flap .dove-wing-front {
+            animation-duration: 0.12s !important;
+        }
+        .pigeon-mascot.fast-flap .dove-wing-back {
+            animation-duration: 0.12s !important;
+        }
+
+        /* 對話氣泡 (恆正，文字絕不翻轉，不干擾滑鼠點擊) */
+        .speech-bubble {
+            position: absolute;
+            bottom: 115%;
+            left: 50%;
+            transform: translateX(-50%) scale(0);
+            background: rgba(15, 23, 42, 0.95);
+            color: #ffffff;
+            padding: 8px 14px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            white-space: nowrap;
+            box-shadow: 0 8px 22px rgba(0,0,0,0.35);
+            border: 1.5px solid rgba(56, 189, 248, 0.5);
+            pointer-events: none;
+            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 9995;
+            backdrop-filter: blur(6px);
+        }
+        .speech-bubble.active {
+            transform: translateX(-50%) scale(1);
+        }
+        .speech-bubble::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 6px;
+            border-style: solid;
+            border-color: rgba(15, 23, 42, 0.95) transparent transparent transparent;
+        }
+
+
+        /* 🛖 鳥籠與 🔫 獵槍 3D 工具按鈕與鳥籠外框樣式 (v121) */
+        .btn-3d-tool {
+            background: rgba(255, 255, 255, 0.22);
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            border-radius: 15px;
+            padding: 3px 10px;
+            font-size: 0.78rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .btn-3d-tool:hover {
+            background: rgba(255, 255, 255, 0.38);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .bird-cage-frame {
+            position: absolute;
+            top: -14px;
+            left: -14px;
+            width: 85px;
+            height: 85px;
+            pointer-events: none;
+            display: none;
+            z-index: 9992;
+            animation: cageShake 2s infinite ease-in-out;
+        }
+        .bird-cage-frame.active {
+            display: block;
+        }
+        @keyframes cageShake {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-3deg); }
+            75% { transform: rotate(3deg); }
+        }
+
+
+        /* 🕊️ 右下角專屬懸浮彩蛋工具列 (v121：不佔用主要差勤區，精緻獨立懸浮) */
+        .mascot-dock-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9998;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(10px);
+            padding: 8px 6px;
+            border-radius: 25px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            border: 1.5px solid rgba(2, 132, 199, 0.3);
+            transition: all 0.3s ease;
+        }
+        .mascot-dock-title {
+            font-size: 0.68rem;
+            font-weight: bold;
+            color: #0369a1;
+            writing-mode: vertical-lr;
+            letter-spacing: 1px;
+            margin-bottom: 2px;
+            opacity: 0.85;
+        }
+        .dock-icon-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+            position: relative;
+            animation: floatUpDown 2.4s infinite ease-in-out;
+        }
+        .dock-icon-btn:hover {
+            transform: scale(1.18) translateY(-2px);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+        }
+        .dock-icon-btn:active {
+            transform: scale(0.95);
+        }
+
+                .btn-dock-toggle {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            border: 1px solid #0284c7;
+            border-bottom: 2.5px solid #075985;
+            color: #fff;
+            animation-delay: 0s;
+        }
+        .btn-dock-cage {
+            background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+            border: 1px solid #d97706;
+            border-bottom: 2.5px solid #92400e;
+            color: #fff;
+            animation-delay: 0.4s;
+        }
+        .btn-dock-gun {
+            background: linear-gradient(180deg, #f87171 0%, #dc2626 100%);
+            border: 1px solid #dc2626;
+            border-bottom: 2.5px solid #991b1b;
+            color: #fff;
+            animation-delay: 0.8s;
+        }
+        .btn-dock-chat {
+            background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+            border: 1px solid #059669;
+            border-bottom: 2.5px solid #047857;
+            color: #fff;
+            animation-delay: 1.2s;
+        }
+
+        .dock-icon-btn::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            right: 120%;
+            top: 50%;
+            transform: translateY(-50%) scale(0);
+            transform-origin: right center;
+            background: #0f172a;
+            color: #ffffff;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+            pointer-events: none;
+            transition: transform 0.2s ease;
+            z-index: 10000;
+        }
+        .dock-icon-btn:hover::after {
+            transform: translateY(-50%) scale(1);
+        }
+
+
+        /* 📍 橫向 4 步驟 SOP 流程卡片 (v121) */
+        .sop-horizontal-card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 14px 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border: 1px solid #cbd5e1;
+        }
+        .sop-title {
+            font-size: 0.95rem;
+            font-weight: 800;
+            color: #1e293b;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .sop-steps-grid {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .sop-step-item {
+            flex: 1;
+            min-width: 210px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1.5px solid transparent;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .sop-step-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        
+        /* 1234 步驟色彩完美對應下方三大卡片與匯出按鈕色彩 */
+        .sop-step-item.step-blue {
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+            border-color: #bfdbfe;
+        }
+        .sop-step-item.step-blue .step-num-badge {
+            background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+            color: #ffffff;
+        }
+        .sop-step-item.step-blue strong { color: #1e3a8a; }
+
+        .sop-step-item.step-green {
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            border-color: #bbf7d0;
+        }
+        .sop-step-item.step-green .step-num-badge {
+            background: linear-gradient(135deg, #059669, #10b981);
+            color: #ffffff;
+        }
+        .sop-step-item.step-green strong { color: #065f46; }
+
+        .sop-step-item.step-purple {
+            background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+            border-color: #c7d2fe;
+        }
+        .sop-step-item.step-purple .step-num-badge {
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: #ffffff;
+        }
+        .sop-step-item.step-purple strong { color: #3730a3; }
+
+        .sop-step-item.step-amber {
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            border-color: #fde68a;
+        }
+        .sop-step-item.step-amber .step-num-badge {
+            background: linear-gradient(135deg, #d97706, #f59e0b);
+            color: #ffffff;
+        }
+        .sop-step-item.step-amber strong { color: #92400e; }
+
+        .step-num-badge {
+            font-size: 0.75rem;
+            font-weight: 800;
+            padding: 4px 9px;
+            border-radius: 20px;
+            white-space: nowrap;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .step-text {
+            display: flex;
+            flex-direction: column;
+        }
+        .step-text strong {
+            font-size: 0.88rem;
+            line-height: 1.3;
+        }
+        .step-text p {
+            font-size: 0.78rem;
+            color: #475569;
+            margin-top: 2px;
+            line-height: 1.35;
+        }
+        .sop-step-arrow {
+            font-weight: bold;
+            color: #94a3b8;
+            font-size: 1.1rem;
+        }
+        @media (max-width: 1024px) {
+            .sop-step-arrow { display: none; }
+        }
+
+
+        /* 📋 附表核給標準表 Modal 彈窗完整樣式 (v121 完全修復) */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(6px);
+            z-index: 99999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .modal-card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 900px;
+            max-height: 90vh;
+            border-radius: 16px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: modalPop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes modalPop {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .modal-header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #0284c7 100%);
+            color: #ffffff;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #0284c7;
+        }
+        .modal-header h3 {
+            margin: 0;
+            font-size: 1.15rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-modal-close {
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+        .btn-modal-close:hover {
+            background: rgba(239, 68, 68, 0.9);
+        }
+        .modal-body {
+            padding: 20px 24px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        .rules-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 0.86rem;
+        }
+        .rules-table th, .rules-table td {
+            border: 1px solid #cbd5e1;
+            padding: 10px 12px;
+            text-align: left;
+        }
+        .rules-table th {
+            background-color: #f1f5f9;
+            color: #0f172a;
+            font-weight: bold;
+        }
+        .rules-table tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+        .badge-rule {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.78rem;
+            font-weight: bold;
+            color: #ffffff;
+        }
+        .badge-day1 { background-color: #0284c7; }
+        .badge-day2 { background-color: #059669; }
+        .badge-day3 { background-color: #d97706; }
+
+        /* 📍 橫向 4 步驟 SOP 循動跳躍波浪發光動畫 (v121: 1➔2➔3➔4 無限循環跳動) */
+        @keyframes sopPulse {
+            0%, 100% {
+                transform: translateY(0) scale(1);
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+            }
+            12% {
+                transform: translateY(-8px) scale(1.05);
+                box-shadow: 0 12px 24px rgba(0, 0, 0, 0.18);
+                filter: brightness(1.1);
+            }
+            25% {
+                transform: translateY(0) scale(1);
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+            }
+        }
+
+        .sop-step-item.step-blue {
+            animation: sopPulse 4.0s infinite ease-in-out;
+            animation-delay: 0s;
+        }
+        .sop-step-item.step-green {
+            animation: sopPulse 4.0s infinite ease-in-out;
+            animation-delay: 1.0s;
+        }
+        .sop-step-item.step-purple {
+            animation: sopPulse 4.0s infinite ease-in-out;
+            animation-delay: 2.0s;
+        }
+        .sop-step-item.step-amber {
+            animation: sopPulse 4.0s infinite ease-in-out;
+            animation-delay: 3.0s;
+        }
+
+
+        /* 📋 附表核給標準表 Modal 彈窗樣式 (v121 開關雙向徹底修正) */
+        #rulesModal, .modal-overlay {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            background: rgba(15, 23, 42, 0.82) !important;
+            backdrop-filter: blur(8px) !important;
+            -webkit-backdrop-filter: blur(8px) !important;
+            z-index: 999999 !important;
+            display: none;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: 15px !important;
+            box-sizing: border-box !important;
+        }
+        #rulesModal.show {
+            display: flex !important;
+        }
+        .modal-card {
+            background: #ffffff !important;
+            width: 100% !important;
+            max-width: 920px !important;
+            max-height: 90vh !important;
+            border-radius: 16px !important;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5) !important;
+            display: flex !important;
+            flex-direction: column !important;
+            overflow: hidden !important;
+            animation: modalPop 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+        }
+        @keyframes modalPop {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+</style>
+
+<script>
+    function openRulesModal() {
+        var m = document.getElementById('rulesModal');
+        if (m) {
+            m.classList.add('show');
+            m.style.display = 'flex';
+        }
+    }
+    function closeRulesModal() {
+        var m = document.getElementById('rulesModal');
+        if (m) {
+            m.classList.remove('show');
+            m.style.display = 'none';
+        }
+    }
+    window.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' || e.key === 'Esc') {
+            closeRulesModal();
+        }
+    });
+</script>
+
+</head>
+<body>
+
+<!-- V121 飛翔純白小鴿吉祥物 (支援 🛖鳥籠 與 🔫獵槍 互動彩蛋) -->
+<div id="floatingMascotContainer" onclick="handleMascotClick()" title="我是純白差勤小鴿！點點我有驚喜哦～">
+    <div id="mascotBubble" class="mascot-speech-bubble">
+        <span id="mascotText">哎呀！不要再點我了啦～快點填報出差單！📄</span>
+    </div>
+    <!-- 金屬鳥籠外框 -->
+    <div id="birdCageOverlay" class="bird-cage-frame">
+        <svg width="85" height="85" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- 頂點圓環 -->
+            <circle cx="50" cy="10" r="6" stroke="#eab308" stroke-width="3" fill="none" />
+            <path d="M 50,16 L 50,22" stroke="#eab308" stroke-width="3" />
+            <!-- 籠頂弧形拱頂 -->
+            <path d="M 15,45 C 15,22 85,22 85,45" stroke="#eab308" stroke-width="3.5" fill="none" />
+            <!-- 底部支架 -->
+            <rect x="10" y="80" width="80" height="8" rx="4" fill="#ca8a04" stroke="#854d0e" stroke-width="2" />
+            <!-- 直立鐵籠欄桿 -->
+            <line x1="22" y1="42" x2="22" y2="80" stroke="#fde047" stroke-width="2.5" />
+            <line x1="36" y1="28" x2="36" y2="80" stroke="#fde047" stroke-width="2.5" />
+            <line x1="50" y1="22" x2="50" y2="80" stroke="#fde047" stroke-width="2.5" />
+            <line x1="64" y1="28" x2="64" y2="80" stroke="#fde047" stroke-width="2.5" />
+            <line x1="78" y1="42" x2="78" y2="80" stroke="#fde047" stroke-width="2.5" />
+            <!-- 橫向固定圈 -->
+            <path d="M 15,50 Q 50,56 85,50" stroke="#ca8a04" stroke-width="2.5" fill="none" />
+            <path d="M 12,68 Q 50,74 88,68" stroke="#ca8a04" stroke-width="2.5" fill="none" />
+        </svg>
+    </div>
+    <span class="mascot-badge-tag">🕊️ 差勤小鴿</span>
+    <span id="mascotAvatar" class="mascot-avatar">🕊️</span>
+</div>
+
+
+<div class="container">
+    <div class="how-to-use">
+        <h3>ℹ️ 免安裝「純網頁」執行版檔案說明 (v124 最新版)：</h3>
+        <ol>
+            <li>將下載檔案改名為 <strong>`travel-calculator-offline-v124.html`</strong>（副檔名 <code>.txt</code> 改為 <code>.html</code>）。</li>
+            <li><strong>三欄式水平佈局 (車費排最右側)</strong>：三大核心區塊直接水平一字排開，不用再往下拉捲動視窗！</li>
+            <li><strong>⚙️ 全頁控制按鈕獨立升級</strong>：將「🖨️ 匯出 PDF」、「📤 匯出設定」、「📥 匯入設定」與「🔄 重置」自車費欄獨立移至上方【全頁控制區】，明確定位為全系統（包含車程時數、自訂站點、車費設定）之全域管理控制項！</li>
+            <li><strong>🏢 預設車程群組與自動記憶</strong>：內建「成功地政」群組，可自由新增、更名及切換不同出發地群組，修改車程時數後自動記憶套用！</li>
+            <li><strong>車錢試算與狀態註記</strong>：分段車費可編修儲存，並標註 <span class="status-badge badge-checked">已查核</span>、<span class="status-badge badge-confirmed">已確認</span> 或 <span class="status-badge badge-unconfirmed">未確認</span>！</li>
+            <li><strong>📤 匯出 / 📥 匯入設定檔功能</strong>：點擊「📤 匯出設定」可將您查核好的所有車費、自訂站點與車程時數導出為 JSON 檔傳給同仁；同仁點擊「📥 匯入設定」即可一秒載入您的完整設定！</li>
+        </ol>
+    </div>
+
+    
+        <header>
+        <h1>臺東縣政府員工出差天數、路程補休與車錢計算器 🚗🎫</h1>
+        <p>依據臺東縣政府差假規定編製 • 支援匯入官方辦公日曆表 • 萬年例假日/國定假日/補班日自動判讀</p>
+        <div style="display:flex; justify-content:center; align-items:center; gap:12px; margin-top:10px; flex-wrap:wrap;">
+            <div class="badge-offline">🔒 本地安全版：完全不需網路 • v124 預設車程校準與群組版</div>
+            <button type="button" class="btn-3d-rules" onclick="openRulesModal()" title="點擊開啟臺東縣政府出差天數核給標準表對照圖表">
+                <span class="btn-icon-animated">📋</span> 查看臺東縣政府出差天數核給標準表 <span class="btn-icon-animated">🔍</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 📍 系統使用 4 步驟 SOP 橫向流程卡片 (v121: 置於頂部抬頭下、三大卡片上方) -->
+    
+    <!-- 📅 V121 年度辦公日曆狀態與匯入區塊 -->
+    <div id="calendarStatusCard" class="card" style="margin-bottom: 16px; border-left: 5px solid #2563eb;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div>
+                <h3 style="margin:0; font-size:1.15rem; color:#1e293b; display:flex; align-items:center; gap:8px;">
+                    <span id="calendarStatusIcon">📅</span> 
+                    <span>年度行政辦公日曆狀態：</span>
+                    <span id="calendarStatusBadge" class="status-badge badge-unconfirmed">未匯入年度 CSV</span>
+                </h3>
+                <p id="calendarStatusText" style="margin: 6px 0 0 0; color: #475569; font-size: 0.92rem;">
+                    ⚠️ 目前未匯入當年度日曆，系統將預設依萬年曆自動識別「週六、週日」為例假日。
+                </p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn-sm" style="background-color: #2563eb; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 4px;" onclick="triggerImportCalendar()">
+                    📥 匯入政府辦公日曆 (.csv)
+                </button>
+                <button type="button" id="btnClearCal" class="btn-sm" style="background-color: #ef4444; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; display: none;" onclick="clearCalendarData()">
+                    🗑️ 清除日曆
+                </button>
+                <input type="file" id="calendarFileInput" accept=".csv" style="display:none;" onchange="importCalendarCSVFile(event)">
+            </div>
+        </div>
+
+        <!-- 📥 下載與匯入說明指引卡片 -->
+        <div style="margin-top: 12px; background-color: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 12px 16px; font-size: 0.88rem; color: #334155;">
+            <div style="font-weight: bold; color: #1e3a8a; margin-bottom: 6px; display:flex; align-items:center; gap:6px;">
+                💡 【去哪裡下載？如何匯入？】年度辦公日曆下載與使用指引：
+            </div>
+            <ol style="margin: 0; padding-left: 20px; line-height: 1.6;">
+                <li><strong>去哪裡下載：</strong> 請至 <strong><a href="https://data.gov.tw" target="_blank" style="color:#2563eb; text-decoration:underline;">政府資料開放平台 (data.gov.tw)</a></strong> 搜尋「<code>行政機關辦公日曆表</code>」，下載 CSV 格式檔案（例如：<code>2026政府行政機關辦公日曆表.csv</code>），亦可使用貴機關發布之官方日曆 CSV 檔。</li>
+                <li><strong>如何匯入：</strong> 點擊右上方「<strong>📥 匯入政府辦公日曆 (.csv)</strong>」按鈕，選擇下載好的 CSV 檔案，系統便會自動解析全年度國定假日、彈性放假日與補行上班日！</li>
+                <li><strong>永久免重複匯入：</strong> 匯入後系統會自動記憶於瀏覽器本機 (localStorage)，平時使用無需重複上傳；跨年或更新新年度日曆時，隨時再次點擊上傳新檔即可覆蓋更新！</li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="sop-horizontal-card">
+        <div class="sop-title">
+            <span>📍 系統申報作業 4 步驟 SOP 快速指引：</span>
+        </div>
+        <div class="sop-steps-grid">
+            <div class="sop-step-item step-blue">
+                <div class="step-num-badge">Step 1</div>
+                <div class="step-text">
+                    <strong>1. 設定地點與時間</strong>
+                    <p>填寫公差地點及實際公差起訖時間</p>
+                </div>
+            </div>
+            <div class="sop-step-arrow">➔</div>
+            <div class="sop-step-item step-green">
+                <div class="step-num-badge">Step 2</div>
+                <div class="step-text">
+                    <strong>2. 差勤系統填報</strong>
+                    <p>依填寫指南到差勤系統線上填報</p>
+                </div>
+            </div>
+            <div class="sop-step-arrow">➔</div>
+            <div class="sop-step-item step-purple">
+                <div class="step-num-badge">Step 3</div>
+                <div class="step-text">
+                    <strong>3. 申報車費核對</strong>
+                    <p>申報差費請核對試算分段結果</p>
+                </div>
+            </div>
+            <div class="sop-step-arrow">➔</div>
+            <div class="sop-step-item step-amber">
+                <div class="step-num-badge">Step 4</div>
+                <div class="step-text">
+                    <strong>4. 匯出附件核銷</strong>
+                    <p>可匯出附件單附於差費核銷單</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+    
+    <div class="print-header">
+        <h1>臺東縣政府員工差勤與車費試算明細表</h1>
+        <p>（線上差勤系統與電子公文簽核專用附件明細）</p>
+    </div>
+
+        <!-- ⚙️ 系統全頁整體功能控制工具列 (v121：自欄位3獨立移至頂部全域控制) -->
+    <div style="margin-bottom: 16px; background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%); border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);">
+        <div style="font-weight: bold; color: #1e293b; font-size: 0.98rem; display: flex; align-items: center; gap: 8px;">
+            <span>⚙️ 系統全頁控制區：</span>
+            <span style="font-size: 0.83rem; color: #64748b; font-weight: normal;">(匯出PDF附件單 / 個人與全機關整體設定備份 .json)</span>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <button class="btn-3d-print" onclick="window.print()" title="列印或另存為 PDF 線上差勤系統附件明細">
+                <span class="icon-print" style="display:inline-block;">🖨️</span> 匯出 PDF / 附件單
+            </button>
+            <button class="btn-3d-export" onclick="exportConfigFile()" title="匯出個人與全機關之車費/車程整體設定檔">
+                <span class="icon-export" style="display:inline-block;">📤</span> 匯出全頁設定 (.json)
+            </button>
+            <button class="btn-3d-import" onclick="triggerImportFile()" title="匯入同仁分享之整體設定檔">
+                <span class="icon-import" style="display:inline-block;">📥</span> 匯入整體設定 (.json)
+            </button>
+            <input type="file" id="importFileInput" accept=".json" style="display:none;" onchange="importConfigFile(event)">
+            <button class="btn-3d-reset" onclick="resetAllFaresToDefault()" title="還原所有目的地車程時數與分段車費為系統初始預設值">
+                <span class="icon-reset" style="display:inline-block;">🔄</span> 重置為系統預設
+            </button>
+        </div>
+    </div>
+
+    <div class="grid">
+        <!-- 欄位 1 (最左側)：出差差勤參數設定 -->
+        <div class="card">
+            <h2>⚙️ 1. 出差差勤參數 (時數自動記憶)</h2>
+            <div class="form-group" style="background-color:#f8fafc; border:1px solid #cbd5e1; padding:10px 12px; border-radius:8px; margin-bottom:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:4px;">
+                    <label for="hoursGroupSelect" style="font-weight:bold; font-size:0.88rem; color:#0369a1; margin:0; display:flex; align-items:center; gap:4px;">
+                        <span>🏢</span> 預設車程群組：
+                    </label>
+                    <div style="display:flex; gap:5px; align-items:center;">
+                        <button type="button" onclick="renameCurrentHoursGroup()" style="background-color:#f0fdf4; color:#15803d; border:1px solid #bbf7d0; border-radius:6px; padding:3px 8px; font-size:0.76rem; font-weight:bold; cursor:pointer;" title="修改目前選取的車程群組名稱">
+                            ✏️ 更名
+                        </button>
+                        <button type="button" onclick="addNewHoursGroup()" style="background-color:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; border-radius:6px; padding:3px 8px; font-size:0.76rem; font-weight:bold; cursor:pointer;" title="新增第二、第三個獨立車程群組">
+                            ➕ 新增群組
+                        </button>
+                        <button type="button" id="btnDeleteHoursGroup" onclick="deleteCurrentHoursGroup()" style="background-color:#fee2e2; color:#ef4444; border:1px solid #fca5a5; border-radius:6px; padding:3px 8px; font-size:0.76rem; font-weight:bold; cursor:pointer; display:none;" title="刪除目前選取的車程群組">
+                            🗑️ 刪除
+                        </button>
+                    </div>
+                </div>
+                <select id="hoursGroupSelect" class="form-control" onchange="onHoursGroupChange()" style="font-weight:bold; color:#0369a1;">
+                    <option value="default">成功地政</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="destination">目的地地區</label>
+                <select id="destination" class="form-control" onchange="onDestChange(true)">
+                    <option value="高雄地區">高雄地區</option>
+                    <option value="花蓮地區">花蓮地區</option>
+                    <option value="台中地區">台中地區</option>
+                    <option value="宜蘭地區">宜蘭地區</option>
+                    <option value="屏東地區">屏東地區</option>
+                    <option value="台南地區">台南地區</option>
+                    <option value="基隆地區">基隆地區</option>
+                    <option value="台北地區">台北地區</option>
+                    <option value="桃園地區">桃園地區</option>
+                    <option value="新竹地區">新竹地區</option>
+                    <option value="苗栗地區">苗栗地區</option>
+                    <option value="彰化地區">彰化地區</option>
+                    <option value="南投地區">南投地區</option>
+                    <option value="雲林地區">雲林地區</option>
+                    <option value="嘉義地區">嘉義地區</option>
+                    <option value="縣內 (離島地區：蘭嶼、綠島)">縣內 (離島地區：蘭嶼、綠島)</option>
+                    <option value="外島地區 (金門、馬祖、澎湖)">外島地區 (金門、馬祖、澎湖)</option>
+                    <option value="縣內 (所屬鄉鎮)">縣內 (所屬鄉鎮)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="transport">交通工具</label>
+                <select id="transport" class="form-control" onchange="onTransChange()"></select>
+            </div>
+
+            <div class="form-group">
+                <label for="travelHours">
+                    單趟純搭乘車程 (小時)
+                    <span id="hoursSavedBadge" style="display:none;" class="status-badge badge-checked">已套用記憶</span>
+                </label>
+                <input type="number" id="travelHours" class="form-control" value="5" min="0.5" max="24" step="0.5" oninput="onTravelHoursInputChange()">
+            </div>
+
+            <hr style="border: none; border-top: 1px solid var(--border-color); margin: 15px 0;">
+            <h3 style="font-size: 0.95rem; color: var(--primary); margin-bottom: 10px;">📅 執行公務時間範圍</h3>
+
+            <div class="form-group">
+                <label>開始時間</label>
+                <div class="time-row">
+                    <input type="date" id="startDate" class="form-control" onchange="calculate()">
+                    <select id="startTime" class="form-control" onchange="calculate()">
+                        <option value="08:00">08:00</option>
+                        <option value="08:30">08:30</option>
+                        <option value="09:00">09:00</option>
+                        <option value="09:30">09:30</option>
+                        <option value="10:00">10:00</option>
+                        <option value="10:30">10:30</option>
+                        <option value="11:00">11:00</option>
+                        <option value="11:30">11:30</option>
+                        <option value="12:00">12:00</option>
+                        <option value="12:30">12:30</option>
+                        <option value="13:00" selected>13:00</option>
+                        <option value="13:30">13:30</option>
+                        <option value="14:00">14:00</option>
+                        <option value="14:30">14:30</option>
+                        <option value="15:00">15:00</option>
+                        <option value="15:30">15:30</option>
+                        <option value="16:00">16:00</option>
+                        <option value="16:30">16:30</option>
+                        <option value="17:00">17:00</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>結束時間</label>
+                <div class="time-row">
+                    <input type="date" id="endDate" class="form-control" onchange="calculate()">
+                    <select id="endTime" class="form-control" onchange="calculate()">
+                        <option value="08:00">08:00</option>
+                        <option value="08:30">08:30</option>
+                        <option value="09:00">09:00</option>
+                        <option value="09:30">09:30</option>
+                        <option value="10:00">10:00</option>
+                        <option value="10:30">10:30</option>
+                        <option value="11:00">11:00</option>
+                        <option value="11:30">11:30</option>
+                        <option value="12:00">12:00</option>
+                        <option value="12:30">12:30</option>
+                        <option value="13:00">13:00</option>
+                        <option value="13:30">13:30</option>
+                        <option value="14:00">14:00</option>
+                        <option value="14:30">14:30</option>
+                        <option value="15:00">15:00</option>
+                        <option value="15:30">15:30</option>
+                        <option value="16:00">16:00</option>
+                        <option value="16:30">16:30</option>
+                        <option value="17:00" selected>17:00</option>
+                        <option value="17:30">17:30</option>
+                        <option value="18:00">18:00</option>
+                        <option value="18:30">18:30</option>
+                        <option value="19:00">19:00</option>
+                        <option value="19:30">19:30</option>
+                        <option value="20:00">20:00</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 第1點參數設定底部加註 -->
+            <div style="margin-top: 15px; background-color: #eff6ff; border: 1px solid #bfdbfe; padding: 10px 12px; border-radius: 8px; font-size: 0.82rem; color: #1e40af; line-height: 1.55;">
+                <strong>💡 填寫重要提醒：</strong><br>
+                1. <strong>單趟車程時間</strong>：請依實際搭乘時間於正上方「單趟純搭乘車程」欄位覈實手動填寫（系統計算補休時數採<strong>無條件進位</strong>小時計）。<br>
+                2. <strong>公務開始時間</strong>：若不符合選單時間，請<strong>往前選擇提早一點的時間</strong>（例如：若為 08:40 開始，請選擇 08:30）。<br>
+                3. <strong>公務結束時間</strong>：若不符合選單時間，請<strong>往後選擇晚一點的時間</strong>（例如：若為 16:40 結束，請選擇 17:00）。<br>
+                4. <strong>僅有會議時間</strong>：若參加會議僅提供開會時間，公務結束時間請以<strong>會議開始時間加 2 小時</strong>作為訖時（例如：會議 14:00 開始，請選擇 16:00）。
+            </div>
+        </div>
+
+        <!-- 欄位 2 (中間)：差勤試算結果與指南 -->
+        <div class="card">
+            <h2>📊 2. 差勤系統填寫指南</h2>
+            <div id="errorMsg" style="display:none; color:#dc2626; background-color:#fef2f2; border:1px solid #fecaca; padding:12px; border-radius:8px; margin-bottom:12px; font-weight:bold;"></div>
+
+            <div id="resultContent" class="result-box">
+                <div class="result-item">
+                    <div class="result-label">✏️ 差勤系統應申請之起訖時間</div>
+                    <div id="timeResult" class="result-value">-</div>
+                </div>
+
+                <div class="result-item">
+                    <div class="result-label">📅 系統自動判定之公差天數 (僅計上班時間)</div>
+                    <div id="daysResult" class="result-value" style="color: #2563eb;">-</div>
+                </div>
+
+                <div class="result-item success-item">
+                    <div class="result-label">⏱️ 需手動輸入之「可路程補休時數」</div>
+                    <div id="compResult" class="result-value">-</div>
+                </div>
+
+                <div>
+                    <div class="result-label">📋 行程與補休判定詳細解析</div>
+                    <ul id="itinerary" class="itinerary-list"></ul>
+                </div>
+
+                <div class="tip-box">
+                    <h4>💡 人事申報小叮嚀</h4>
+                    <p>1. <strong>純搭乘時間計算法</strong>：路程補休僅計算「純搭乘交通工具」的時間。轉車、等車時間均不得併入補休。<br>
+                    2. <strong>事前請示</strong>：出差皆須事先於差勤系統簽准並覓妥職務代理人。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 欄位 3 (最右側)：車費分段試算與查核狀態註記 -->
+        <div class="card" style="background-color: #f8fafc; border: 1px solid #cbd5e1;">
+            <h2>🎫 3. 車錢分段試算與狀態註記</h2>
+
+            <div class="form-group">
+                <div class="fare-row">
+                    <div>
+                        <label for="fareOrigin">📍 起點站</label>
+                        <select id="fareOrigin" class="form-control" onchange="onFareStationChange()">
+                            <option value="成功鎮" selected>成功鎮 (含公車)</option>
+                            <option value="富岡漁港">富岡漁港</option>
+                            <option value="金門">金門</option>
+                            <option value="馬祖">馬祖</option>
+                            <option value="澎湖">澎湖</option>
+                            <option value="蘭嶼">蘭嶼</option>
+                            <option value="綠島">綠島</option>
+                            <option value="台東站">台東</option>
+                            <option value="玉里站">玉里</option>
+                            <option value="關山站">關山</option>
+                            <option value="池上站">池上</option>
+                            <option value="高雄站">高雄</option>
+                            <option value="屏東站">屏東</option>
+                            <option value="台南站">台南</option>
+                            <option value="嘉義站">嘉義</option>
+                            <option value="台中站">台中</option>
+                            <option value="彰化站">彰化</option>
+                            <option value="南投">南投</option>
+                            <option value="雲林站">雲林</option>
+                            <option value="苗栗站">苗栗</option>
+                            <option value="新竹站">新竹</option>
+                            <option value="桃園站">桃園</option>
+                            <option value="台北站">台北</option>
+                            <option value="基隆站">基隆</option>
+                            <option value="宜蘭站">宜蘭</option>
+                            <option value="花蓮站">花蓮</option>
+                            <option value="知本站">知本</option>
+                            <option value="枋寮站">枋寮</option>
+                            <option value="新左營站">新左營</option>
+                            <option value="自訂">✏️ 新增/自訂站點...</option>
+                        </select>
+                        <div id="customOriginBox" style="display:none; margin-top:6px;">
+                            <input type="text" id="customOriginInput" class="form-control" placeholder="輸入起點站名" onblur="saveCustomStation('origin')">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="fareDest">🏁 目的地/訖站</label>
+                        <select id="fareDest" class="form-control" onchange="onFareStationChange()">
+                            <option value="關山站" selected>關山</option>
+                            <option value="金門">金門</option>
+                            <option value="馬祖">馬祖</option>
+                            <option value="澎湖">澎湖</option>
+                            <option value="蘭嶼">蘭嶼</option>
+                            <option value="綠島">綠島</option>
+                            <option value="富岡漁港">富岡漁港</option>
+                            <option value="玉里站">玉里</option>
+                            <option value="池上站">池上</option>
+                            <option value="台東站">台東</option>
+                            <option value="高雄站">高雄</option>
+                            <option value="屏東站">屏東</option>
+                            <option value="台南站">台南</option>
+                            <option value="嘉義站">嘉義</option>
+                            <option value="台中站">台中</option>
+                            <option value="彰化站">彰化</option>
+                            <option value="南投">南投</option>
+                            <option value="雲林站">雲林</option>
+                            <option value="苗栗站">苗栗</option>
+                            <option value="新竹站">新竹</option>
+                            <option value="桃園站">桃園</option>
+                            <option value="台北站">台北</option>
+                            <option value="基隆站">基隆</option>
+                            <option value="宜蘭站">宜蘭</option>
+                            <option value="花蓮站">花蓮</option>
+                            <option value="知本站">知本</option>
+                            <option value="枋寮站">枋寮</option>
+                            <option value="新左營站">新左營</option>
+                            <option value="自訂">✏️ 新增/自訂站點...</option>
+                        </select>
+                        <div id="customDestBox" style="display:none; margin-top:6px;">
+                            <input type="text" id="customDestInput" class="form-control" placeholder="輸入訖站站名" onblur="saveCustomStation('dest')">
+                        </div>
+                    </div>
+                </div>
+                <!-- 自訂站點刪除與管理區塊 -->
+                <div id="customStationManageArea" style="margin-top:8px; background-color:#f1f5f9; padding:8px 10px; border-radius:6px; border:1px solid #e2e8f0;">
+                    <div style="font-size:0.8rem; font-weight:bold; color:#475569;">🏷️ 已新增的自訂站點 (點擊 ✕ 即可刪除)：</div>
+                    <div id="customStationManageBox"></div>
+                </div>
+            </div>
+
+            <div id="islandRouteModeBox" class="form-group" style="display:none; background-color:#f0f9ff; border:1px solid #bae6fd; padding:10px; border-radius:8px; margin-top:10px;">
+                <label for="islandRouteMode" style="color:#0369a1; font-weight:bold; font-size:0.88rem;">🚢✈️ 離島交通轉乘路線選擇：</label>
+                <select id="islandRouteMode" class="form-control" onchange="onFareStationChange()">
+                    <option value="boat" selected>🚢 海路：經富岡漁港搭乘交通船 (公車 ➔ 交通船)</option>
+                    <option value="plane">✈️ 空路：經台東搭乘飛機 (公車 ➔ 飛機)</option>
+                </select>
+            </div>
+
+            <div class="form-group" style="background-color:#f8fafc; border:1px solid #cbd5e1; padding:10px 12px; border-radius:8px; margin-top:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <label for="routePlanSelect" style="font-weight:bold; font-size:0.88rem; color:#0369a1; margin:0; display:flex; align-items:center; gap:4px;">
+                        <span>🚗</span> 選擇車程方案：
+                    </label>
+                    <div style="display:flex; gap:6px; align-items:center;">
+                        <button type="button" onclick="renameCurrentRoutePlan()" style="background-color:#f0fdf4; color:#15803d; border:1px solid #bbf7d0; border-radius:6px; padding:4px 10px; font-size:0.78rem; font-weight:bold; cursor:pointer;" title="修改目前選取的車程方案名稱">
+                            ✏️ 修改名稱
+                        </button>
+                        <button type="button" onclick="addNewRoutePlan()" style="background-color:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; border-radius:6px; padding:4px 10px; font-size:0.78rem; font-weight:bold; cursor:pointer;" title="新增此起訖路線的另一個車程分段試算方案">
+                            ➕ 新增方案
+                        </button>
+                        <button type="button" id="btnDeletePlan" onclick="deleteCurrentRoutePlan()" style="background-color:#fee2e2; color:#ef4444; border:1px solid #fca5a5; border-radius:6px; padding:4px 10px; font-size:0.78rem; font-weight:bold; cursor:pointer; display:none;" title="刪除目前選取的自訂方案">
+                            🗑️ 刪除方案
+                        </button>
+                    </div>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <select id="routePlanSelect" class="form-control" onchange="onRoutePlanChange()" style="flex:1; font-weight:bold; color:#0369a1;">
+                        <option value="default">預設方案</option>
+                    </select>
+                </div>
+            </div>
+
+
+
+            <!-- 試算內容（可打字編修分段車價與自動顯示查核狀態） -->
+            <div class="form-group" style="margin-top:15px;">
+                <label style="font-size:0.92rem; color:#1e3a8a;">📝 試算內容與分段金額 (可修改儲存)：</label>
+                <div id="segmentsContainer"></div>
+            </div>
+
+            <!-- 最終試算金額（唯讀總加總，無法直接改寫） -->
+            <div class="fare-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <div style="font-size: 0.85rem; color: #475569; font-weight: bold;">💰 試算金額總計 (自動唯讀加總)：</div>
+                    <button type="button" id="btnCheckCurrentFare" onclick="openFareLookupModal()" class="btn-config" style="background:linear-gradient(135deg,#0284c7,#0369a1); font-size:0.82rem; padding:6px 12px; border-radius:6px; box-shadow:0 2px 4px rgba(2,132,199,0.25);" title="查看官方最新票價連結或同步 GitHub 雲端票價檔">
+                        🔎 查詢當前票價
+                    </button>
+                </div>
+                <div id="fareSummary" style="font-size: 1.25rem; font-weight: bold; color: #0369a1; margin: 4px 0;">單程 $257 元 ｜ 往返 $514 元</div>
+                
+                <div style="margin-top:8px; background-color:#fffbe0; border:1px solid #ffe58f; padding:8px 12px; border-radius:6px; font-size:0.8rem; color:#873800;">
+                    ⚠️ 警語提醒：請務必核對上述「路線與運具組成」及金額是否正確！如有跨線或公車轉乘需求，請確認各段費用符合實際報支憑證。金額可直接於上方試算內容中自由打字修改。
+                </div>
+                <div style="margin-top:8px; background-color:#f0fdf4; border:1px solid #bbf7d0; padding:8px 12px; border-radius:6px; font-size:0.82rem; color:#166534;">
+                    💵 <strong>差旅雜費與住宿費報支標準：</strong><br>
+                    • <strong>雜費</strong>：縣內 (轄區外) 200 元／日 ｜ 縣外 400 元／日<br>
+                    • <strong>住宿費上限</strong>：平日 3,500 元／晚 ｜ 假日 4,500 元／晚
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        臺東縣政府員工差勤速查工具 • 安全本機 v124 預設車程校準與群組版
+    </div>
+</div>
+
+<script>
+    const rules = {
+        "高雄地區": {"train": [1.0, 1.5], "hsr": [1.0, 1.5], "hours": {"train": 5.0, "hsr": 3.5}},
+        "花蓮地區": {"train": [1.0, 1.5], "hours": {"train": 4.0}},
+        "台中地區": {"train": [2.0, 3.0], "hsr": [1.5, 2.0], "hours": {"train": 6.0, "hsr": 4.0}},
+        "宜蘭地區": {"train": [1.0, 1.5], "hours": {"train": 4.0}},
+        "屏東地區": {"train": [1.0, 1.5], "hours": {"train": 4.5}},
+        "台南地區": {"train": [1.5, 2.0], "hsr": [1.5, 2.0], "hours": {"train": 5.5, "hsr": 4.0}},
+        "基隆地區": {"train": [1.5, 2.0], "plane": [1.0, 1.5], "hours": {"train": 5.5, "plane": 1.0}},
+        "台北地區": {"train": [1.5, 2.0], "hsr": [1.5, 2.0], "plane": [1.0, 1.5], "hours": {"train": 5.5, "hsr": 4.5, "plane": 1.0}},
+        "桃園地區": {"train": [1.5, 2.0], "hsr": [1.5, 2.0], "plane": [1.0, 1.5], "hours": {"train": 5.5, "hsr": 3.5, "plane": 1.0}},
+        "新竹地區": {"train": [1.5, 2.0], "hsr": [1.5, 2.0], "hours": {"train": 6.0, "hsr": 3.0}},
+        "苗栗地區": {"train": [1.5, 2.0], "hsr": [1.5, 2.0], "hours": {"train": 6.0, "hsr": 3.5}},
+        "彰化地區": {"train": [2.0, 3.0], "hsr": [1.5, 2.0], "hours": {"train": 6.0, "hsr": 3.5}},
+        "南投地區": {"train": [2.0, 3.0], "hsr": [1.5, 2.0], "hours": {"train": 6.5, "hsr": 4.5}},
+        "雲林地區": {"train": [2.0, 3.0], "hsr": [1.5, 2.0], "hours": {"train": 5.5, "hsr": 3.5}},
+        "嘉義地區": {"train": [2.0, 3.0], "hsr": [1.5, 2.0], "hours": {"train": 5.0, "hsr": 3.0}},
+        "縣內 (離島地區：蘭嶼、綠島)": {"boat": [1.0, 1.0], "plane": [1.0, 1.0], "hours": {"boat": 2.5, "plane": 0.5}},
+        "外島地區 (金門、馬祖、澎湖)": {"plane": [1.0, 1.0], "hours": {"plane": 3.0}},
+        "縣內 (所屬鄉鎮)": {"train": [1.0, 1.0], "hours": {"train": 1.5}}
+    };
+
+    const transNames = { "train": "汽(火)車", "hsr": "高鐵", "plane": "飛機", "boat": "交通船" };
+
+    // -------------------------------------------------------------
+    // v122 預設車程群組與時數記憶處理
+    // -------------------------------------------------------------
+    let userHoursGroups = {};
+    let activeHoursGroupId = "default";
+    let userSavedHours = {};
+
+    function getActiveHoursGroup() {
+        if (!userHoursGroups || Object.keys(userHoursGroups).length === 0) {
+            userHoursGroups = {
+                "default": { name: "成功地政", hours: {} }
+            };
+        }
+        if (!userHoursGroups[activeHoursGroupId]) {
+            activeHoursGroupId = Object.keys(userHoursGroups)[0];
+        }
+        userSavedHours = userHoursGroups[activeHoursGroupId].hours || {};
+        return userHoursGroups[activeHoursGroupId];
+    }
+
+    function cleanOldDefaultHours(hrs) {
+        if (!hrs) return;
+        if (hrs["花蓮地區_train"] === 3.0) delete hrs["花蓮地區_train"];
+        if (hrs["宜蘭地區_train"] === 5.0) delete hrs["宜蘭地區_train"];
+        if (hrs["屏東地區_train"] === 3.5 || hrs["屏東地區_train"] === 4.0) delete hrs["屏東地區_train"];
+        if (hrs["高雄地區_train"] === 4.0 || hrs["高雄地區_train"] === 5.0) delete hrs["高雄地區_train"];
+        if (hrs["台南地區_train"] === 4.5 || hrs["台南地區_train"] === 6.0) delete hrs["台南地區_train"];
+        if (hrs["基隆地區_train"] === 7.5) delete hrs["基隆地區_train"];
+        if (hrs["台北地區_train"] === 5.0 || hrs["台北地區_train"] === 7.0) delete hrs["台北地區_train"];
+        if (hrs["桃園地區_train"] === 6.5) delete hrs["桃園地區_train"];
+    }
+
+    function loadSavedHours() {
+        try {
+            const savedGroups = localStorage.getItem("taitung_travel_hours_groups_v123");
+            const savedActiveId = localStorage.getItem("taitung_travel_active_hours_group_v123");
+            if (savedGroups) {
+                userHoursGroups = JSON.parse(savedGroups) || {};
+                if (savedActiveId && userHoursGroups[savedActiveId]) {
+                    activeHoursGroupId = savedActiveId;
+                }
+            } else {
+                const v122Groups = localStorage.getItem("taitung_travel_hours_groups_v122");
+                const v122ActiveId = localStorage.getItem("taitung_travel_active_hours_group_v122");
+                if (v122Groups) {
+                    userHoursGroups = JSON.parse(v122Groups) || {};
+                    if (userHoursGroups["default"] && userHoursGroups["default"].hours) {
+                        cleanOldDefaultHours(userHoursGroups["default"].hours);
+                    }
+                    if (v122ActiveId && userHoursGroups[v122ActiveId]) {
+                        activeHoursGroupId = v122ActiveId;
+                    }
+                } else {
+                    let migratedHours = {};
+                    const oldSaved = localStorage.getItem("taitung_travel_saved_hours_v121") || localStorage.getItem("taitung_travel_saved_hours_v116") || localStorage.getItem("taitung_travel_saved_hours_v115") || localStorage.getItem("taitung_travel_saved_hours_v114");
+                    if (oldSaved) {
+                        migratedHours = JSON.parse(oldSaved) || {};
+                        cleanOldDefaultHours(migratedHours);
+                    }
+                    userHoursGroups = {
+                        "default": { name: "成功地政", hours: migratedHours }
+                    };
+                    activeHoursGroupId = "default";
+                }
+                saveHoursToStorage();
+            }
+        } catch (e) {
+            console.log(e);
+            userHoursGroups = { "default": { name: "成功地政", hours: {} } };
+            activeHoursGroupId = "default";
+        }
+        getActiveHoursGroup();
+        renderHoursGroupSelector();
+    }
+
+    function saveHoursToStorage() {
+        try {
+            localStorage.setItem("taitung_travel_hours_groups_v123", JSON.stringify(userHoursGroups));
+            localStorage.setItem("taitung_travel_active_hours_group_v123", activeHoursGroupId);
+            const grp = getActiveHoursGroup();
+            localStorage.setItem("taitung_travel_saved_hours_v121", JSON.stringify(grp.hours || {}));
+        } catch (e) { console.log(e); }
+    }
+
+    function renderHoursGroupSelector() {
+        const select = document.getElementById('hoursGroupSelect');
+        const btnDelete = document.getElementById('btnDeleteHoursGroup');
+        if (!select) return;
+
+        getActiveHoursGroup();
+        select.innerHTML = "";
+        const groupIds = Object.keys(userHoursGroups);
+        groupIds.forEach(id => {
+            const opt = document.createElement('option');
+            opt.value = id;
+            opt.innerText = userHoursGroups[id].name || "預設群組";
+            if (id === activeHoursGroupId) opt.selected = true;
+            select.appendChild(opt);
+        });
+
+        if (btnDelete) {
+            btnDelete.style.display = (groupIds.length > 1) ? "inline-block" : "none";
+        }
+    }
+
+    function onHoursGroupChange() {
+        const select = document.getElementById('hoursGroupSelect');
+        if (!select) return;
+        activeHoursGroupId = select.value;
+        getActiveHoursGroup();
+        saveHoursToStorage();
+        onTransChange();
+    }
+
+    function renameCurrentHoursGroup() {
+        const grp = getActiveHoursGroup();
+        const currentName = grp.name || "預設群組";
+        const newName = prompt("請輸入新的車程群組名稱：", currentName);
+        if (newName && newName.trim() !== "") {
+            grp.name = newName.trim();
+            saveHoursToStorage();
+            renderHoursGroupSelector();
+            onTransChange();
+        }
+    }
+
+    function addNewHoursGroup() {
+        getActiveHoursGroup();
+        const groupIds = Object.keys(userHoursGroups);
+        const newId = "group_" + Date.now();
+        userHoursGroups[newId] = {
+            name: `預設群組 ${groupIds.length + 1}`,
+            hours: {}
+        };
+        activeHoursGroupId = newId;
+        getActiveHoursGroup();
+        saveHoursToStorage();
+        renderHoursGroupSelector();
+        onTransChange();
+    }
+
+    function deleteCurrentHoursGroup() {
+        const groupIds = Object.keys(userHoursGroups);
+        if (groupIds.length <= 1) {
+            alert("最少需保留一個車程群組，無法刪除！");
+            return;
+        }
+        const grp = getActiveHoursGroup();
+        if (confirm(`確定要刪除「${grp.name}」車程群組嗎？`)) {
+            delete userHoursGroups[activeHoursGroupId];
+            activeHoursGroupId = Object.keys(userHoursGroups)[0];
+            getActiveHoursGroup();
+            saveHoursToStorage();
+            renderHoursGroupSelector();
+            onTransChange();
+        }
+    }
+
+    function onDestChange(isUserTriggered = false) {
+        const dest = document.getElementById('destination').value;
+        const transSelect = document.getElementById('transport');
+        transSelect.innerHTML = "";
+
+        // 只有使用者主動操作，或畫面初始化未指定地點時才自動同步連動第 3 欄車錢訖站
+        const fareDestSelect = document.getElementById('fareDest');
+        if (fareDestSelect && isUserTriggered) {
+            const destMap = {
+                "高雄地區": "高雄站",
+                "花蓮地區": "花蓮站",
+                "台中地區": "台中站",
+                "宜蘭地區": "宜蘭站",
+                "屏東地區": "屏東站",
+                "台南地區": "台南站",
+                "基隆地區": "基隆站",
+                "台北地區": "台北站",
+                "桃園地區": "桃園站",
+                "新竹地區": "新竹站",
+                "苗栗地區": "苗栗站",
+                "彰化地區": "彰化站",
+                "南投地區": "南投",
+                "雲林地區": "雲林站",
+                "嘉義地區": "嘉義站",
+                "縣內 (離島地區：蘭嶼、綠島)": "蘭嶼",
+                "外島地區 (金門、馬祖、澎湖)": "金門",
+                "縣內 (所屬鄉鎮)": "關山站"
+            };
+            if (destMap[dest] && Array.from(fareDestSelect.options).some(o => o.value === destMap[dest])) {
+                fareDestSelect.value = destMap[dest];
+                onFareStationChange();
+            }
+        }
+        const d_rules = rules[dest];
+        Object.keys(d_rules).forEach(k => {
+            if (k !== "hours") {
+                const opt = document.createElement('option');
+                opt.value = k;
+                opt.innerText = transNames[k];
+                transSelect.appendChild(opt);
+            }
+        });
+        onTransChange();
+    }
+
+    function onTransChange() {
+        const dest = document.getElementById('destination').value;
+        const trans = document.getElementById('transport').value;
+        const key = `${dest}_${trans}`;
+
+        const grp = getActiveHoursGroup();
+        const grpHours = grp.hours || {};
+        const hoursInput = document.getElementById('travelHours');
+        const badge = document.getElementById('hoursSavedBadge');
+
+        if (grpHours[key] !== undefined) {
+            hoursInput.value = grpHours[key];
+            badge.innerText = `已套用「${grp.name}」記憶`;
+            badge.style.display = "inline-block";
+        } else {
+            const def_h = rules[dest]["hours"][trans] || 4.0;
+            hoursInput.value = def_h;
+            badge.innerText = `已套用「${grp.name}」預設`;
+            badge.style.display = "inline-block";
+        }
+        calculate();
+    }
+
+    function onTravelHoursInputChange() {
+        const dest = document.getElementById('destination').value;
+        const trans = document.getElementById('transport').value;
+        const val = parseFloat(document.getElementById('travelHours').value) || 0;
+        const key = `${dest}_${trans}`;
+
+        const grp = getActiveHoursGroup();
+        if (!grp.hours) grp.hours = {};
+        grp.hours[key] = val;
+        userSavedHours = grp.hours;
+        saveHoursToStorage();
+
+        const badge = document.getElementById('hoursSavedBadge');
+        badge.innerText = `已套用「${grp.name}」記憶`;
+        badge.style.display = "inline-block";
+        calculate();
+    }
+
+    function calculate() {
+        const dest = document.getElementById('destination').value;
+        const trans = document.getElementById('transport').value;
+        const travelHours = parseFloat(document.getElementById('travelHours').value) || 4.0;
+        const startDateStr = document.getElementById('startDate').value;
+        const startTimeStr = document.getElementById('startTime').value;
+        const endDateStr = document.getElementById('endDate').value;
+        const endTimeStr = document.getElementById('endTime').value;
+        
+        const errorBox = document.getElementById('errorMsg');
+        const resultContent = document.getElementById('resultContent');
+        if (!startDateStr || !endDateStr) return;
+        
+        const startDt = new Date(`${startDateStr}T${startTimeStr}`);
+        const endDt = new Date(`${endDateStr}T${endTimeStr}`);
+        if (endDt <= startDt) {
+            errorBox.innerText = "❌ 結束時間必須晚於開始時間！";
+            errorBox.style.display = "block";
+            resultContent.style.display = "none";
+            return;
+        } else {
+            errorBox.style.display = "none";
+            resultContent.style.display = "flex";
+        }
+        
+        const d1 = new Date(startDateStr);
+        const d2 = new Date(endDateStr);
+        const spanDays = Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
+        
+        const isOuterIsland = (dest.indexOf("外島") !== -1);
+        const isCountyIsland = (dest.indexOf("離島") !== -1);
+        const isFlexible = (dest.indexOf("離島") !== -1 || dest.indexOf("外島") !== -1);
+        const isCounty = (dest.indexOf("縣內") !== -1 && dest.indexOf("離島") === -1);
+        
+        const baseHalf = rules[dest][trans][0];
+        const baseFull = rules[dest][trans][1];
+        
+        let commType = "";
+        let allowedDays = 0.0;
+        if (spanDays === 1) {
+            const [startH, startM] = startTimeStr.split(":").map(Number);
+            const [endH, endM] = endTimeStr.split(":").map(Number);
+            const startMins = startH * 60 + startM;
+            const endMins = endH * 60 + endM;
+            const coversLunch = (startMins <= 720 && endMins >= 780);
+            if (!coversLunch) { commType = "半天"; allowedDays = baseHalf; }
+            else { commType = "整天"; allowedDays = baseFull; }
+        } else {
+            commType = `連續 ${spanDays} 日`;
+            allowedDays = baseFull + (spanDays - 1);
+        }
+        
+        const formatDate = (dStr) => { const d = new Date(dStr); return `${d.getMonth() + 1}/${d.getDate()}`; };
+        const getOffsetDateStr = (dStr, offset) => {
+            const d = new Date(dStr);
+            d.setDate(d.getDate() + offset);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        };
+        
+        const prevDateFull = getOffsetDateStr(startDateStr, -1);
+        const nextDateFull = getOffsetDateStr(endDateStr, 1);
+        const stDateStr = formatDate(startDateStr);
+        const enDateStr = formatDate(endDateStr);
+        const pDisp = formatDate(prevDateFull);
+        const nDisp = formatDate(nextDateFull);
+        const startHour = parseInt(startTimeStr.split(":")[0]);
+        const endHour = parseInt(endTimeStr.split(":")[0]);
+        const goMorning = startHour < 12;
+        const retMorning = endHour < 13;
+        
+        let sysStart = "", sysEnd = "", compHours = 0, itinerary = [];
+        const roundedHours = Math.ceil(travelHours);
+        const travelMins = Math.round(travelHours * 60);
+
+        const extraBudget = allowedDays - spanDays;
+        let preAlloc = 0.0, postAlloc = 0.0;
+        if (!isCounty && !isFlexible) {
+            if (extraBudget === 0.5) { if (goMorning) preAlloc = 0.5; else postAlloc = 0.5; }
+            else if (extraBudget === 1.0) { preAlloc = 0.5; postAlloc = 0.5; }
+            else if (extraBudget === 1.5) { if (goMorning) { preAlloc = 1.0; postAlloc = 0.5; } else { preAlloc = 0.5; postAlloc = 1.0; } }
+            else if (extraBudget >= 2.0) { preAlloc = 1.0; postAlloc = 1.0; }
+        }
+
+        const startDayOff = getDayOffInfo(startDateStr);
+        const endDayOff = getDayOffInfo(endDateStr);
+        const prevDayOff = getDayOffInfo(prevDateFull);
+        const nextDayOff = getDayOffInfo(nextDateFull);
+
+        const hasCSV = (startDayOff.source === "csv" || endDayOff.source === "csv" || prevDayOff.source === "csv" || nextDayOff.source === "csv");
+        let csvTag = "(未匯入年度 CSV，依萬年曆自動判定)";
+        if (hasCSV) {
+            csvTag = "依匯入之【行政院辦公日曆表】對照";
+        } else if (userCalendarInfo && Object.keys(userCalendarData).length > 0) {
+            csvTag = "(已載入日曆，但選擇日期不屬於該日曆年份，依萬年曆自動判定)";
+        }
+
+        itinerary.push(`📅 日曆對照 (${stDateStr} 公務日)：${csvTag}，${stDateStr} 為【${startDayOff.label}】。`);
+                        if (preAlloc > 0) {
+            itinerary.push(`📅 日曆對照 (${pDisp} 出發延伸日)：${csvTag}，${pDisp} 為【${prevDayOff.label}】。`);
+        }
+        if (postAlloc > 0) {
+            itinerary.push(`📅 日曆對照 (${nDisp} 回程延伸日)：${csvTag}，${nDisp} 為【${nextDayOff.label}】。`);
+        }
+
+        if (startDayOff.isDayOff && spanDays === 1) {
+            allowedDays = 1.0;
+            commType = "假日/例假日公差";
+            
+            const [startH, startM] = startTimeStr.split(":").map(Number);
+            const [endH, endM] = endTimeStr.split(":").map(Number);
+            const startMins = startH * 60 + startM;
+            const endMins = endH * 60 + endM;
+            
+            let dutyMins = endMins - startMins;
+            if (startMins <= 720 && endMins >= 780) {
+                dutyMins -= 60;
+                itinerary.push("中午午休保障 (12:00 - 13:00)：於出差地用餐休息 1 小時，不計入公務時數。");
+            }
+            
+            const holidayBusinessHours = dutyMins / 60.0;
+            itinerary.push(`假日公務時間 (${stDateStr} ${startTimeStr} 至 ${endTimeStr})：於假日執行公務共 ${holidayBusinessHours.toFixed(1)} 小時，採計 ${holidayBusinessHours.toFixed(1)} 小時假日公務補休。`);
+            
+            const totalHolidayRoadMins = travelMins * 2;
+            const holidayRoadHours = Math.ceil(totalHolidayRoadMins / 60.0);
+            
+            const rawRoadH = Math.floor(totalHolidayRoadMins / 60);
+            const rawRoadM = totalHolidayRoadMins % 60;
+            const durRoadStr = rawRoadM > 0 ? `${rawRoadH} 小時 ${rawRoadM} 分鐘` : `${holidayRoadHours} 小時`;
+            
+            itinerary.push(`假日路程時間 (去程 ${travelHours} 小時 + 回程 ${travelHours} 小時 = 共 ${durRoadStr})：全天屬非辦公時間，依《標準表》注意事項八與無條件進位規定，核給 ${holidayRoadHours} 小時假日路程補休。`);
+            
+            compHours = holidayBusinessHours + holidayRoadHours;
+            
+            const departMins = startMins - travelMins;
+            const depH = Math.floor(departMins / 60);
+            const depM = departMins % 60;
+            sysStart = `${stDateStr} ${String(depH).padStart(2,'0')}:${String(depM).padStart(2,'0')}`;
+            
+            let leaveMins = endMins;
+            if (endH === 12 && endM === 0) leaveMins = 13 * 60;
+            const arriveMins = leaveMins + travelMins;
+            const arrH = Math.floor(arriveMins / 60);
+            const arrM = arriveMins % 60;
+            sysEnd = `${enDateStr} ${String(arrH).padStart(2,'0')}:${String(arrM).padStart(2,'0')}`;
+            
+            document.getElementById('timeResult').innerText = `${sysStart} 至 ${sysEnd}`;
+            document.getElementById('daysResult').innerText = `1.0 天 (${startDayOff.label})`;
+            document.getElementById('compResult').innerText = `${compHours.toFixed(1)} 小時 (公務 ${holidayBusinessHours.toFixed(1)}h + 路程 ${holidayRoadHours}h)`;
+            
+            const itinUl = document.getElementById('itinerary'); itinUl.innerHTML = "";
+            itinerary.forEach(text => { const li = document.createElement('li'); li.innerText = text; itinUl.appendChild(li); });
+            return;
+        }
+        
+        if (isFlexible) {
+            sysStart = `${stDateStr} 08:00`; sysEnd = `${enDateStr} 17:00`;
+            if (isCountyIsland) {
+                itinerary.push(`縣內離島規範 (${stDateStr})：依《標準表》規定，離島 (蘭嶼、綠島) 屬縣內轄區，出差天數按實際需要與交通狀況覈實核給。`);
+                itinerary.push(`住宿陳報說明：凡縣內出差若需於當地住宿者，出差單應依規定陳報一層核定。`);
+                itinerary.push(`去程/回程路程：按實際搭乘航班或船班時間，於差勤系統覈實申報並計算路程補休。`);
+            } else {
+                itinerary.push(`去程 (${stDateStr})：按外島航班實際出發時間，於系統覈實申報。`);
+                itinerary.push(`執行公務 (${stDateStr} ${startTimeStr} 至 ${enDateStr} ${endTimeStr})：辦理公務，屬於公差範圍。`);
+                itinerary.push(`回程 (${enDateStr})：按實際航班抵達台東時間，於系統覈實申報並計算路程補休。`);
+            }
+        } else if (isCounty) {
+            const [startH, startM] = startTimeStr.split(":").map(Number);
+            const [endH, endM] = endTimeStr.split(":").map(Number);
+            const startMins = startH * 60 + startM;
+            const travelMins = Math.round(travelHours * 60);
+            const departMins = startMins - travelMins;
+            
+            if (isCountyIsland) {
+                if (spanDays === 1) {
+                    allowedDays = 1.0;
+                    commType = "縣內離島當天往返";
+                } else {
+                    allowedDays = spanDays;
+                    commType = `縣內離島連續 ${spanDays} 日`;
+                }
+            } else {
+                allowedDays = 1.0;
+                commType = "縣內當天往返";
+            }
+
+            if (departMins < 480) {
+                const depHStr = String(Math.floor(departMins / 60)).padStart(2, '0');
+                const depMStr = String(Math.round(departMins % 60)).padStart(2, '0');
+                sysStart = `${stDateStr} ${depHStr}:${depMStr}`;
+                const offMins = 480 - departMins;
+                const offHours = Math.ceil(offMins / 60);
+                compHours += offHours;
+                const rawH = Math.floor(offMins / 60);
+                const rawM = offMins % 60;
+                const durStr = rawM > 0 ? `${rawH} 小時 ${rawM} 分鐘` : `${offHours} 小時`;
+                itinerary.push(`去程 (當日 ${stDateStr} ${depHStr}:${depMStr} - 08:00)：上班前搭車共 ${durStr}，非辦公時間無條件進位採計 ${offHours} 小時路程補休。`);
+            } else {
+                sysStart = `${stDateStr} 08:00`;
+                itinerary.push(`去程 (當日 ${stDateStr} 08:00 起)：於正常上班時間內搭乘${isCountyIsland ? "船/班機" : "車"}，為給薪公假路程 (0 補休)。`);
+            }
+            
+            itinerary.push(`執行公務 (${stDateStr} ${startTimeStr} 至 ${enDateStr} ${endTimeStr})：辦理公務，屬於公差範圍。`);
+            if (isCountyIsland && spanDays > 1) {
+                itinerary.push(`住宿陳報說明：縣內離島出差依規定若需於當地過夜住宿者，出差單應依規定陳報一層核定。`);
+            }
+
+            let leaveMins = endH * 60 + endM;
+            if (endH === 12 && endM === 0) { leaveMins = 13 * 60; itinerary.push(`中午午休保障 (12:00 - 13:00)：於出差地用餐休息，回程起點調整為 13:00。`); }
+            const arriveMins = leaveMins + travelMins;
+            const arrHStr = String(Math.floor(arriveMins / 60)).padStart(2, '0');
+            const arrMStr = String(Math.round(arriveMins % 60)).padStart(2, '0');
+            if (arriveMins > 1020) {
+                sysEnd = `${enDateStr} ${arrHStr}:${arrMStr}`;
+                const offMins = arriveMins - 1020;
+                const offHours = Math.ceil(offMins / 60);
+                compHours += offHours;
+                const rawH = Math.floor(offMins / 60);
+                const rawM = offMins % 60;
+                const durStr = rawM > 0 ? `${rawH} 小時 ${rawM} 分鐘` : `${offHours} 小時`;
+                if (rawM > 0) {
+                    itinerary.push(`回程 (當日下班後 17:00 - ${arrHStr}:${arrMStr})：17:00 之後為非辦公搭車時間 (共 ${durStr})，依《標準表》注意事項六「不足 1 小時以 1 小時計」，無條件進位手動申請 ${offHours} 小時路程補休。`);
+                } else {
+                    itinerary.push(`回程 (當日下班後 17:00 - ${arrHStr}:${arrMStr})：17:00 之後為非辦公搭車時間 (共 ${offHours} 小時)，手動申請 ${offHours} 小時路程補休。`);
+                }
+            } else {
+                sysEnd = `${enDateStr} 17:00`;
+                itinerary.push(`回程 (當日 ${enDateStr} ${arrHStr}:${arrMStr} 返抵)：於正常下班 17:00 前返抵，為公假路程 (0 補休)。`);
+            }
+        } else {
+            
+                        
+            if (preAlloc === 1.0) {
+                sysStart = `${pDisp} 08:00`;
+                if (prevDayOff.isDayOff) {
+                    compHours += 8.0;
+                    itinerary.push(`去程 (前一日 ${pDisp} 08:00 起)：前一日 ${pDisp} 屬【${prevDayOff.label}】，全天屬非辦公時間，差勤系統請公差自 ${pDisp} 08:00 起；當日整天延伸路程時間 8 小時，依《標準表》注意事項八規定，手動申請 8 小時假日路程補休。`);
+                } else {
+                    itinerary.push(`去程 (前一日 ${pDisp} 08:00 起)：前一日為工作日，整天核給一日路程公假 (0 補休)。`);
+                }
+            } else if (preAlloc === 0.5) {
+                sysStart = `${pDisp} 13:00`;
+                if (prevDayOff.isDayOff) {
+                    const holidayPreComp = Math.min(8, roundedHours);
+                    compHours += holidayPreComp;
+                    itinerary.push(`去程 (前一日 ${pDisp} 13:00 起)：前一日 ${pDisp} 屬【${prevDayOff.label}】，全天屬非辦公時間，差勤系統請公差自 ${pDisp} 13:00 起；單趟實際車程 ${travelHours} 小時，依《標準表》注意事項八「交通路程如遇假日覈實核給」與注意事項六「無條件進位」規定，手動申請 ${holidayPreComp} 小時假日路程補休。`);
+                } else {
+                    itinerary.push(`去程 (前一日 ${pDisp} 13:00 起)：前一日為工作日，下午核給半日路程公假 (0 補休)。`);
+                }
+            } else {
+                if (goMorning) { sysStart = `${pDisp} 17:00`; compHours += roundedHours; itinerary.push(`去程 (前一日 ${pDisp} 17:00 - ${17+roundedHours}:00)：下班後搭車，無路程公假，可手動申請 ${roundedHours} 小時路程補休。`); }
+                else { sysStart = `${stDateStr} 08:00`; itinerary.push(`去程 (當日 ${stDateStr} 08:00 起)：正常上班時間搭車，為給薪公假路程 (0 補休)。`); }
+            }
+
+            itinerary.push(`執行公務 (${stDateStr} ${startTimeStr} 至 ${enDateStr} ${endTimeStr})：辦理公務，屬於公差範圍。`);
+
+            if (postAlloc === 1.0) {
+                sysEnd = `${nDisp} 17:00`;
+                if (nextDayOff.isDayOff) {
+                    compHours += 8.0;
+                    itinerary.push(`回程 (後一日 ${nDisp} 17:00 止)：後一日 ${nDisp} 屬【${nextDayOff.label}】，全天屬非辦公時間，差勤系統請公差至 ${nDisp} 17:00 止；當日整天延伸路程時間 8 小時，依《標準表》注意事項八規定，手動申請 8 小時假日路程補休。`);
+                } else {
+                    itinerary.push(`回程 (後一日 ${nDisp} 17:00 止)：後一日為工作日，整天核給一日路程公假 (0 補休)。`);
+                }
+            } else if (postAlloc === 0.5) {
+                sysEnd = `${nDisp} 12:00`;
+                if (nextDayOff.isDayOff) {
+                    const holidayPostComp = Math.min(8, roundedHours);
+                    compHours += holidayPostComp;
+                    itinerary.push(`回程 (後一日 ${nDisp} 12:00 止)：後一日 ${nDisp} 屬【${nextDayOff.label}】，全天屬非辦公時間，差勤系統請公差至 ${nDisp} 12:00 止；單趟實際車程 ${travelHours} 小時，依《標準表》注意事項八「交通路程如遇假日覈實核給」與注意事項六「無條件進位」規定，手動申請 ${holidayPostComp} 小時假日路程補休。`);
+                } else {
+                    itinerary.push(`回程 (後一日 ${nDisp} 12:00 止)：後一日為工作日，上午 (08:00 - 12:00) 核給半日路程公假 (0 補休)。`);
+                }
+            }
+            else {
+                const travelMins = Math.round(travelHours * 60);
+                if (retMorning) {
+                    const arriveMins = (13 * 60) + travelMins;
+                    const arrH = Math.floor(arriveMins / 60);
+                    const arrM = arriveMins % 60;
+                    const arrTimeStr = `${String(arrH).padStart(2,'0')}:${String(arrM).padStart(2,'0')}`;
+                    if (arriveMins <= 1020) {
+                        sysEnd = `${enDateStr} 17:00`;
+                        itinerary.push(`回程 (當日 ${enDateStr} 12:00-13:00 午休後 13:00 起程 ➔ ${arrTimeStr} 返抵)：於正常下班 17:00 前返抵，為公假路程 (0 補休)。`);
+                    } else {
+                        const offMins = arriveMins - 1020;
+                        const overH = Math.ceil(offMins / 60);
+                        compHours += overH;
+                        sysEnd = `${enDateStr} ${arrTimeStr}`;
+                        const rawH = Math.floor(offMins / 60);
+                        const rawM = offMins % 60;
+                        const durStr = rawM > 0 ? `${rawH} 小時 ${rawM} 分鐘` : `${overH} 小時`;
+                        itinerary.push(`回程 (當日 ${enDateStr} 12:00-13:00 午休後 13:00 起程 ➔ ${arrTimeStr} 返抵)：13:00-17:00 屬正常上班時間 (給薪公假)，17:00-${arrTimeStr} 為非辦公搭車時間 (共 ${durStr})，依《標準表》注意事項六「不足 1 小時以 1 小時計」，無條件進位手動申請 ${overH} 小時路程補休。`);
+                    }
+                } else {
+                    const [endH, endM] = endTimeStr.split(":").map(Number);
+                    const arrMins = (endH * 60) + endM + travelMins;
+                    const arrH = Math.floor(arrMins / 60);
+                    const arrM = arrMins % 60;
+                    const arrTimeStr = `${String(arrH).padStart(2,'0')}:${String(arrM).padStart(2,'0')}`;
+                    
+                    if (arrMins > 1020) {
+                        const overMins = arrMins - 1020;
+                        const overH = Math.ceil(overMins / 60);
+                        const rawOverH = Math.floor(overMins / 60);
+                        const rawOverM = overMins % 60;
+                        const durationStr = (rawOverM > 0) ? `${rawOverH} 小時 ${rawOverM} 分鐘` : `${overH} 小時`;
+                        
+                        compHours += overH;
+                        sysEnd = `${enDateStr} ${arrTimeStr}`;
+                        if (endH < 17 || (endH === 17 && endM === 0)) {
+                            if (endH < 17) {
+                                if (rawOverM > 0) {
+                                    itinerary.push(`回程 (當日 ${enDateStr} ${endTimeStr} 公務結束起程 ➔ ${arrTimeStr} 返抵)：${endTimeStr}-17:00 屬正常上班時間 (給薪公假)，17:00-${arrTimeStr} 為非辦公搭車時間 (共 ${durationStr})，依《標準表》注意事項六「不足 1 小時以 1 小時計」，無條件進位，手動申請 ${overH} 小時路程補休。`);
+                                } else {
+                                    itinerary.push(`回程 (當日 ${enDateStr} ${endTimeStr} 公務結束起程 ➔ ${arrTimeStr} 返抵)：${endTimeStr}-17:00 屬正常上班時間 (給薪公假)，17:00-${arrTimeStr} 為非辦公搭車時間 (共 ${overH} 小時)，手動申請 ${overH} 小時路程補休。`);
+                                }
+                            } else {
+                                itinerary.push(`回程 (當日 ${enDateStr} 17:00 下班後起程 ➔ ${arrTimeStr} 返抵)：17:00-${arrTimeStr} 為非辦公搭車時間 (共 ${durationStr})，手動申請 ${overH} 小時路程補休。`);
+                            }
+                        } else {
+                            if (rawOverM > 0) {
+                                itinerary.push(`回程 (當日 ${enDateStr} ${endTimeStr} 下班後起程 ➔ ${arrTimeStr} 返抵)：17:00-${arrTimeStr} 為非辦公搭車時間 (共 ${durationStr})，依《標準表》注意事項六「不足 1 小時以 1 小時計」，無條件進位，手動申請 ${overH} 小時路程補休。`);
+                            } else {
+                                itinerary.push(`回程 (當日 ${enDateStr} ${endTimeStr} 下班後起程 ➔ ${arrTimeStr} 返抵)：17:00-${arrTimeStr} 為非辦公搭車時間 (共 ${overH} 小時)，手動申請 ${overH} 小時路程補休。`);
+                            }
+                        }
+                    } else {
+                        sysEnd = `${enDateStr} 17:00`;
+                        itinerary.push(`回程 (當日 ${enDateStr} ${endTimeStr} 公務結束起程 ➔ ${arrTimeStr} 返抵)：於正常下班 17:00 前返抵，為公假路程 (0 補休)。`);
+                    }
+                }
+            }
+        }
+        
+        document.getElementById('timeResult').innerText = `${sysStart} 至 ${sysEnd}`;
+        document.getElementById('daysResult').innerText = isFlexible ? "覈實申報" : `${allowedDays.toFixed(1)} 天 (${commType}公務模式)`;
+        document.getElementById('compResult').innerText = isFlexible ? "覈實計算" : `${compHours} 小時`;
+        
+        const itinUl = document.getElementById('itinerary'); itinUl.innerHTML = "";
+        itinerary.forEach(text => { const li = document.createElement('li'); li.innerText = text; itinUl.appendChild(li); });
+    }
+
+    // -------------------------------------------------------------
+    // v121 車錢分段查核狀態註記與儲存記憶核心
+    // -------------------------------------------------------------
+    function normStation(s) {
+        if (!s) return "";
+        let st = s.trim().replace(/臺/g, "台");
+        st = st.replace(/火車站|車站|公車站|捷運站/g, "");
+        if (st.includes("金門")) return "金門";
+        if (st.includes("馬祖")) return "馬祖";
+        if (st.includes("澎湖")) return "澎湖";
+        if (st.includes("蘭嶼")) return "蘭嶼";
+        if (st.includes("綠島")) return "綠島";
+        if (st.includes("成功")) return "成功鎮";
+        if (st.includes("富岡")) return "富岡漁港";
+        if (st.includes("台東")) return "台東站";
+        if (st.includes("玉里")) return "玉里站";
+        if (st.includes("關山")) return "關山站";
+        if (st.includes("池上")) return "池上站";
+        if (st.includes("富里")) return "富里站";
+        if (st.includes("瑞穗")) return "瑞穗站";
+        if (st.includes("花蓮")) return "花蓮站";
+        if (st.includes("宜蘭")) return "宜蘭站";
+        if (st.includes("高雄")) return "高雄站";
+        if (st.includes("屏東")) return "屏東站";
+        if (st.includes("台南")) return "台南站";
+        if (st.includes("嘉義")) return "嘉義站";
+        if (st.includes("台中")) return "台中站";
+        if (st.includes("彰化")) return "彰化站";
+        if (st.includes("苗栗")) return "苗栗站";
+        if (st.includes("新竹")) return "新竹站";
+        if (st.includes("桃園")) return "桃園站";
+        if (st.includes("台北")) return "台北站";
+        if (st.includes("基隆")) return "基隆站";
+        if (st.includes("知本")) return "知本站";
+        if (st.includes("枋寮")) return "枋寮站";
+        if (st.includes("新左營")) return "新左營站";
+        if (st.includes("南投")) return "南投";
+        if (st.endsWith("站")) return st;
+        return st + "站";
+    }
+
+    // 您原本確認的預設精確站點（加註「已確認」）
+    const userConfirmedKeys = [
+        "成功鎮_玉里站", "玉里站_成功鎮",
+        "玉里站_關山站", "關山站_玉里站",
+        "成功鎮_台東站", "台東站_成功鎮",
+        "成功鎮_富岡漁港", "富岡漁港_成功鎮",
+        "台東站_屏東站", "屏東站_台東站",
+        "台東站_高雄站", "高雄站_台東站",
+        "台東站_台南站", "台南站_台東站",
+        "台東站_台中站", "台中站_台東站",
+        "玉里站_台北站", "台北站_玉里站",
+        "玉里站_宜蘭站", "宜蘭站_玉里站"
+    ];
+
+    // 預設基礎單段金額
+    const defaultSingleFares = {
+        "成功鎮_富岡漁港": { name: "成功 ➔ 富岡漁港", price: 148, type: "🚌 公車" },
+        "富岡漁港_蘭嶼": { name: "富岡漁港 ➔ 蘭嶼碼頭", price: 1200, type: "🚢 交通船" },
+        "富岡漁港_綠島": { name: "富岡漁港 ➔ 綠島碼頭", price: 560, type: "🚢 交通船" },
+        "台東站_蘭嶼": { name: "台東 ➔ 蘭嶼機場", price: 1500, type: "✈️ 飛機" },
+        "台東站_綠島": { name: "台東 ➔ 綠島機場", price: 1100, type: "✈️ 飛機" },
+        "成功鎮_台東站": { name: "成功 ➔ 台東", price: 167, type: "🚌 公車" },
+        "成功鎮_玉里站": { name: "成功 ➔ 玉里", price: 129, type: "🚌 公車" },
+        "玉里站_關山站": { name: "玉里 ➔ 關山", price: 128, type: "🚆 火車" },
+        "玉里站_池上站": { name: "玉里 ➔ 池上", price: 87, type: "🚆 火車" },
+        "玉里站_花蓮站": { name: "玉里 ➔ 花蓮", price: 268, type: "🚆 火車" },
+        "台東站_屏東站": { name: "台東 ➔ 屏東", price: 426, type: "🚆 火車" },
+        "台東站_高雄站": { name: "台東 ➔ 高雄", price: 485, type: "🚆 火車" },
+        "台東站_台南站": { name: "台東 ➔ 台南", price: 614, type: "🚆 火車" },
+        "台東站_嘉義站": { name: "台東 ➔ 嘉義", price: 500, type: "🚆 火車" },
+        "台東站_台中站": { name: "台東 ➔ 台中", price: 982, type: "🚆 火車" },
+        "台東站_台北站": { name: "台東 ➔ 台北", price: 936, type: "🚆 火車" },
+        "台東站_花蓮站": { name: "台東 ➔ 花蓮", price: 345, type: "🚆 火車" },
+        "玉里站_台北站": { name: "玉里 ➔ 台北", price: 783, type: "🚆 火車" },
+        "玉里站_宜蘭站": { name: "玉里 ➔ 宜蘭", price: 547, type: "🚆 火車" }
+    };
+
+    let userSavedFares = {};
+    let customAddedStations = [];
+    let userCustomRouteSegments = {}; // v121 支援動態自訂/新增/刪除路程分段組合
+
+    function loadSavedFares() {
+        try {
+            const saved = localStorage.getItem("taitung_travel_saved_fares_v121");
+            if (saved) {
+                userSavedFares = JSON.parse(saved);
+            } else {
+                const oldSaved = localStorage.getItem("taitung_travel_saved_fares_v116") || localStorage.getItem("taitung_travel_saved_fares_v115") || localStorage.getItem("taitung_travel_saved_fares_v114");
+                if (oldSaved) {
+                    userSavedFares = JSON.parse(oldSaved);
+                }
+            }
+            if (!userSavedFares || Object.keys(userSavedFares).length === 0) {
+                userSavedFares = {};
+                const now = new Date();
+                const timeStr = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} 09:00`;
+                Object.keys(defaultSingleFares).forEach(k => {
+                    const item = defaultSingleFares[k];
+                    userSavedFares[k] = { price: item.price, time: timeStr, name: item.name };
+                    const parts = k.split('_');
+                    if (parts.length === 2) {
+                        userSavedFares[`${parts[1]}_${parts[0]}`] = { price: item.price, time: timeStr, name: item.name };
+                    }
+                });
+                saveFaresToStorage();
+            }
+
+            // 強制確保最新確認票價更新 (避免讀取舊版快取殘留)
+            const now = new Date();
+            const timeStr = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} 09:00`;
+            let fareUpdated = false;
+
+            if (!userSavedFares["台東站_高雄站"] || userSavedFares["台東站_高雄站"].price === 362) {
+                userSavedFares["台東站_高雄站"] = { price: 485, time: timeStr, name: "台東 ➔ 高雄" };
+                userSavedFares["高雄站_台東站"] = { price: 485, time: timeStr, name: "高雄 ➔ 台東" };
+                fareUpdated = true;
+            }
+            if (!userSavedFares["台東站_台南站"] || userSavedFares["台東站_台南站"].price === 468) {
+                userSavedFares["台東站_台南站"] = { price: 614, time: timeStr, name: "台東 ➔ 台南" };
+                userSavedFares["台南站_台東站"] = { price: 614, time: timeStr, name: "台南 ➔ 台東" };
+                fareUpdated = true;
+            }
+            if (!userSavedFares["台東站_台中站"] || userSavedFares["台東站_台中站"].price === 786) {
+                userSavedFares["台東站_台中站"] = { price: 982, time: timeStr, name: "台東 ➔ 台中" };
+                userSavedFares["台中站_台東站"] = { price: 982, time: timeStr, name: "台中 ➔ 台東" };
+                fareUpdated = true;
+            }
+            if (!userSavedFares["玉里站_台北站"] || userSavedFares["玉里站_台北站"].price !== 783) {
+                userSavedFares["玉里站_台北站"] = { price: 783, time: timeStr, name: "玉里 ➔ 台北" };
+                userSavedFares["台北站_玉里站"] = { price: 783, time: timeStr, name: "台北 ➔ 玉里" };
+                fareUpdated = true;
+            }
+            if (!userSavedFares["成功鎮_富岡漁港"] || userSavedFares["成功鎮_富岡漁港"].price === 167) {
+                userSavedFares["成功鎮_富岡漁港"] = { price: 148, time: timeStr, name: "成功 ➔ 富岡漁港" };
+                userSavedFares["富岡漁港_成功鎮"] = { price: 148, time: timeStr, name: "富岡漁港 ➔ 成功" };
+                fareUpdated = true;
+            }
+            if (!userSavedFares["玉里站_宜蘭站"] || userSavedFares["玉里站_宜蘭站"].price !== 547) {
+                userSavedFares["玉里站_宜蘭站"] = { price: 547, time: timeStr, name: "玉里 ➔ 宜蘭" };
+                userSavedFares["宜蘭站_玉里站"] = { price: 547, time: timeStr, name: "宜蘭 ➔ 玉里" };
+                fareUpdated = true;
+            }
+            if (fareUpdated) {
+                saveFaresToStorage();
+            }
+
+            const savedCustomStations = localStorage.getItem("taitung_travel_custom_stations_v121") || localStorage.getItem("taitung_travel_custom_stations_v114");
+            if (savedCustomStations) {
+                customAddedStations = JSON.parse(savedCustomStations);
+                customAddedStations.forEach(st => addStationOptionToSelects(st));
+            }
+            const savedCustomSegments = localStorage.getItem("taitung_travel_custom_route_segments_v121") || localStorage.getItem("taitung_travel_custom_route_segments_v114");
+            if (savedCustomSegments) {
+                userCustomRouteSegments = JSON.parse(savedCustomSegments);
+            }
+        } catch (e) { console.log(e); }
+    }
+
+    function saveFaresToStorage() {
+        try {
+            localStorage.setItem("taitung_travel_saved_fares_v121", JSON.stringify(userSavedFares));
+            localStorage.setItem("taitung_travel_custom_stations_v121", JSON.stringify(customAddedStations));
+            localStorage.setItem("taitung_travel_custom_route_segments_v121", JSON.stringify(userCustomRouteSegments));
+        } catch (e) { console.log(e); }
+    }
+
+    function resetAllFaresToDefault() {
+        if (confirm("確定要將所有自訂站點、已修改的車費與已記憶的車程小時恢復為原始預設值嗎？")) {
+            userSavedFares = {};
+            customAddedStations = [];
+            userSavedHours = {};
+            userHoursGroups = {};
+            try {
+                localStorage.removeItem("taitung_travel_saved_fares_v121");
+                localStorage.removeItem("taitung_travel_custom_stations_v121");
+                localStorage.removeItem("taitung_travel_saved_hours_v121");
+                localStorage.removeItem("taitung_travel_hours_groups_v123");
+                localStorage.removeItem("taitung_travel_hours_groups_v122");
+                localStorage.removeItem("taitung_travel_active_hours_group_v123");
+                localStorage.removeItem("taitung_travel_active_hours_group_v122");
+            } catch (e) {}
+            location.reload();
+        }
+    }
+
+    function getDisplayLabel(stName) {
+        if (!stName) return "";
+        return stName.trim();
+    }
+
+    function addStationOptionToSelects(stationName) {
+        if (!stationName) return;
+        const norm = normStation(stationName);
+        const label = getDisplayLabel(stationName);
+        const origSelect = document.getElementById('fareOrigin');
+        const destSelect = document.getElementById('fareDest');
+
+        const existsInOrig = Array.from(origSelect.options).some(opt => normStation(opt.value) === norm);
+        if (!existsInOrig) {
+            const opt1 = document.createElement('option');
+            opt1.value = norm;
+            opt1.innerText = label;
+            origSelect.insertBefore(opt1, origSelect.options[origSelect.options.length - 1]);
+        }
+
+        const existsInDest = Array.from(destSelect.options).some(opt => normStation(opt.value) === norm);
+        if (!existsInDest) {
+            const opt2 = document.createElement('option');
+            opt2.value = norm;
+            opt2.innerText = label;
+            destSelect.insertBefore(opt2, destSelect.options[destSelect.options.length - 1]);
+        }
+
+        if (!customAddedStations.includes(norm)) {
+            customAddedStations.push(norm);
+            saveFaresToStorage();
+        }
+        renderCustomStationList();
+    }
+
+    function removeCustomStation(stationName) {
+        const norm = normStation(stationName);
+        customAddedStations = customAddedStations.filter(st => normStation(st) !== norm);
+        
+        // Remove options from selects
+        const origSelect = document.getElementById('fareOrigin');
+        const destSelect = document.getElementById('fareDest');
+
+        Array.from(origSelect.options).forEach(opt => {
+            if (normStation(opt.value) === norm) opt.remove();
+        });
+        Array.from(destSelect.options).forEach(opt => {
+            if (normStation(opt.value) === norm) opt.remove();
+        });
+
+        // Remove from userSavedFares
+        Object.keys(userSavedFares).forEach(key => {
+            if (key.includes(norm)) delete userSavedFares[key];
+        });
+
+        saveFaresToStorage();
+        renderCustomStationList();
+        onFareStationChange();
+        renderCustomStationList();
+    }
+
+    function editCustomStation(oldName) {
+        const newName = prompt(`請輸入「${oldName}」修改後的新名稱：`, oldName);
+        if (!newName || newName.trim() === "" || newName.trim() === oldName) return;
+        const trimmed = newName.trim();
+
+        const idx = customAddedStations.indexOf(oldName);
+        if (idx !== -1) {
+            customAddedStations[idx] = trimmed;
+        }
+
+        const normOld = normStation(oldName);
+        const normNew = normStation(trimmed);
+
+        const origSelect = document.getElementById('fareOrigin');
+        const destSelect = document.getElementById('fareDest');
+        Array.from(origSelect.options).forEach(opt => {
+            if (normStation(opt.value) === normOld || opt.value === oldName) {
+                opt.value = normNew;
+                opt.innerText = trimmed;
+            }
+        });
+        Array.from(destSelect.options).forEach(opt => {
+            if (normStation(opt.value) === normOld || opt.value === oldName) {
+                opt.value = normNew;
+                opt.innerText = trimmed;
+            }
+        });
+
+        saveFaresToStorage();
+        renderCustomStationList();
+        onFareStationChange();
+    }
+
+    function renderCustomStationList() {
+        const box = document.getElementById('customStationManageBox');
+        if (!box) return;
+        if (customAddedStations.length === 0) {
+            box.innerHTML = '<span style="color:#64748b; font-size:0.8rem;">目前無自訂新增站點</span>';
+            return;
+        }
+        let html = '<div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;">';
+        customAddedStations.forEach(st => {
+            const label = getDisplayLabel(st);
+            html += `<span style="background-color:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; padding:2px 8px; border-radius:12px; font-size:0.78rem; display:inline-flex; align-items:center; gap:4px;">
+                ${label}
+                <button type="button" onclick="editCustomStation('${st}')" style="border:none; background:none; color:#0284c7; font-weight:bold; cursor:pointer; font-size:0.8rem;" title="修改此站點名稱">✏️</button>
+                <button type="button" onclick="removeCustomStation('${st}')" style="border:none; background:none; color:#ef4444; font-weight:bold; cursor:pointer; font-size:0.85rem;" title="刪除此自訂站點">✕</button>
+            </span>`;
+        });
+        html += '</div>';
+        box.innerHTML = html;
+    }
+
+    function saveCustomStation(type) {
+        let inputElem = (type === 'origin') ? document.getElementById('customOriginInput') : document.getElementById('customDestInput');
+        let val = inputElem.value.trim();
+        if (val) {
+            addStationOptionToSelects(val);
+            let selectElem = (type === 'origin') ? document.getElementById('fareOrigin') : document.getElementById('fareDest');
+            selectElem.value = normStation(val);
+            onFareStationChange();
+        renderCustomStationList();
+        }
+    }
+
+    function getSegmentInfo(stationA, stationB) {
+        const normA = normStation(stationA);
+        const normB = normStation(stationB);
+        const key1 = `${normA}_${normB}`;
+        const key2 = `${normB}_${normA}`;
+
+        if (userSavedFares[key1] !== undefined || userSavedFares[key2] !== undefined) {
+            const obj = userSavedFares[key1] || userSavedFares[key2];
+            return {
+                price: obj.price,
+                statusHtml: `<span class="status-badge badge-checked">已查核 (${obj.time})</span>`,
+                isEdited: true
+            };
+        }
+
+        if (userConfirmedKeys.includes(key1) || userConfirmedKeys.includes(key2)) {
+            let defP = defaultSingleFares[key1] ? defaultSingleFares[key1].price : defaultSingleFares[key2].price;
+            return {
+                price: defP,
+                statusHtml: `<span class="status-badge badge-confirmed">已確認</span>`,
+                isEdited: false
+            };
+        }
+
+        let defPrice = 300;
+        if (defaultSingleFares[key1]) defPrice = defaultSingleFares[key1].price;
+        else if (defaultSingleFares[key2]) defPrice = defaultSingleFares[key2].price;
+
+        return {
+            price: defPrice,
+            statusHtml: `<span class="status-badge badge-unconfirmed">未確認</span>`,
+            isEdited: false
+        };
+    }
+
+    function saveSegmentPriceWithTime(stationA, stationB, price) {
+        const normA = normStation(stationA);
+        const normB = normStation(stationB);
+        if (!normA && !normB) return;
+
+        const key1 = `${normA}_${normB}`;
+        const key2 = `${normB}_${normA}`;
+
+        const now = new Date();
+        const timeStr = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+        const pVal = parseFloat(price) || 0;
+        const data = { price: pVal, time: timeStr };
+
+        if (normA && normB) {
+            userSavedFares[key1] = data;
+            userSavedFares[key2] = data;
+        }
+
+        // 🔗 全域雙向連動：更新所有自訂路線中包含相同起訖點 (含雙向) 的金額與狀態！
+        if (userCustomRouteSegments && typeof userCustomRouteSegments === 'object') {
+            Object.keys(userCustomRouteSegments).forEach(rKey => {
+                let segs = userCustomRouteSegments[rKey];
+                if (Array.isArray(segs)) {
+                    segs.forEach(s => {
+                        let kA = s.keyA, kB = s.keyB;
+                        if ((!kA || !kB) && s.name) {
+                            const pts = s.name.split(/➔|->|至|-/);
+                            if (pts.length >= 2) { kA = pts[0].trim(); kB = pts[1].trim(); }
+                        }
+                        const sA = normStation(kA || s.name);
+                        const sB = normStation(kB || s.name);
+                        if ((sA && sA === normA && sB && sB === normB) || (sA && sA === normB && sB && sB === normA)) {
+                            s.price = pVal;
+                            if (s.info) {
+                                s.info.price = pVal;
+                                s.info.statusHtml = `<span class="status-badge badge-checked">已查核 (${timeStr})</span>`;
+                            }
+                        }
+                    });
+                }
+            });
+        }
+
+        saveFaresToStorage();
+    }
+
+        
+    function onFareStationChange() {
+        const origVal = document.getElementById('fareOrigin').value;
+        const destVal = document.getElementById('fareDest').value;
+
+        document.getElementById('customOriginBox').style.display = (origVal === "自訂") ? "block" : "none";
+        document.getElementById('customDestBox').style.display = (destVal === "自訂") ? "block" : "none";
+
+        const normA = normStation(origVal === "自訂" ? (document.getElementById('customOriginInput').value || "") : origVal);
+        const normB = normStation(destVal === "自訂" ? (document.getElementById('customDestInput').value || "") : destVal);
+        const isIsland = (normA === "蘭嶼" || normA === "綠島" || normB === "蘭嶼" || normB === "綠島");
+
+        const islandBox = document.getElementById('islandRouteModeBox');
+        if (islandBox) {
+            islandBox.style.display = isIsland ? "block" : "none";
+        }
+
+        renderRoutePlanSelector();
+        renderSegmentInputs();
+        updateFareTotal();
+    }
+
+    function onSingleSegmentPriceChange(keyA, keyB, val) {
+        saveSegmentPriceWithTime(keyA, keyB, val);
+        renderSegmentInputs();
+        updateFareTotal();
+    }
+
+    function exportConfigFile() {
+        const now = new Date();
+        const timeStr = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} 09:00`;
+        
+        Object.keys(defaultSingleFares).forEach(k => {
+            if (!userSavedFares[k]) {
+                const item = defaultSingleFares[k];
+                userSavedFares[k] = { price: item.price, time: timeStr, name: item.name };
+                const parts = k.split('_');
+                if (parts.length === 2) {
+                    userSavedFares[`${parts[1]}_${parts[0]}`] = { price: item.price, time: timeStr, name: item.name };
+                }
+            }
+        });
+
+        const origVal = document.getElementById('fareOrigin').value;
+        const destVal = document.getElementById('fareDest').value;
+        let realOrig = (origVal === "自訂") ? (document.getElementById('customOriginInput').value || "") : origVal;
+        let realDest = (destVal === "自訂") ? (document.getElementById('customDestInput').value || "") : destVal;
+        
+        if (realOrig && realDest && realOrig !== realDest) {
+            const segments = getRouteSegments(realOrig, realDest);
+            segments.forEach(seg => {
+                saveSegmentPriceWithTime(seg.keyA, seg.keyB, seg.info.price);
+            });
+        }
+
+        const islandMode = document.getElementById('islandRouteMode') ? document.getElementById('islandRouteMode').value : 'boat';
+
+        const exportData = {
+            appName: "臺東縣政府員工出差天數、路程補休與車錢計算器",
+            version: "v124",
+            exportTime: new Date().toLocaleString("zh-TW"),
+            selectedDestinationRegion: document.getElementById('destination').value,
+            selectedFareOrigin: origVal,
+            selectedFareDest: destVal,
+            customOriginInput: document.getElementById('customOriginInput').value,
+            customDestInput: document.getElementById('customDestInput').value,
+            selectedIslandRouteMode: islandMode,
+            userSavedFares: userSavedFares,
+            userCustomRouteSegments: userCustomRouteSegments,
+            customAddedStations: customAddedStations,
+            userSavedHours: userSavedHours,
+            userHoursGroups: userHoursGroups,
+            activeHoursGroupId: activeHoursGroupId
+        };
+        const jsonStr = JSON.stringify(exportData, null, 2);
+        const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const dateStr = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `臺東縣府出差計算器_車費設定檔_${dateStr}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    function triggerImportFile() {
+        document.getElementById('importFileInput').click();
+    }
+
+    function importConfigFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = JSON.parse(e.target.result);
+                let importedCount = 0;
+                
+                if (data.userSavedFares && typeof data.userSavedFares === 'object' && Object.keys(data.userSavedFares).length > 0) {
+                    Object.keys(data.userSavedFares).forEach(k => {
+                        const item = data.userSavedFares[k];
+                        if (item && item.price !== undefined) {
+                            userSavedFares[k] = item;
+                            const parts = k.split('_');
+                            if (parts.length === 2) {
+                                const nA = normStation(parts[0]);
+                                const nB = normStation(parts[1]);
+                                if (nA && nB) {
+                                    userSavedFares[`${nA}_${nB}`] = item;
+                                    userSavedFares[`${nB}_${nA}`] = item;
+                                }
+                            }
+                        }
+                    });
+                    localStorage.setItem("taitung_travel_saved_fares_v121", JSON.stringify(userSavedFares));
+                    importedCount++;
+                }
+                if (data.userCustomRouteSegments && typeof data.userCustomRouteSegments === 'object') {
+                    userCustomRouteSegments = Object.assign({}, userCustomRouteSegments, data.userCustomRouteSegments);
+                    localStorage.setItem("taitung_travel_custom_route_segments_v121", JSON.stringify(userCustomRouteSegments));
+                    importedCount++;
+                }
+                if (data.customAddedStations && Array.isArray(data.customAddedStations)) {
+                    data.customAddedStations.forEach(st => {
+                        if (!customAddedStations.includes(st)) customAddedStations.push(st);
+                    });
+                    localStorage.setItem("taitung_travel_custom_stations_v121", JSON.stringify(customAddedStations));
+                    importedCount++;
+                }
+                if (data.userHoursGroups && typeof data.userHoursGroups === 'object' && Object.keys(data.userHoursGroups).length > 0) {
+                    userHoursGroups = Object.assign({}, userHoursGroups, data.userHoursGroups);
+                    if (data.activeHoursGroupId && userHoursGroups[data.activeHoursGroupId]) {
+                        activeHoursGroupId = data.activeHoursGroupId;
+                    }
+                    saveHoursToStorage();
+                    importedCount++;
+                } else if (data.userSavedHours && typeof data.userSavedHours === 'object') {
+                    userSavedHours = Object.assign({}, userSavedHours, data.userSavedHours);
+                    const grp = getActiveHoursGroup();
+                    grp.hours = Object.assign({}, grp.hours || {}, data.userSavedHours);
+                    saveHoursToStorage();
+                    importedCount++;
+                }
+
+                if (data.selectedDestinationRegion) {
+                    localStorage.setItem("taitung_travel_active_dest_region", data.selectedDestinationRegion);
+                }
+                if (data.selectedFareOrigin) {
+                    localStorage.setItem("taitung_travel_active_origin", data.selectedFareOrigin);
+                }
+                if (data.selectedFareDest) {
+                    localStorage.setItem("taitung_travel_active_dest", data.selectedFareDest);
+                }
+                if (data.customOriginInput) {
+                    localStorage.setItem("taitung_travel_custom_origin", data.customOriginInput);
+                }
+                if (data.customDestInput) {
+                    localStorage.setItem("taitung_travel_custom_dest", data.customDestInput);
+                }
+                if (data.selectedIslandRouteMode) {
+                    localStorage.setItem("taitung_travel_island_mode", data.selectedIslandRouteMode);
+                }
+
+                if (importedCount > 0) {
+                    let detailMsg = "🎉 設定檔匯入成功！\n\n已為您載入並套用：";
+                    if (data.selectedFareOrigin && data.selectedFareDest) {
+                        const origDisplay = (data.selectedFareOrigin === "自訂") ? data.customOriginInput : data.selectedFareOrigin;
+                        const destDisplay = (data.selectedFareDest === "自訂") ? data.customDestInput : data.selectedFareDest;
+                        detailMsg += `\n📍 自動切換至路線：${origDisplay} ➔ ${destDisplay}`;
+                    }
+                    if (data.userSavedFares) {
+                        detailMsg += `\n💰 已儲存之車費紀錄：${Object.keys(data.userSavedFares).length / 2} 筆`;
+                    }
+                    if (data.customAddedStations) {
+                        detailMsg += `\n🏷️ 已載入之自訂地點：${data.customAddedStations.length} 個`;
+                    }
+                    detailMsg += "\n\n網頁即將自動重載套用最新畫面。";
+                    alert(detailMsg);
+                    location.reload();
+                } else {
+                    alert("⚠️ 檔案中未發現有效的設定資料。");
+                }
+            } catch (err) {
+                alert("❌ 檔案讀取失敗，請確定選擇的是正確的 JSON 設定檔。");
+            }
+        };
+        reader.readAsText(file, "UTF-8");
+    }
+
+    
+    // =============================================================
+    // v121 車程方案獨立隔離與動態管理核心
+    // =============================================================
+    let userRoutePlansData = {};
+
+    function getActiveRouteKey() {
+        const origVal = document.getElementById('fareOrigin') ? document.getElementById('fareOrigin').value : "成功鎮";
+        const destVal = document.getElementById('fareDest') ? document.getElementById('fareDest').value : "關山站";
+        let realOrig = (origVal === "自訂") ? (document.getElementById('customOriginInput').value || "自訂起點") : origVal;
+        let realDest = (destVal === "自訂") ? (document.getElementById('customDestInput').value || "自訂訖站") : destVal;
+        const normA = normStation(realOrig);
+        const normB = normStation(realDest);
+        return `${normA}_${normB}`;
+    }
+
+    function saveRoutePlansData(routeKey, data) {
+        userRoutePlansData[routeKey] = data;
+        try {
+            localStorage.setItem("taitung_travel_route_plans_v121", JSON.stringify(userRoutePlansData));
+        } catch(e){}
+    }
+
+    function getRoutePlansData(routeKey) {
+        if (Object.keys(userRoutePlansData).length === 0) {
+            try {
+                const raw = localStorage.getItem("taitung_travel_route_plans_v121") || localStorage.getItem("taitung_travel_route_plans_v114");
+                if (raw) userRoutePlansData = JSON.parse(raw) || {};
+            } catch(e){}
+        }
+        if (!userRoutePlansData[routeKey]) {
+            const defaultSegs = getDefaultSystemRouteSegments(routeKey);
+            userRoutePlansData[routeKey] = {
+                activePlanId: "default",
+                plans: {
+                    "default": {
+                        name: "預設方案",
+                        segments: defaultSegs
+                    }
+                }
+            };
+        }
+        return userRoutePlansData[routeKey];
+    }
+
+    function renderRoutePlanSelector() {
+        const routeKey = getActiveRouteKey();
+        const planSelect = document.getElementById('routePlanSelect');
+        const btnDelete = document.getElementById('btnDeletePlan');
+        if (!planSelect) return;
+
+        let data = getRoutePlansData(routeKey);
+        planSelect.innerHTML = "";
+
+        const planIds = Object.keys(data.plans);
+        planIds.forEach(id => {
+            const opt = document.createElement('option');
+            opt.value = id;
+            opt.innerText = data.plans[id].name || "車程方案";
+            if (id === data.activePlanId) opt.selected = true;
+            planSelect.appendChild(opt);
+        });
+
+        if (btnDelete) {
+            btnDelete.style.display = (planIds.length > 1) ? "inline-block" : "none";
+        }
+    }
+
+    function onRoutePlanChange() {
+        const routeKey = getActiveRouteKey();
+        const planSelect = document.getElementById('routePlanSelect');
+        if (!planSelect) return;
+
+        let data = getRoutePlansData(routeKey);
+        data.activePlanId = planSelect.value;
+        saveRoutePlansData(routeKey, data);
+
+        renderSegmentInputs();
+        updateFareTotal();
+    }
+
+    function renameCurrentRoutePlan() {
+        const routeKey = getActiveRouteKey();
+        let data = getRoutePlansData(routeKey);
+        const activeId = data.activePlanId;
+        const currentName = data.plans[activeId]?.name || "方案";
+
+        const newName = prompt("請輸入新的車程方案名稱：", currentName);
+        if (newName && newName.trim() !== "") {
+            data.plans[activeId].name = newName.trim();
+            saveRoutePlansData(routeKey, data);
+            renderRoutePlanSelector();
+        }
+    }
+
+    function addNewRoutePlan() {
+        const routeKey = getActiveRouteKey();
+        let data = getRoutePlansData(routeKey);
+        
+        const planIds = Object.keys(data.plans);
+        const newId = "plan_" + Date.now();
+        const defaultSegs = getDefaultSystemRouteSegments(routeKey);
+
+        data.plans[newId] = {
+            name: `自訂方案 ${planIds.length + 1}`,
+            segments: JSON.parse(JSON.stringify(defaultSegs))
+        };
+        data.activePlanId = newId;
+
+        saveRoutePlansData(routeKey, data);
+        renderRoutePlanSelector();
+        renderSegmentInputs();
+        updateFareTotal();
+    }
+
+    function deleteCurrentRoutePlan() {
+        const routeKey = getActiveRouteKey();
+        let data = getRoutePlansData(routeKey);
+        const activeId = data.activePlanId;
+
+        const planIds = Object.keys(data.plans);
+        if (planIds.length <= 1) {
+            alert("最少需保留一個車程方案，無法刪除！");
+            return;
+        }
+
+        if (confirm(`確定要刪除「${data.plans[activeId].name}」車程方案嗎？`)) {
+            delete data.plans[activeId];
+            data.activePlanId = Object.keys(data.plans)[0];
+            saveRoutePlansData(routeKey, data);
+
+            renderRoutePlanSelector();
+            renderSegmentInputs();
+            updateFareTotal();
+        }
+    }
+
+    function getDefaultSystemRouteSegments(routeKey) {
+        const parts = routeKey.split("_");
+        const normA = parts[0] || "成功鎮";
+        const normB = parts[1] || "關山站";
+        
+        if (normA === normB) return [];
+
+        const isIslandA = (normA === "蘭嶼" || normA === "綠島");
+        const isIslandB = (normB === "蘭嶼" || normB === "綠島");
+
+        if (isIslandA || isIslandB) {
+            const island = isIslandA ? normA : normB;
+            const mainland = isIslandA ? normB : normA;
+            const modeSelect = document.getElementById('islandRouteMode');
+            const mode = modeSelect ? modeSelect.value : "boat";
+
+            if (mainland === "成功鎮") {
+                if (mode === "boat") {
+                    const busInfo = getSegmentInfo("成功鎮", "富岡漁港");
+                    const boatInfo = getSegmentInfo("富岡漁港", island);
+                    if (normA === "成功鎮") {
+                        return [
+                            { keyA: "成功鎮", keyB: "富岡漁港", name: "成功 ➔ 富岡漁港", type: "🚌 公車", info: busInfo },
+                            { keyA: "富岡漁港", keyB: island, name: `富岡漁港 ➔ ${island}`, type: "🚢 交通船", info: boatInfo }
+                        ];
+                    } else {
+                        return [
+                            { keyA: island, keyB: "富岡漁港", name: `${island} ➔ 富岡漁港`, type: "🚢 交通船", info: boatInfo },
+                            { keyA: "富岡漁港", keyB: "成功鎮", name: "富岡漁港 ➔ 成功", type: "🚌 公車", info: busInfo }
+                        ];
+                    }
+                } else {
+                    const busInfo = getSegmentInfo("成功鎮", "台東站");
+                    const planeInfo = getSegmentInfo("台東站", island);
+                    if (normA === "成功鎮") {
+                        return [
+                            { keyA: "成功鎮", keyB: "台東站", name: "成功 ➔ 台東", type: "🚌 公車", info: busInfo },
+                            { keyA: "台東站", keyB: island, name: `台東 ➔ ${island}`, type: "✈️ 飛機", info: planeInfo }
+                        ];
+                    } else {
+                        return [
+                            { keyA: island, keyB: "台東站", name: `${island} ➔ 台東`, type: "✈️ 飛機", info: planeInfo },
+                            { keyA: "台東站", keyB: "成功鎮", name: "台東 ➔ 成功", type: "🚌 公車", info: busInfo }
+                        ];
+                    }
+                }
+            } else {
+                const type = (mode === "boat") ? "🚢 交通船" : "✈️ 飛機";
+                const mid = (mode === "boat") ? "富岡漁港" : "台東站";
+                const info = getSegmentInfo(mid, island);
+                return [{ keyA: mainland, keyB: island, name: `${getDisplayLabel(mainland)} ➔ ${island}`, type: type, info: info }];
+            }
+        }
+
+        if (normA === "成功鎮" || normB === "成功鎮") {
+            const otherStation = (normA === "成功鎮") ? normB : normA;
+            const isYuliNorth = ["關山站", "池上站", "富里站", "瑞穗站", "玉里站", "花蓮站", "宜蘭站", "台北站", "基隆站"].includes(otherStation);
+            const busHub = isYuliNorth ? "玉里站" : "台東站";
+            const busHubName = isYuliNorth ? "玉里" : "台東";
+
+            if (otherStation === busHub) {
+                const segName = (normA === "成功鎮") ? `成功 ➔ ${busHubName}` : `${busHubName} ➔ 成功`;
+                const info = getSegmentInfo("成功鎮", busHub);
+                return [{ keyA: "成功鎮", keyB: busHub, name: segName, type: "🚌 公車", info: info }];
+            } else {
+                const busSegName = (normA === "成功鎮") ? `成功 ➔ ${busHubName}` : `${busHubName} ➔ 成功`;
+                const trainSegName = (normA === "成功鎮") ? `${busHubName} ➔ ${otherStation}` : `${otherStation} ➔ ${busHubName}`;
+                const busInfo = getSegmentInfo("成功鎮", busHub);
+                const trainInfo = getSegmentInfo(busHub, otherStation);
+
+                if (normA === "成功鎮") {
+                    return [
+                        { keyA: "成功鎮", keyB: busHub, name: busSegName, type: "🚌 公車", info: busInfo },
+                        { keyA: busHub, keyB: otherStation, name: trainSegName, type: "🚆 火車", info: trainInfo }
+                    ];
+                } else {
+                    return [
+                        { keyA: otherStation, keyB: busHub, name: trainSegName, type: "🚆 火車", info: trainInfo },
+                        { keyA: busHub, keyB: "成功鎮", name: busSegName, type: "🚌 公車", info: busInfo }
+                    ];
+                }
+            }
+        } else {
+            const info = getSegmentInfo(normA, normB);
+            const labelA = getDisplayLabel(normA);
+            const labelB = getDisplayLabel(normB);
+            const isAir = ["金門", "馬祖", "澎湖", "蘭嶼", "綠島"].includes(normA) || ["金門", "馬祖", "澎湖", "蘭嶼", "綠島"].includes(normB);
+            const type = isAir ? "✈️ 飛機" : "🚆 火車";
+            return [{ keyA: normA, keyB: normB, name: `${labelA} ➔ ${labelB}`, type: type, info: info }];
+        }
+    }
+
+    function getRouteSegments(origRaw, destRaw) {
+        const normA = normStation(origRaw);
+        const normB = normStation(destRaw);
+        if (normA === normB) return [];
+
+        const routeKey = `${normA}_${normB}`;
+        const revKey = `${normB}_${normA}`;
+
+        let planData = getRoutePlansData(routeKey);
+        if (planData && planData.plans && planData.plans[planData.activePlanId]) {
+            const activePlan = planData.plans[planData.activePlanId];
+            if (activePlan.segments && activePlan.segments.length > 0) {
+                return activePlan.segments;
+            }
+        }
+        let revPlanData = getRoutePlansData(revKey);
+        if (revPlanData && revPlanData.plans && revPlanData.plans[revPlanData.activePlanId]) {
+            const revActivePlan = revPlanData.plans[revPlanData.activePlanId];
+            if (revActivePlan.segments && revActivePlan.segments.length > 0) {
+                return revActivePlan.segments;
+            }
+        }
+        if (userCustomRouteSegments[routeKey] && userCustomRouteSegments[routeKey].length > 0) {
+            return userCustomRouteSegments[routeKey];
+        }
+        return getDefaultSystemRouteSegments(routeKey);
+    }
+
+    function getCurrentRouteSegmentsList() {
+        const origVal = document.getElementById('fareOrigin').value;
+        const destVal = document.getElementById('fareDest').value;
+        let realOrig = (origVal === "自訂") ? (document.getElementById('customOriginInput').value || "自訂起點") : origVal;
+        let realDest = (destVal === "自訂") ? (document.getElementById('customDestInput').value || "自訂訖站") : destVal;
+        return getRouteSegments(realOrig, realDest);
+    }
+
+    function saveCurrentCustomSegmentsList(list) {
+        const routeKey = getActiveRouteKey();
+        let data = getRoutePlansData(routeKey);
+        if (data && data.plans && data.plans[data.activePlanId]) {
+            data.plans[data.activePlanId].segments = list;
+            saveRoutePlansData(routeKey, data);
+        }
+        userCustomRouteSegments[routeKey] = list;
+        saveFaresToStorage();
+        renderSegmentInputs();
+        updateFareTotal();
+    }
+
+    function addNewSegmentRow() {
+        let segs = JSON.parse(JSON.stringify(getCurrentRouteSegmentsList()));
+        const now = new Date();
+        const timeStr = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+        
+        segs.push({
+            keyA: "自訂起點",
+            keyB: "自訂訖站",
+            from: "自訂起點",
+            to: "自訂訖站",
+            name: "自訂起點 ➔ 自訂訖站",
+            type: "🚌 公車/客運",
+            price: 100,
+            info: { price: 100, statusHtml: `<span class="status-badge badge-checked">已新增 (${timeStr})</span>`, isEdited: true }
+        });
+        saveCurrentCustomSegmentsList(segs);
+    }
+
+    function deleteSegmentRow(idx) {
+        let segs = JSON.parse(JSON.stringify(getCurrentRouteSegmentsList()));
+        if (segs.length <= 1) {
+            alert("⚠️ 至少需保留一段路程分段，無法全部刪除。");
+            return;
+        }
+        segs.splice(idx, 1);
+        saveCurrentCustomSegmentsList(segs);
+    }
+
+    function updateSegmentDetails(idx, field, val) {
+        let segs = getCurrentRouteSegmentsList();
+        if (!segs[idx]) return;
+
+        if (field === 'price') {
+            const p = parseFloat(val) || 0;
+            if (segs[idx].info) segs[idx].info.price = p;
+            segs[idx].price = p;
+
+            let kA = segs[idx].keyA;
+            let kB = segs[idx].keyB;
+            if ((!kA || !kB) && segs[idx].name) {
+                const pts = segs[idx].name.split(/➔|->|至|-/);
+                if (pts.length >= 2) { kA = pts[0].trim(); kB = pts[1].trim(); }
+            }
+            if (!kA) kA = segs[idx].name;
+            if (!kB) kB = segs[idx].name;
+
+            saveSegmentPriceWithTime(kA, kB, p);
+
+            const normA = normStation(kA);
+            const normB = normStation(kB);
+            if (normA || normB) {
+                segs.forEach(s => {
+                    let sKA = s.keyA, sKB = s.keyB;
+                    if ((!sKA || !sKB) && s.name) {
+                        const pts = s.name.split(/➔|->|至|-/);
+                        if (pts.length >= 2) { sKA = pts[0].trim(); sKB = pts[1].trim(); }
+                    }
+                    const sA = normStation(sKA || s.name);
+                    const sB = normStation(sKB || s.name);
+                    if ((sA && sA === normA && sB && sB === normB) || (sA && sA === normB && sB && sB === normA)) {
+                        s.price = p;
+                        if (s.info) s.info.price = p;
+                    }
+                });
+            }
+        } else if (field === 'type') {
+            segs[idx].type = val;
+        } else if (field === 'from') {
+            let fVal = val.trim();
+            segs[idx].from = fVal;
+            segs[idx].keyA = fVal;
+            let currentTo = segs[idx].to;
+            if (!currentTo) {
+                if (segs[idx].name && segs[idx].name.includes("➔")) {
+                    currentTo = segs[idx].name.split("➔")[1].trim();
+                } else {
+                    currentTo = segs[idx].keyB || "";
+                }
+            }
+            segs[idx].to = currentTo;
+            segs[idx].name = `${fVal} ➔ ${currentTo}`;
+            
+            if (fVal && currentTo) {
+                const info = getSegmentInfo(fVal, currentTo);
+                if (info && info.price) {
+                    segs[idx].price = info.price;
+                    if (segs[idx].info) segs[idx].info.price = info.price;
+                }
+            }
+        } else if (field === 'to') {
+            let tVal = val.trim();
+            segs[idx].to = tVal;
+            segs[idx].keyB = tVal;
+            let currentFrom = segs[idx].from;
+            if (!currentFrom) {
+                if (segs[idx].name && segs[idx].name.includes("➔")) {
+                    currentFrom = segs[idx].name.split("➔")[0].trim();
+                } else {
+                    currentFrom = segs[idx].keyA || "";
+                }
+            }
+            segs[idx].from = currentFrom;
+            segs[idx].name = `${currentFrom} ➔ ${tVal}`;
+            
+            if (currentFrom && tVal) {
+                const info = getSegmentInfo(currentFrom, tVal);
+                if (info && info.price) {
+                    segs[idx].price = info.price;
+                    if (segs[idx].info) segs[idx].info.price = info.price;
+                }
+            }
+        } else if (field === 'name') {
+            segs[idx].name = val;
+        }
+
+        const routeKey = getActiveRouteKey();
+        let data = getRoutePlansData(routeKey);
+        if (data && data.plans && data.plans[data.activePlanId]) {
+            data.plans[data.activePlanId].segments = segs;
+            saveRoutePlansData(routeKey, data);
+        }
+        userCustomRouteSegments[routeKey] = segs;
+        saveFaresToStorage();
+        updateFareTotal();
+
+        if (field === 'type') {
+            renderSegmentInputs();
+        }
+    }
+
+    function resetRouteSegmentsToDefault() {
+        if (confirm("確定要將此路線恢復為系統自動計算的分段與預設票價嗎？")) {
+            const routeKey = getActiveRouteKey();
+            delete userCustomRouteSegments[routeKey];
+            delete userRoutePlansData[routeKey];
+            saveFaresToStorage();
+            renderRoutePlanSelector();
+            renderSegmentInputs();
+            updateFareTotal();
+        }
+    }
+
+    function renderSegmentInputs() {
+        const origVal = document.getElementById('fareOrigin').value;
+        const destVal = document.getElementById('fareDest').value;
+        let realOrig = (origVal === "自訂") ? (document.getElementById('customOriginInput').value || "自訂起點") : origVal;
+        let realDest = (destVal === "自訂") ? (document.getElementById('customDestInput').value || "自訂訖站") : destVal;
+
+        const segments = getRouteSegments(realOrig, realDest);
+        const container = document.getElementById('segmentsContainer');
+        if (!container) return;
+        container.innerHTML = "";
+
+        if (segments.length === 0) {
+            container.innerHTML = `<div style="font-size:0.88rem; color:#64748b;">📍 起點與終點相同，無需交通車資。</div>`;
+            return;
+        }
+
+        const routeKey = getActiveRouteKey();
+        let planData = getRoutePlansData(routeKey);
+        const hasCustomOverride = (planData && Object.keys(planData.plans).length > 1) || (userCustomRouteSegments[routeKey] && userCustomRouteSegments[routeKey].length > 0);
+
+        segments.forEach((seg, idx) => {
+            const div = document.createElement('div');
+            div.className = "segment-item";
+            div.style.cssText = "background-color:#ffffff; border:1px solid #cbd5e1; border-radius:8px; padding:10px; margin-bottom:10px;";
+            
+            const currentType = seg.type || "🚌 公車";
+            const typeOpts = ["🚌 公車", "🚌 公車/客運", "🚆 火車", "🚄 高鐵", "✈️ 飛機", "🚢 交通船", "🚕 計程車/其他"].map(t => {
+                const isSel = (currentType === t || currentType.includes(t.replace(/^[^a-zA-Z0-9一-龥]+/, '')));
+                return `<option value="${t}" ${isSel ? "selected" : ""}>${t}</option>`;
+            }).join('');
+
+            const statusText = seg.info ? seg.info.statusHtml : `<span class="status-badge badge-checked">已自訂分段</span>`;
+            const currentPrice = seg.info ? seg.info.price : (seg.price !== undefined ? seg.price : 100);
+
+            let fromVal = seg.from;
+            let toVal = seg.to;
+            if (!fromVal || !toVal) {
+                if (seg.name && (seg.name.includes("➔") || seg.name.includes("->"))) {
+                    const pts = seg.name.split(/➔|->/);
+                    fromVal = fromVal || pts[0].trim();
+                    toVal = toVal || (pts[1] ? pts[1].trim() : "");
+                } else {
+                    fromVal = fromVal || seg.keyA || "起點";
+                    toVal = toVal || seg.keyB || "訖站";
+                }
+            }
+
+            div.innerHTML = `
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:6px;">
+                    <select class="form-control" style="width:115px; font-size:0.82rem; padding:4px;" onchange="updateSegmentDetails(${idx}, 'type', this.value)">
+                        ${typeOpts}
+                    </select>
+                    <div style="display:inline-flex; align-items:center; gap:4px; flex:1; min-width:210px;">
+                        <input type="text" class="form-control" style="flex:1; min-width:85px; font-size:0.88rem; font-weight:bold; padding:4px 6px; border:1.5px solid #0284c7; background:#f0f9ff; border-radius:6px;" 
+                               value="${fromVal}" placeholder="起點地名" title="可直接打字修改起點地名" 
+                               oninput="updateSegmentDetails(${idx}, 'from', this.value)">
+                        <span style="font-weight:bold; color:#0284c7;">➔</span>
+                        <input type="text" class="form-control" style="flex:1; min-width:85px; font-size:0.88rem; font-weight:bold; padding:4px 6px; border:1.5px solid #0284c7; background:#f0f9ff; border-radius:6px;" 
+                               value="${toVal}" placeholder="訖站 (如: 台東)" 
+                               oninput="updateSegmentDetails(${idx}, 'to', this.value)">
+                    </div>
+                    <button type="button" onclick="deleteSegmentRow(${idx})" style="border:none; background:#fee2e2; color:#ef4444; border-radius:6px; padding:4px 8px; font-size:0.8rem; cursor:pointer; font-weight:bold;" title="刪除此段路程">🗑️ 刪除</button>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+                    <div style="font-size:0.78rem; color:#64748b;">狀態：${statusText}</div>
+                    <div class="segment-input-group" style="display:inline-flex; align-items:center; gap:4px;">
+                        <span style="font-weight:bold; font-size:0.85rem;">$</span>
+                        <input type="number" class="form-control price-input-sm" style="width:80px; font-size:0.9rem; font-weight:bold;" value="${currentPrice}" min="0" step="1" 
+                               oninput="updateSegmentDetails(${idx}, 'price', this.value)">
+                        <span style="font-size:0.8rem; color:#64748b;">元</span>
+                    </div>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+
+        const btnBox = document.createElement('div');
+        btnBox.style.cssText = "display:flex; justify-content:space-between; align-items:center; margin-top:10px;";
+        btnBox.innerHTML = `
+            <button type="button" onclick="addNewSegmentRow()" style="background-color:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; border-radius:6px; padding:6px 12px; font-size:0.82rem; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
+                ➕ 新增路程轉乘分段
+            </button>
+            ${hasCustomOverride ? `
+                <button type="button" onclick="resetRouteSegmentsToDefault()" style="background-color:#f1f1f9; color:#64748b; border:1px solid #cbd5e1; border-radius:6px; padding:4px 10px; font-size:0.78rem; cursor:pointer;">
+                    🔄 恢復系統預設分段
+                </button>
+            ` : ''}
+        `;
+        container.appendChild(btnBox);
+    }
+
+    function updateFareTotal() {
+        const origVal = document.getElementById('fareOrigin').value;
+        const destVal = document.getElementById('fareDest').value;
+        let realOrig = (origVal === "自訂") ? (document.getElementById('customOriginInput').value || "自訂起點") : origVal;
+        let realDest = (destVal === "自訂") ? (document.getElementById('customDestInput').value || "自訂訖站") : destVal;
+
+        const segments = getRouteSegments(realOrig, realDest);
+        let sumPrice = 0;
+        segments.forEach(s => {
+            const p = (s.info && s.info.price !== undefined) ? s.info.price : (s.price || 0);
+            sumPrice += p;
+        });
+
+        const summaryElem = document.getElementById('fareSummary');
+        if (!summaryElem) return;
+
+        const singleTotal = Math.round(sumPrice);
+        const roundTotal = singleTotal * 2;
+
+        summaryElem.innerText = `單程 $${singleTotal} 元 ｜ 往返 $${roundTotal} 元`;
+        summaryElem.classList.remove('gold-pulse');
+        void summaryElem.offsetWidth;
+        summaryElem.classList.add('gold-pulse');
+    }
+
+
+
+    // =============================================================
+    // V121 行政院辦公日曆 CSV 解析、儲存與假日判定核心
+    // =============================================================
+    let userCalendarData = {}; // dateStr -> { isHoliday: bool, category: str, name: str }
+    let userCalendarYears = new Set(); // set of year strings "2026"
+    let userCalendarInfo = "";
+
+    function triggerImportCalendar() {
+        const fileInput = document.getElementById('calendarFileInput');
+        if (fileInput) fileInput.click();
+    }
+
+    function importCalendarCSVFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            parseCalendarCSV(e.target.result, file.name);
+        };
+        reader.readAsText(file, "UTF-8");
+    }
+
+    function parseCalendarCSV(csvText, fileName = "") {
+        const lines = csvText.split(/\r?\n/);
+        if (lines.length < 2) {
+            alert("❌ CSV 檔案內容過短或格式不符！");
+            return false;
+        }
+        
+        // 自動偵測分隔符號 (Tab \t, 逗號 ,, 分號 ;)
+        const detectDelimiter = (text) => {
+            const firstLine = (text.split(/\r?\n/)[0] || "").trim();
+            if (firstLine.includes("\t")) return "\t";
+            if (firstLine.includes(";")) return ";";
+            return ",";
+        };
+        const delimiter = detectDelimiter(csvText);
+
+        const parseRow = (line) => {
+            const row = [];
+            let inQuotes = false;
+            let token = "";
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') { inQuotes = !inQuotes; }
+                else if (char === delimiter && !inQuotes) { row.push(token.trim()); token = ""; }
+                else { token += char; }
+            }
+            row.push(token.trim());
+            return row;
+        };
+        
+        const header = parseRow(lines[0]).map(h => h.toLowerCase().trim());
+        const dateIdx = header.findIndex(h => h.includes("date") || h.includes("日期") || h.includes("時間"));
+        
+        let isHolidayIdx = header.findIndex(h => h.includes("isholiday") || h.includes("是否放假") || h === "放假" || h === "是否放假");
+        if (isHolidayIdx === -1) {
+            isHolidayIdx = header.findIndex(h => h.includes("放假") || h.includes("假"));
+        }
+        
+        let categoryIdx = header.findIndex(h => h.includes("holidaycategory") || h.includes("假別") || h.includes("類別"));
+        let nameIdx = header.findIndex(h => h.includes("name") || h.includes("名稱") || h.includes("備註") || h.includes("description") || h.includes("描述"));
+        
+        if (dateIdx === -1) {
+            alert("❌ CSV 檔案格式不符，找不到日期 (date) 欄位！");
+            return false;
+        }
+        
+        let count = 0;
+        let yearSet = new Set();
+        const map = {};
+        
+        for (let i = 1; i < lines.length; i++) {
+            if (!lines[i].trim()) continue;
+            const row = parseRow(lines[i]);
+            if (row.length <= dateIdx) continue;
+            
+            let rawDateStr = row[dateIdx].trim();
+            if (!rawDateStr) continue;
+
+            // 格式化日期：處理 YYYYMMDD、YYYY/MM/DD、YYYY-M-D、民國年等
+            let cleanedDate = rawDateStr.replace(/[\/\-\s.]/g, "");
+            let yyyy = "", mm = "", dd = "";
+
+            if (cleanedDate.length === 8) {
+                yyyy = cleanedDate.substring(0, 4);
+                mm = cleanedDate.substring(4, 6);
+                dd = cleanedDate.substring(6, 8);
+            } else if (rawDateStr.includes("/") || rawDateStr.includes("-") || rawDateStr.includes(".")) {
+                const parts = rawDateStr.split(/[\/\-\.]/).map(p => p.trim());
+                if (parts.length === 3) {
+                    let y = parseInt(parts[0], 10);
+                    if (y < 1000) y += 1911; // 民國年轉西元年
+                    yyyy = String(y);
+                    mm = String(parseInt(parts[1], 10)).padStart(2, '0');
+                    dd = String(parseInt(parts[2], 10)).padStart(2, '0');
+                }
+            }
+
+            if (yyyy.length === 4 && mm.length === 2 && dd.length === 2) {
+                yearSet.add(yyyy);
+                const rawDateKey = `${yyyy}${mm}${dd}`;
+                const formattedKey = `${yyyy}-${mm}-${dd}`;
+
+                let isHolidayStr = isHolidayIdx !== -1 ? row[isHolidayIdx] : "";
+                let categoryStr = categoryIdx !== -1 ? row[categoryIdx] : "";
+                let nameStr = nameIdx !== -1 ? row[nameIdx] : "";
+                
+                let isOff = false;
+                if (categoryStr.includes("補行上班") || ["否", "0", "false", "N", "工作日"].includes(isHolidayStr)) {
+                    isOff = false;
+                } else if (["是", "1", "true", "Y", "2"].includes(isHolidayStr) || categoryStr.includes("放假") || categoryStr.includes("節日") || categoryStr.includes("星期六") || categoryStr.includes("星期日")) {
+                    isOff = true;
+                } else {
+                    isOff = false;
+                }
+                
+                const entry = { isHoliday: isOff, category: categoryStr, name: nameStr };
+                map[rawDateKey] = entry;
+                map[formattedKey] = entry;
+                count++;
+            }
+        }
+        
+        if (count > 0) {
+            userCalendarData = map;
+            userCalendarYears = yearSet;
+            const yearsStr = Array.from(yearSet).join("/");
+            const displayName = fileName ? fileName : "政府行政機關辦公日曆表";
+            userCalendarInfo = `已載入 ${displayName} (${yearsStr}年 共 ${count} 筆紀錄)`;
+            saveCalendarToStorage();
+            updateCalendarStatusUI();
+            calculate();
+            alert(`✅ 成功匯入辦公日曆！\n${userCalendarInfo}`);
+            return true;
+        } else {
+            alert("❌ 未能在 CSV 中判讀出有效日期紀錄！");
+            return false;
+        }
+    }
+
+    function saveCalendarToStorage() {
+        try {
+            localStorage.setItem("taitung_travel_calendar_v121", JSON.stringify(userCalendarData));
+            localStorage.setItem("taitung_travel_calendar_years_v121", JSON.stringify(Array.from(userCalendarYears)));
+            localStorage.setItem("taitung_travel_calendar_info_v121", userCalendarInfo);
+        } catch(e) {}
+    }
+
+    function loadSavedCalendar() {
+        try {
+            const savedMap = localStorage.getItem("taitung_travel_calendar_v121") || localStorage.getItem("taitung_travel_calendar_v119") || localStorage.getItem("taitung_travel_calendar_v118") || localStorage.getItem("taitung_travel_calendar_v117") || localStorage.getItem("taitung_travel_calendar_v110");
+            const savedYears = localStorage.getItem("taitung_travel_calendar_years_v121");
+            const savedInfo = localStorage.getItem("taitung_travel_calendar_info_v121") || localStorage.getItem("taitung_travel_calendar_info_v119") || localStorage.getItem("taitung_travel_calendar_info_v118") || localStorage.getItem("taitung_travel_calendar_info_v117") || localStorage.getItem("taitung_travel_calendar_info_v110");
+            
+            if (savedMap) userCalendarData = JSON.parse(savedMap) || {};
+            if (savedYears) {
+                const arr = JSON.parse(savedYears);
+                if (Array.isArray(arr)) userCalendarYears = new Set(arr);
+            } else if (savedMap) {
+                const yrs = new Set();
+                Object.keys(userCalendarData).forEach(k => {
+                    if (k.length === 8 && !k.includes("-")) yrs.add(k.substring(0, 4));
+                    else if (k.includes("-") && k.length === 10) yrs.add(k.substring(0, 4));
+                });
+                if (yrs.size > 0) userCalendarYears = yrs;
+            }
+            if (savedInfo) userCalendarInfo = savedInfo || "";
+        } catch(e) {}
+        updateCalendarStatusUI();
+    }
+
+    function clearCalendarData() {
+        if (confirm("確定要清除目前已載入的年度辦公日曆資料嗎？\n清除後系統將還原為「僅自動識別週六日為例假日」。")) {
+            userCalendarData = {};
+            userCalendarYears = new Set();
+            userCalendarInfo = "";
+            try {
+                localStorage.removeItem("taitung_travel_calendar_v121");
+                localStorage.removeItem("taitung_travel_calendar_years_v121");
+                localStorage.removeItem("taitung_travel_calendar_info_v121");
+                localStorage.removeItem("taitung_travel_calendar_v119");
+                localStorage.removeItem("taitung_travel_calendar_info_v119");
+            } catch(e) {}
+            updateCalendarStatusUI();
+            calculate();
+        }
+    }
+
+    function updateCalendarStatusUI() {
+        const badge = document.getElementById('calendarStatusBadge');
+        const text = document.getElementById('calendarStatusText');
+        const icon = document.getElementById('calendarStatusIcon');
+        const btnClear = document.getElementById('btnClearCal');
+        const card = document.getElementById('calendarStatusCard');
+        
+        if (userCalendarInfo && Object.keys(userCalendarData).length > 0) {
+            if (badge) { badge.className = "status-badge badge-checked"; badge.innerText = "已載入年度 CSV"; }
+            if (text) { text.innerHTML = `✅ <strong>日曆載入成功：</strong>${userCalendarInfo}，系統將自動精準對照國定假日與補班日！`; }
+            if (icon) { icon.innerText = "📅"; }
+            if (btnClear) { btnClear.style.display = "inline-block"; }
+            if (card) { card.style.borderLeft = "5px solid #16a34a"; }
+        } else {
+            if (badge) { badge.className = "status-badge badge-unconfirmed"; badge.innerText = "未匯入年度 CSV"; }
+            if (text) { text.innerHTML = "⚠️ <strong>目前未匯入當年度日曆：</strong>系統預設依萬年曆自動識別「週六、週日」為例假日。如需精準判定「國定假日/連假/補班日」，請下載並匯入 CSV 檔。"; }
+            if (icon) { icon.innerText = "🗓️"; }
+            if (btnClear) { btnClear.style.display = "none"; }
+            if (card) { card.style.borderLeft = "5px solid #d97706"; }
+        }
+    }
+
+    function getDayOffInfo(dStr) {
+        if (!dStr) return { isDayOff: false, source: "auto", label: "平日 (工作日)" };
+        const formattedDate = dStr.replace(/\//g, "-");
+        const rawDate = formattedDate.replace(/\-/g, "");
+        
+        const parts = formattedDate.split("-").map(Number);
+        const yyyyStr = String(parts[0]);
+        const hasCSVForYear = userCalendarYears && userCalendarYears.has(yyyyStr);
+
+        if (userCalendarData && (userCalendarData[rawDate] || userCalendarData[formattedDate])) {
+            const item = userCalendarData[rawDate] || userCalendarData[formattedDate];
+            if (!item.isHoliday) {
+                return { isDayOff: false, source: "csv", label: item.category || item.name || "補行上班日 (平日)" };
+            } else {
+                const labelName = item.name ? `${item.name} (${item.category || "放假日"})` : (item.category || "放假日");
+                return { isDayOff: true, source: "csv", label: labelName };
+            }
+        }
+        
+        if (parts.length === 3) {
+            const d = new Date(parts[0], parts[1] - 1, parts[2]);
+            const dayOfWeek = d.getDay();
+            const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
+
+            if (hasCSVForYear) {
+                if (isWeekend) {
+                    const dayName = (dayOfWeek === 0) ? "週日 (例假日)" : "週六 (例假日)";
+                    return { isDayOff: true, source: "csv", label: dayName };
+                } else {
+                    return { isDayOff: false, source: "csv", label: "平日 (工作日)" };
+                }
+            } else if (userCalendarInfo && Object.keys(userCalendarData).length > 0) {
+                if (isWeekend) {
+                    const dayName = (dayOfWeek === 0) ? "週日 (例假日)" : "週六 (例假日)";
+                    return { isDayOff: true, source: "auto_diff_year", label: dayName };
+                } else {
+                    return { isDayOff: false, source: "auto_diff_year", label: "平日 (工作日)" };
+                }
+            } else {
+                if (isWeekend) {
+                    const dayName = (dayOfWeek === 0) ? "週日 (例假日)" : "週六 (例假日)";
+                    return { isDayOff: true, source: "auto", label: dayName };
+                } else {
+                    return { isDayOff: false, source: "auto", label: "平日 (工作日)" };
+                }
+            }
+        }
+        
+        return { isDayOff: false, source: "auto", label: "平日 (工作日)" };
+    }
+
+    function setInitialDatesToToday() {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        const todayStr = `${yyyy}-${mm}-${dd}`;
+        const sInput = document.getElementById('startDate');
+        const eInput = document.getElementById('endDate');
+        if (sInput) sInput.value = todayStr;
+        if (eInput) eInput.value = todayStr;
+    }
+
+    window.onload = function() {
+        setInitialDatesToToday();
+        loadSavedCalendar();
+        loadSavedHours();
+        loadSavedFares();
+        
+        // 恢復匯入或最後選擇的地區與起訖站
+        const activeRegion = localStorage.getItem("taitung_travel_active_dest_region");
+        const activeOrig = localStorage.getItem("taitung_travel_active_origin");
+        const activeDest = localStorage.getItem("taitung_travel_active_dest");
+        const customOrig = localStorage.getItem("taitung_travel_custom_origin");
+        const customDest = localStorage.getItem("taitung_travel_custom_dest");
+        const islandMode = localStorage.getItem("taitung_travel_island_mode");
+
+        if (activeRegion && document.getElementById('destination')) {
+            document.getElementById('destination').value = activeRegion;
+        }
+        if (activeOrig && document.getElementById('fareOrigin')) {
+            document.getElementById('fareOrigin').value = activeOrig;
+        }
+        if (activeDest && document.getElementById('fareDest')) {
+            document.getElementById('fareDest').value = activeDest;
+        }
+        if (customOrig && document.getElementById('customOriginInput')) {
+            document.getElementById('customOriginInput').value = customOrig;
+        }
+        if (customDest && document.getElementById('customDestInput')) {
+            document.getElementById('customDestInput').value = customDest;
+        }
+        if (islandMode && document.getElementById('islandRouteMode')) {
+            document.getElementById('islandRouteMode').value = islandMode;
+        }
+
+        onDestChange(false); // 初始化不強制覆蓋已恢復的訖站
+        renderRoutePlanSelector();
+        onFareStationChange();
+        renderCustomStationList();
+    };
+
+    // =============================================================
+    // v121 飛翔吉祥物動態隨機漂浮與互動對話庫
+    // =============================================================
+    let mascotClickCount = 0;
+    let mascotBubbleTimer = null;
+    let mascotMoveTimer = null;
+
+    const mascotQuotes = [
+        "哎呀！不要再點我了啦～快點去填報出差單啦！📄",
+        "再點我下去，電子公文就要逾期囉！🏃‍♂️💨",
+        "我很忙的耶！快去算算你的路程補休時數啦～⏱️",
+        "別摸魚了！主管正在後面盯著你申報喔！👀✨",
+        "真的不要再點了！差勤系統還在等你上傳 PDF 附件耶！📁",
+        "抓到了！上班偷偷點小動物被我發現囉～ 😜",
+        "點我不會增加差務補助款啦！快去送公文簽呈吧～💰",
+        "（暈頭轉向中...🌀）再點我要飛到綠島去囉～！🌴",
+        "好啦好啦～祝你這次出差一路順風，旅費順利核銷！✈️",
+        "你已經點我 {count} 次了！算式都幫你算好了快去複製啦！💡"
+    ];
+
+    function initFloatingMascot() {
+        const mascot = document.getElementById('floatingMascotContainer');
+        if (!mascot) return;
+
+        // 初始位置：右下角浮動
+        const startX = window.innerWidth - 120;
+        const startY = window.innerHeight - 150;
+        mascot.style.left = startX + 'px';
+        mascot.style.top = startY + 'px';
+
+        // 每 2.8 秒自動隨機平滑飄移一次
+        mascotMoveTimer = setInterval(moveMascotRandomly, 2800);
+    }
+
+    
+    // =============================================================
+    // v121 飛翔吉祥物、🛖鳥籠關押與 🔫擊退小鳥彩蛋腳本
+    // =============================================================
+    let isCaged = false;
+    let cageTimer = null;
+    let cageSecCount = 0;
+    let isShot = false;
+
+    // 被關在鳥籠時的豐富抱怨/求救對話庫 (每 5 秒隨機播報)
+    const cagedQuotes = [
+        "放我出去啦！裡面好窄喔～😭",
+        "快點把我放開啦！電子公文還沒核銷耶！📄💦",
+        "求求你放我出來，我保證不亂飛了！🕊️🙏",
+        "被關在這裡怎麼幫你核對路程補休啦～⏱️",
+        "監獄風雲上映中... 主管快來救我喔！👀🚨",
+        "裡面的飼料不好吃啦！我想飛去綠島放風～🌴",
+        "好心人快點開門啦！籠子門明明沒鎖啊～🔓",
+        "再不放我出來，我要在裡面唱歌騷擾你囉～🎵",
+        "（敲打鐵籠中...💥）放我出去！放我出去！",
+        "被關第 <b>{seconds}</b> 秒了... 算式都算好了快放我出來填報啦！💡",
+        "我錯了嘛～不要把我關起來啦～🥺",
+        "裡面的冷氣不冷啦！快點放我出去公差～☀️"
+    ];
+
+    function toggleMascotVisibility() {
+        const mascot = document.getElementById('floatingMascotContainer');
+        if (!mascot) return;
+        if (mascot.style.display === 'none') {
+            mascot.style.display = 'block';
+            moveMascotRandomly();
+        } else {
+            mascot.style.display = 'none';
+        }
+    }
+
+    function toggleBirdCage() {
+        const mascot = document.getElementById('floatingMascotContainer');
+        const cageOverlay = document.getElementById('birdCageOverlay');
+        const bubble = document.getElementById('mascotBubble');
+        const textElem = document.getElementById('mascotText');
+        if (!mascot || isShot) return;
+
+        mascot.style.display = 'block';
+
+        if (!isCaged) {
+            isCaged = true;
+            cageSecCount = 0;
+            
+            // 飛往右下角固定鳥籠位置
+            mascot.style.left = (window.innerWidth - 180) + "px";
+            mascot.style.top = (window.innerHeight - 320) + "px";
+            if (cageOverlay) cageOverlay.classList.add('active');
+
+            textElem.innerText = "救命啊！我被關進鳥籠了啦！😭";
+            bubble.classList.add('active');
+
+            if (cageTimer) clearInterval(cageTimer);
+            cageTimer = setInterval(speakCagedQuote, 5000);
+        } else {
+            releaseBirdFromCage();
+        }
+    }
+
+    function releaseBirdFromCage() {
+        const mascot = document.getElementById('floatingMascotContainer');
+        const cageOverlay = document.getElementById('birdCageOverlay');
+        const bubble = document.getElementById('mascotBubble');
+        const textElem = document.getElementById('mascotText');
+
+        isCaged = false;
+        if (cageTimer) clearInterval(cageTimer);
+        if (cageOverlay) cageOverlay.classList.remove('active');
+
+        if (bubble && textElem) {
+            textElem.innerText = "自由啦～！謝謝好心人放我出來！🕊️✨";
+            bubble.classList.add('active');
+            setTimeout(() => bubble.classList.remove('active'), 3200);
+        }
+
+        moveMascotRandomly();
+    }
+
+    function speakCagedQuote() {
+        if (!isCaged) return;
+        cageSecCount += 5;
+        const bubble = document.getElementById('mascotBubble');
+        const textElem = document.getElementById('mascotText');
+        if (!bubble || !textElem) return;
+
+        const qIdx = Math.floor(Math.random() * cagedQuotes.length);
+        let text = cagedQuotes[qIdx].replace('{seconds}', cageSecCount);
+        textElem.innerHTML = text;
+        bubble.classList.add('active');
+
+        setTimeout(() => {
+            if (isCaged) bubble.classList.remove('active');
+        }, 3800);
+    }
+
+    function shootBirdWithGun() {
+        const mascot = document.getElementById('floatingMascotContainer');
+        const bubble = document.getElementById('mascotBubble');
+        const textElem = document.getElementById('mascotText');
+        if (!mascot || isShot) return;
+
+        if (isCaged) {
+            releaseBirdFromCage();
+        }
+
+        isShot = true;
+        if (cageTimer) clearInterval(cageTimer);
+
+        textElem.innerText = "砰！💥 凹嗚～我會再回來的！🔫💨";
+        bubble.classList.add('active');
+
+        setTimeout(() => {
+            mascot.style.transition = "all 0.5s ease";
+            mascot.style.opacity = "0";
+            mascot.style.transform = "scale(0.1) rotate(180deg)";
+            setTimeout(() => {
+                mascot.style.display = "none";
+                mascot.style.opacity = "1";
+                mascot.style.transform = "scale(1) rotate(0deg)";
+                mascot.style.transition = "left 2.5s ease-in-out, top 2.5s ease-in-out";
+                bubble.classList.remove('active');
+            }, 500);
+        }, 1200);
+
+        setTimeout(() => {
+            mascot.style.display = "block";
+            const startX = Math.max(100, Math.floor(Math.random() * (window.innerWidth - 200)));
+            const startY = Math.max(100, Math.floor(Math.random() * (window.innerHeight - 200)));
+            mascot.style.left = startX + "px";
+            mascot.style.top = startY + "px";
+
+            textElem.innerText = "登登！10秒到了，我滿血復活重返戰場囉～！✨🕊️";
+            bubble.classList.add('active');
+
+            isShot = false;
+            setTimeout(() => bubble.classList.remove('active'), 3500);
+
+            moveMascotRandomly();
+        }, 10000);
+    }
+
+    function moveMascotRandomly() {
+        if (isCaged || isShot) return;
+        const mascot = document.getElementById('floatingMascotContainer');
+        if (!mascot) return;
+
+        const padding = 80;
+        const maxX = window.innerWidth - 140;
+        const maxY = window.innerHeight - 160;
+
+        const nextX = Math.max(padding, Math.floor(Math.random() * maxX));
+        const nextY = Math.max(padding, Math.floor(Math.random() * maxY));
+
+        mascot.style.left = nextX + 'px';
+        mascot.style.top = nextY + 'px';
+    }
+
+    function handleMascotClick() {
+        mascotClickCount++;
+        const avatar = document.getElementById('mascotAvatar');
+        const bubble = document.getElementById('mascotBubble');
+        const textElem = document.getElementById('mascotText');
+
+        // 觸發搖晃動畫
+        avatar.classList.remove('clicked-anim');
+        void avatar.offsetWidth; // trigger reflow
+        avatar.classList.add('clicked-anim');
+
+        // 隨機選取對話 (若點擊多次則帶入點擊次數)
+        let qIdx = (mascotClickCount - 1) % mascotQuotes.length;
+        if (mascotClickCount % 5 === 0) {
+            qIdx = 9; // 提示點擊次數
+        }
+        let quote = mascotQuotes[qIdx].replace('{count}', mascotClickCount);
+
+        textElem.innerText = quote;
+        bubble.classList.add('active');
+
+        if (mascotBubbleTimer) clearTimeout(mascotBubbleTimer);
+        mascotBubbleTimer = setTimeout(() => {
+            bubble.classList.remove('active');
+        }, 3600);
+    }
+
+    // 頁面載入後啟動吉祥物
+    window.addEventListener('load', () => {
+        initFloatingMascot();
+    });
+
+</script>
+
+<!-- 臺東縣政府出差天數核給標準表 Modal 彈窗 -->
+<div id="rulesModal" class="modal-overlay" onclick="closeModalOnOverlay(event)">
+    <div class="modal-card">
+        <div class="modal-header">
+            <h3>📋 附表、臺東縣政府員工出差天數核給標準表</h3>
+            <button type="button" class="btn-modal-close" onclick="closeRulesModal()" title="關閉對照視窗">✕</button>
+        </div>
+        <div class="modal-body">
+            <p style="margin-top:0; color:#64748b; font-size:0.83rem;">
+                📌 依據臺東縣政府公務員工差假規定與修正對照表編製，提供同仁比對與各單位差假審核依據。
+            </p>
+            
+            <table class="rules-table">
+                <thead>
+                    <tr>
+                        <th style="width:12%;">分類</th>
+                        <th style="width:25%;">出差地點</th>
+                        <th style="width:18%;">搭乘交通工具</th>
+                        <th style="width:18%;">執行公務時間半日<br><small>(半日以下)</small></th>
+                        <th style="width:18%;">執行公務時間 1 日<br><small>(超過半日)</small></th>
+                        <th>備註說明</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td rowspan="2" style="text-align:center; font-weight:bold; background:#f8fafc;">縣內</td>
+                        <td><strong>所屬鄉鎮</strong></td>
+                        <td style="text-align:center;">汽 (火) 車</td>
+                        <td style="text-align:center;"><span class="badge-rule badge-day1">1 日</span></td>
+                        <td style="text-align:center;"><span class="badge-rule badge-day1">1 日</span></td>
+                        <td>一、縣內出差應當天往返。<br>二、若需於當日住宿者，應陳報一層核定。</td>
+                    </tr>
+                    <tr>
+                        <td><strong>離島地區</strong><br>(蘭嶼、綠島)</td>
+                        <td style="text-align:center;">飛機 / 交通船</td>
+                        <td colspan="2" style="text-align:center; font-weight:bold; color:#0369a1;">按實際需要與交通狀況核給</td>
+                        <td>視船班/天候覈實申請。</td>
+                    </tr>
+                    <tr>
+                        <td rowspan="5" style="text-align:center; font-weight:bold; background:#f8fafc;">縣外</td>
+                        <td><strong>花蓮、宜蘭、屏東、高雄地區</strong></td>
+                        <td style="text-align:center;">汽 (火) 車</td>
+                        <td style="text-align:center;"><span class="badge-rule badge-day1">1 日</span></td>
+                        <td style="text-align:center;"><span class="badge-rule badge-day1">1 日 至 1.5 日</span></td>
+                        <td>以 1 日為原則，至多核予 1.5 日。</td>
+                    </tr>
+                    <tr>
+                        <td rowspan="2"><strong>基隆、臺北、桃園、新竹、苗栗、臺南地區</strong></td>
+                        <td style="text-align:center;">汽 (火) 車 / 高鐵</td>
+                        <td style="text-align:center;"><span class="badge-rule badge-day2">1.5 日</span></td>
+                        <td style="text-align:center;"><span class="badge-rule badge-day2">2 日</span></td>
+                        <td>事先簽准得搭乘高鐵。</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align:center;">飛機 (北桃)</td>
+                        <td style="text-align:center;"><span class="badge-rule badge-day1">1 日</span></td>
+                        <td style="text-align:center;"><span class="badge-rule badge-day2">1.5 日</span></td>
+                        <td>基隆、臺北、桃園搭乘飛機。</td>
+                    </tr>
+                    <tr>
+                        <td rowspan="2"><strong>臺中、南投、彰化、雲林、嘉義地區</strong></td>
+                        <td style="text-align:center;">高鐵</td>
+                        <td style="text-align:center;"><span class="badge-rule badge-day2">1.5 日</span></td>
+                        <td style="text-align:center;"><span class="badge-rule badge-day2">2 日</span></td>
+                        <td>事先簽准得搭乘高鐵。</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align:center;">汽 (火) 車</td>
+                        <td style="text-align:center;"><span class="badge-rule badge-day2">2 日</span></td>
+                        <td style="text-align:center;"><span class="badge-rule badge-day3">3 日</span></td>
+                        <td>搭乘台鐵或公車公路客運。</td>
+                    </tr>
+                    <tr>
+                        <td style="text-align:center; font-weight:bold; background:#f8fafc;">外島</td>
+                        <td><strong>金門、馬祖、澎湖地區</strong></td>
+                        <td style="text-align:center;">飛機</td>
+                        <td colspan="2" style="text-align:center; font-weight:bold; color:#0369a1;">按實際需要與交通狀況核給</td>
+                        <td>按航班狀況覈實申請。</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div style="background-color:#f8fafc; border-left:4px solid #0284c7; padding:12px 16px; border-radius:4px; margin-top:12px;">
+                <h4 style="margin:0 0 6px 0; color:#0f172a; font-size:0.9rem;">⚠️ 注意事項要點摘要：</h4>
+                <ol style="margin:0; padding-left:18px; font-size:0.83rem; color:#475569;">
+                    <li><strong>嚴加審核</strong>：凡可利用電話或公文達成任務者，不得派遣出差。</li>
+                    <li><strong>事前簽核</strong>：辦理出差應先簽請核准；如搭乘飛機、船、高鐵，應於差勤系統線上申請時註明准予搭乘。</li>
+                    <li><strong>上限原則</strong>：本表係規範最高出差天數，請衡酌地理位置及交通狀況覈實申請合理出差期間。</li>
+                    <li><strong>路程補休</strong>：非辦公時間交通路程（含平日與假日），均得覈實申請補休時數（不足 1 小時以 1 小時計）。</li>
+                </ol>
+            </div>
+        </div>
+        <div style="padding:12px 24px; background:#f1f5f9; text-align:right; border-bottom-left-radius:15px; border-bottom-right-radius:15px;">
+            <button type="button" onclick="closeRulesModal()" style="background:#64748b; color:#fff; border:none; padding:8px 22px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:0.9rem;" title="關閉對照視窗">關閉視窗</button>
+        </div>
+    </div>
+</div>
+
+
+
+
+    <!-- 🕊️ 右下角專屬獨立彩蛋懸浮工具列 (v121: 大圖示寫真繪製版) -->
+    <div class="mascot-dock-container" title="小鴿彩蛋工具箱">
+        <span class="mascot-dock-title">小鴿工具</span>
+        <button type="button" class="dock-icon-btn btn-dock-toggle" onclick="toggleMascotVisibility()" data-tooltip="🕊️ 顯示/隱藏小鳥">
+            🕊️
+        </button>
+        <!-- 🛖 寫真金屬黃金鳥籠 SVG 圖示 -->
+        <button type="button" class="dock-icon-btn btn-dock-cage" onclick="toggleBirdCage()" data-tooltip="🛖 鳥籠關押/釋放">
+            <svg width="30" height="30" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#fef08a" />
+                        <stop offset="50%" stop-color="#eab308" />
+                        <stop offset="100%" stop-color="#854d0e" />
+                    </linearGradient>
+                    <linearGradient id="brassDark" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#ca8a04" />
+                        <stop offset="100%" stop-color="#713f12" />
+                    </linearGradient>
+                </defs>
+                <circle cx="50" cy="11" r="7" stroke="url(#goldGrad)" stroke-width="3.5" fill="none" />
+                <circle cx="50" cy="11" r="4.5" stroke="#fef08a" stroke-width="1" fill="none" />
+                <path d="M 50,18 L 50,24" stroke="url(#goldGrad)" stroke-width="4" stroke-linecap="round" />
+                <path d="M 16,50 C 16,22 84,22 84,50 Z" fill="url(#brassDark)" opacity="0.15" />
+                <path d="M 16,50 C 16,22 84,22 84,50" stroke="url(#goldGrad)" stroke-width="4" fill="none" stroke-linecap="round" />
+                <line x1="32" y1="62" x2="68" y2="62" stroke="#a16207" stroke-width="3.5" stroke-linecap="round" />
+                <line x1="26" y1="46" x2="26" y2="82" stroke="url(#goldGrad)" stroke-width="2.5" />
+                <line x1="38" y1="32" x2="38" y2="82" stroke="url(#goldGrad)" stroke-width="2.5" />
+                <line x1="50" y1="24" x2="50" y2="82" stroke="url(#goldGrad)" stroke-width="3" />
+                <line x1="62" y1="32" x2="62" y2="82" stroke="url(#goldGrad)" stroke-width="2.5" />
+                <line x1="74" y1="46" x2="74" y2="82" stroke="url(#goldGrad)" stroke-width="2.5" />
+                <path d="M 16,52 Q 50,58 84,52" stroke="url(#goldGrad)" stroke-width="2.8" fill="none" />
+                <path d="M 13,70 Q 50,76 87,70" stroke="url(#goldGrad)" stroke-width="2.8" fill="none" />
+                <rect x="10" y="82" width="80" height="10" rx="4" fill="url(#goldGrad)" />
+                <rect x="14" y="84" width="72" height="3" rx="1.5" fill="#fef08a" opacity="0.8" />
+            </svg>
+        </button>
+        <!-- 🔫 寫真雙管雙色獵槍 SVG 圖示 -->
+        <button type="button" class="dock-icon-btn btn-dock-gun" onclick="shootBirdWithGun()" data-tooltip="🔫 擊退小鳥(10秒復活)">
+            <svg width="32" height="32" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="woodGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#f59e0b" />
+                        <stop offset="50%" stop-color="#b45309" />
+                        <stop offset="100%" stop-color="#451a03" />
+                    </linearGradient>
+                    <linearGradient id="steelGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="#cbd5e1" />
+                        <stop offset="35%" stop-color="#ffffff" />
+                        <stop offset="70%" stop-color="#475569" />
+                        <stop offset="100%" stop-color="#0f172a" />
+                    </linearGradient>
+                </defs>
+                <path d="M 8,65 C 10,52 20,48 30,50 L 42,52 L 36,75 C 22,78 12,78 8,65 Z" fill="url(#woodGrad)" stroke="#270e02" stroke-width="1.5" />
+                <path d="M 12,56 C 18,54 26,53 32,54 L 30,68 C 22,70 16,68 12,56 Z" fill="#fef08a" opacity="0.3" />
+                <path d="M 30,50 L 52,48 L 52,65 L 36,75 Z" fill="url(#steelGrad)" stroke="#0f172a" stroke-width="1.5" />
+                <path d="M 38,65 C 38,72 46,72 48,64" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round" />
+                <path d="M 42,65 C 41,68 43,70 44,67" stroke="#cbd5e1" stroke-width="2" fill="none" />
+                <rect x="52" y="47" width="42" height="6.5" rx="1.5" fill="url(#steelGrad)" stroke="#0f172a" stroke-width="1.2" />
+                <rect x="52" y="53.5" width="42" height="6.5" rx="1.5" fill="url(#steelGrad)" stroke="#0f172a" stroke-width="1.2" />
+                <circle cx="92" cy="45.5" r="1.5" fill="#f59e0b" />
+                <rect x="52" y="60" width="18" height="5" rx="2" fill="url(#woodGrad)" stroke="#270e02" stroke-width="1" />
+            </svg>
+        </button>
+        <button type="button" class="dock-icon-btn btn-dock-chat" onclick="handleMascotClick()" data-tooltip="💬 讓小鴿講話/換台詞">
+            💬
+        </button>
+    </div>
+
+<!-- 查詢當前票價 Modal -->
+<div id="fareLookupModal" class="modal-overlay" onclick="if(event.target===this) closeFareLookupModal()">
+    <div class="modal-card" style="max-width:640px;">
+        <div class="modal-header">
+            <h3>🔎 查詢當前官方票價</h3>
+            <button type="button" class="btn-modal-close" onclick="closeFareLookupModal()" aria-label="關閉">×</button>
+        </div>
+        <div style="padding:18px 22px; font-size:0.9rem; color:#334155; line-height:1.6;">
+            <div id="fareLookupRouteInfo" style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:12px 14px; margin-bottom:14px; color:#1e3a8a;"></div>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px 14px; margin-bottom:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <span style="font-weight:bold; color:#0f172a;">☁️ 同步 GitHub 雲端票價檔 (fares.json)</span>
+                    <button type="button" onclick="syncCloudFaresJson()" style="background:#16a34a; color:#fff; border:none; border-radius:6px; padding:6px 12px; font-size:0.82rem; font-weight:bold; cursor:pointer;">
+                        🔄 檢查最新票價
+                    </button>
+                </div>
+                <div id="cloudFareStatus" style="margin-top:8px; font-size:0.82rem; color:#475569;">
+                    點擊按鈕即可檢查網站上是否有更新的 <code>fares.json</code>（未來可搭配 GitHub Actions 自動定時更新，無需 Render）。
+                </div>
+            </div>
+
+            <div style="font-weight:bold; color:#0f172a; margin-bottom:8px;">🌐 官方票價查詢直達連結：</div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px; margin-bottom:14px;">
+                <a href="https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip112/gobytime" target="_blank" rel="noopener" style="display:block; text-align:center; padding:9px 10px; border-radius:8px; background:#dbeafe; color:#1e3a8a; font-weight:bold; text-decoration:none; border:1px solid #93c5fd;">🚆 臺鐵票價與時刻</a>
+                <a href="https://www.thsrc.com.tw/ArticleContent/a3b630bb-1066-4352-a1ef-58c1b4e8c92b" target="_blank" rel="noopener" style="display:block; text-align:center; padding:9px 10px; border-radius:8px; background:#ffedd5; color:#9a3412; font-weight:bold; text-decoration:none; border:1px solid #fdba74;">🚄 台灣高鐵票價表</a>
+                <a href="https://www.eastbus.com.tw/" target="_blank" rel="noopener" style="display:block; text-align:center; padding:9px 10px; border-radius:8px; background:#dcfce7; color:#166534; font-weight:bold; text-decoration:none; border:1px solid #86efac;">🚌 興東客運官網</a>
+                <a href="https://www.taiwanbus.tw/" target="_blank" rel="noopener" style="display:block; text-align:center; padding:9px 10px; border-radius:8px; background:#e0f2fe; color:#075985; font-weight:bold; text-decoration:none; border:1px solid #7dd3fc;">🚌 公路客運 iBus</a>
+                <a href="https://www.dailyair.com.tw/" target="_blank" rel="noopener" style="display:block; text-align:center; padding:9px 10px; border-radius:8px; background:#f3e8ff; color:#6b21a8; font-weight:bold; text-decoration:none; border:1px solid #d8b4fe;">✈️ 德安航空 (離島)</a>
+                <a href="https://tour.taitung.gov.tw/" target="_blank" rel="noopener" style="display:block; text-align:center; padding:9px 10px; border-radius:8px; background:#ccfbf1; color:#115e59; font-weight:bold; text-decoration:none; border:1px solid #5eead4;">🚢 綠島/蘭嶼船班</a>
+            </div>
+
+            <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:10px 12px; font-size:0.82rem; color:#92400e;">
+                💡 若官方票價有調整，可直接回到上方「試算內容與分段金額」欄位修改並自動儲存於本機。
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openFareLookupModal() {
+        const modal = document.getElementById('fareLookupModal');
+        const info = document.getElementById('fareLookupRouteInfo');
+        const originSel = document.getElementById('fareOrigin');
+        const destSel = document.getElementById('fareDest');
+        const summary = document.getElementById('fareSummary');
+        const originText = originSel && originSel.selectedOptions[0] ? originSel.selectedOptions[0].text : '起點';
+        const destText = destSel && destSel.selectedOptions[0] ? destSel.selectedOptions[0].text : '終點';
+        const sumText = summary ? summary.textContent : '';
+        if (info) {
+            info.innerHTML = '<div><strong>目前選擇路線：</strong>' + originText + ' ➔ ' + destText + '</div>' +
+                             '<div style="margin-top:4px;"><strong>系統目前試算：</strong>' + sumText + '</div>';
+        }
+        if (modal) modal.style.display = 'flex';
+    }
+
+    function closeFareLookupModal() {
+        const modal = document.getElementById('fareLookupModal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    async function syncCloudFaresJson() {
+        const statusEl = document.getElementById('cloudFareStatus');
+        if (statusEl) statusEl.textContent = '⏳ 正在檢查雲端 fares.json ...';
+        try {
+            const res = await fetch('./fares.json?t=' + Date.now(), { cache: 'no-store' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            const faresMap = data && data.fares ? data.fares : data;
+            let count = 0;
+            Object.keys(faresMap || {}).forEach(function (key) {
+                const val = faresMap[key];
+                const price = typeof val === 'number' ? val : (val && typeof val.price === 'number' ? val.price : null);
+                if (price !== null && price >= 0) {
+                    const prev = userSavedFares[key] || {};
+                    userSavedFares[key] = {
+                        price: price,
+                        time: (data && data.updatedAt) ? data.updatedAt : new Date().toLocaleDateString('zh-TW'),
+                        name: (val && val.name) ? val.name : (prev.name || key.replace('_', ' ➔ '))
+                    };
+                    const parts = key.split('_');
+                    if (parts.length === 2) {
+                        const rev = parts[1] + '_' + parts[0];
+                        const prevRev = userSavedFares[rev] || {};
+                        userSavedFares[rev] = {
+                            price: price,
+                            time: userSavedFares[key].time,
+                            name: prevRev.name || (parts[1] + ' ➔ ' + parts[0])
+                        };
+                    }
+                    count++;
+                }
+            });
+            if (count > 0) {
+                saveFaresToStorage();
+                if (typeof onFareStationChange === 'function') onFareStationChange();
+                const updatedLabel = (data && data.updatedAt) ? ('（更新日期：' + data.updatedAt + '）') : '';
+                if (statusEl) statusEl.innerHTML = '<span style="color:#15803d; font-weight:bold;">✅ 已同步 ' + count + ' 條雲端票價' + updatedLabel + '！</span>';
+            } else {
+                if (statusEl) statusEl.innerHTML = '<span style="color:#b45309;">⚠️ 已讀取到 fares.json，但未發現可套用的票價資料。</span>';
+            }
+        } catch (err) {
+            if (statusEl) {
+                statusEl.innerHTML = '<span style="color:#64748b;">ℹ️ 目前網站尚未建立 <code>fares.json</code>（或為本機離線開啟），暫不影響使用；您可先點選下方官方網站查詢最新票價。</span>';
+            }
+        }
+    }
+
+    // 頁面加載時自動抓取電腦當日日期作為預設公務開始與結束日期
+    document.addEventListener("DOMContentLoaded", function() {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        const todayStr = `${yyyy}-${mm}-${dd}`;
+        const s = document.getElementById('startDate');
+        const e = document.getElementById('endDate');
+        if (s) s.value = todayStr;
+        if (e) e.value = todayStr;
+    });
+</script>
+</body>
+</html>

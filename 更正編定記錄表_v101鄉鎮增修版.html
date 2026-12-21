@@ -1,0 +1,3511 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>臺東縣成功地政事務所面積認定範圍紀錄表</title>
+    <style>
+        /* 全局基礎樣式 */
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: "標楷體", "DFKai-SB", "微軟正黑體", serif;
+            background-color: #f1f5f9;
+            margin: 0;
+            padding: 15px 0;
+            color: #000;
+        }
+
+        /* 頂部功能按鈕列 (非列印) */
+        .no-print-bar {
+            width: 210mm;
+            max-width: 98%;
+            margin: 0 auto 12px auto;
+            background: #ffffff;
+            padding: 10px 16px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        .no-print-bar .title-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .no-print-bar .badge {
+            background-color: #2563eb;
+            color: #ffffff;
+            font-size: 12px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .btn {
+            font-size: 13px;
+            font-weight: bold;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            border: 1px solid #cbd5e1;
+            background-color: #ffffff;
+            color: #1e293b;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .btn:hover {
+            background-color: #f8fafc;
+            border-color: #94a3b8;
+        }
+        .btn-primary {
+            background-color: #2563eb;
+            color: #ffffff;
+            border-color: #1d4ed8;
+        }
+        .btn-primary:hover {
+            background-color: #1d4ed8;
+        }
+        .btn-edit-section {
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #93c5fd;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            float: right;
+            transition: all 0.15s;
+        }
+        .btn-edit-section:hover {
+            background-color: #2563eb;
+            color: #ffffff;
+        }
+
+        /* 紙張頁面主體 (純文字 100% 擬真列印成果) */
+        .paper-page {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 12mm 15mm;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        .header-title-container {
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        .header-title-line1 {
+            font-size: 15pt;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+            line-height: 1.3;
+        }
+        .header-title-line2 {
+            font-size: 15pt;
+            font-weight: bold;
+            letter-spacing: 1.5px;
+            line-height: 1.3;
+            margin-top: 2px;
+        }
+
+        /* 主表格樣式 (純文字排版，無控制項邊框) */
+        table.record-table {
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: collapse;
+            border: 2px solid #000;
+            font-size: 13px;
+            line-height: 1.6;
+            word-break: break-all;
+            margin-bottom: 0 !important;
+        }
+
+        table.record-table td, table.record-table th {
+            border: 1px solid #000;
+            padding: 6px 8px;
+            vertical-align: top;
+            position: relative;
+        }
+
+        /* 純文字渲染節點 */
+        .render-text {
+            font-weight: normal;
+            color: #000;
+        }
+        .render-val {
+            font-weight: bold;
+            color: #000;
+            padding: 0 2px;
+        }
+        .render-sig {
+            font-weight: bold;
+            color: #000;
+        }
+
+        /* 略圖區塊 - 像素級直覺縮放與滾動容器 */
+        .sketch-box-view {
+            text-align: center;
+            min-height: 150px;
+            max-height: 600px;
+            overflow: auto;
+            padding: 12px;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .sketch-box-view img {
+            display: inline-block;
+            vertical-align: middle;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+            border-radius: 4px;
+            border: 1px solid #e2e8f0;
+            transition: width 0.15s ease;
+            cursor: pointer;
+        }
+
+        /* 呈核區 (表格外 - 零距離緊貼表格底線) */
+        .sig-section {
+            text-align: right;
+            padding: 2px 15px 0 0 !important;
+            margin-top: 1px !important;
+            font-size: 12pt;
+            font-weight: bold;
+            line-height: 1.2;
+        }
+
+        /* 彈出式 Modal 編輯視窗 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(2px);
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+        .modal-container {
+            background: #ffffff;
+            border-radius: 12px;
+            width: 780px;
+            max-width: 95vw;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25);
+            animation: modalFadeIn 0.2s ease-out;
+            font-family: system-ui, -apple-system, sans-serif;
+            transition: width 0.2s ease, max-width 0.2s ease;
+        }
+        .modal-container.sketch-modal-wide {
+            width: 1250px;
+            max-width: 96vw;
+            max-height: 95vh;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .modal-header {
+            padding: 14px 20px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f8fafc;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+        }
+        .modal-header h3 {
+            margin: 0;
+            font-size: 16px;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .modal-close {
+            background: transparent;
+            border: none;
+            font-size: 20px;
+            font-weight: bold;
+            color: #64748b;
+            cursor: pointer;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+        .modal-close:hover {
+            color: #dc2626;
+            background: #fee2e2;
+        }
+        .modal-body {
+            padding: 20px;
+            overflow-y: auto;
+            flex-grow: 1;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .modal-footer {
+            padding: 12px 20px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            background: #f8fafc;
+            border-bottom-left-radius: 12px;
+            border-bottom-right-radius: 12px;
+        }
+
+        /* Modal 內編輯表單樣式 */
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 6px;
+            color: #334155;
+            font-size: 13px;
+        }
+        .form-control {
+            padding: 6px 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 13.5px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+        .form-control:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+        select.form-control {
+            background-color: #ffffff;
+            cursor: pointer;
+        }
+        .form-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        .btn-add-item {
+            font-size: 12px;
+            padding: 4px 10px;
+            background: #eff6ff;
+            color: #2563eb;
+            border: 1px solid #93c5fd;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-add-item:hover {
+            background: #2563eb;
+            color: #ffffff;
+        }
+        .btn-del-item {
+            color: #dc2626;
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            padding: 0 6px;
+        }
+
+        /* 外部像素等級直接縮放工具列 */
+        .sketch-zoom-toolbar {
+            margin-top: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            background: #f8fafc;
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .zoom-btn-row {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .zoom-btn-sm {
+            padding: 2px 7px;
+            font-size: 11px;
+            font-weight: bold;
+            border-radius: 4px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            cursor: pointer;
+            color: #1e293b;
+        }
+        .zoom-btn-sm:hover {
+            background: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+        }
+
+        /* 列印樣式 (@media print) */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 5mm 8mm;
+            }
+            body {
+                background: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .no-print-bar, .no-print-btn, .btn-edit-section, .modal-overlay, .sketch-zoom-toolbar {
+                display: none !important;
+            }
+            .paper-page {
+                box-shadow: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                min-height: auto !important;
+            }
+            table.record-table {
+                width: 100% !important;
+                font-size: 10.5pt !important;
+                line-height: 1.4 !important;
+            }
+            table.record-table td, table.record-table th {
+                padding: 4px 6px !important;
+            }
+            .sketch-box-view {
+                max-height: none !important;
+                overflow: visible !important;
+                padding: 0 !important;
+            }
+            .sketch-box-view img {
+                max-width: 100% !important;
+                height: auto !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            table.record-table {
+                margin-bottom: 0 !important;
+            }
+            .sig-section {
+                padding: 2pt 10pt 0 0 !important;
+                margin-top: 1pt !important;
+                font-size: 11pt !important;
+                line-height: 1.2 !important;
+            }
+        }
+        /* 主畫面自由直接文字編修樣式 */
+        .inline-edit-active {
+            outline: 2px dashed #f59e0b !important;
+            outline-offset: 4px;
+        }
+        .inline-edit-active [contenteditable="true"] {
+            cursor: text;
+        }
+        .inline-edit-active [contenteditable="false"] {
+            cursor: default;
+        }
+        @media print {
+            #inline-edit-banner {
+                display: none !important;
+            }
+            .inline-edit-active {
+                outline: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 頂部功能按鈕列 -->
+    <div class="no-print-bar">
+        <div class="title-group">
+            <span class="badge">【版本 v101】土地/房屋「鄉鎮」下拉選單支援增修刪（方便各地所使用）</span>
+            <strong style="font-size: 14px; color: #1e293b;">臺東縣成功地政事務所 面積認定範圍紀錄表</strong>
+        </div>
+        <div class="btn-group">
+            <button type="button" id="btn-toggle-inline-edit" class="btn" style="background:#fef3c7; color:#92400e; border:1px solid #f59e0b; font-weight:bold;" onclick="toggleInlineEdit()">✍️ 自由編輯模式：【關閉】</button>
+            <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ 列印 / 匯出 PDF</button>
+            <button type="button" class="btn" onclick="exportDOCX()">📥 匯出 DOCX</button>
+            <button type="button" class="btn" onclick="exportJSON()">💾 匯出 JSON</button>
+            <button type="button" class="btn" onclick="triggerImportJSON()">📂 匯入 JSON</button>
+            <button type="button" class="btn" onclick="resetAllData()" style="color: #dc2626;">🗑️ 清空資料</button>
+            <input type="file" id="json-file-input" accept=".json" style="display:none;" onchange="importJSON(event)">
+        </div>
+    </div>
+
+    <!-- 自由編輯模式提示橫幅 (非列印) -->
+    <div id="inline-edit-banner" style="display:none; width:210mm; max-width:98%; margin:-4px auto 10px auto; background:#fffbeb; border:1px solid #fcd34d; border-radius:6px; padding:8px 14px; font-size:13px; color:#92400e; font-family:system-ui, -apple-system, sans-serif; box-shadow:0 2px 4px rgba(0,0,0,0.05);">
+        <strong>✍️ 已開啟主畫面自由文字編輯模式：</strong>
+        您現在可以直接點擊紙面上<strong>任何標題、固定字詞或文字內容</strong>直接打字修訂、增刪（如使用 Word 一樣）。修改完成後可直接點擊「🖨️ 列印」或「📥 匯出 DOCX」！
+        <span style="color:#b45309; font-size:12px; margin-left:8px;">（💡 若要重新還原為系統自動生成內容，只需開啟彈窗重新按確定儲存即可覆蓋更新）</span>
+    </div>
+
+    <!-- 紙張頁面主體 (純文字 100% 紙張渲染畫面) -->
+    <div class="paper-page">
+        <div class="header-title-container">
+            <div class="header-title-line1">臺東縣 成功 地政事務所受理更正編定</div>
+            <div class="header-title-line2">合法建物(土地分割)及面積認定範圍(含法定空地)紀錄表</div>
+        </div>
+
+        <table class="record-table">
+            <colgroup>
+                <col style="width: 92px;">
+                <col style="width: calc(48% - 92px);">
+                <col style="width: 23%;">
+                <col style="width: 29%;">
+            </colgroup>
+
+            <!-- 第一列：依據 -->
+            <tr>
+                <td style="text-align: center; vertical-align: middle; font-weight: bold;">
+                    依 據
+                    <button type="button" class="btn-edit-section no-print-btn" onclick="openModal('basis')">✏️ 編輯</button>
+                </td>
+                <td colspan="3" style="padding: 8px;">
+                    <div id="view-basis-container"></div>
+                </td>
+            </tr>
+
+            <!-- 第二列：本所收文字號、測量日期、所有權人及代理人 -->
+            <tr>
+                <td colspan="2" style="vertical-align: top;">
+                    <button type="button" class="btn-edit-section no-print-btn" onclick="openModal('receipt')">✏️ 編輯</button>
+                    <strong>本所收文字號：</strong><br>
+                    <div id="view-receipt-container" style="margin-top: 4px;"></div>
+                </td>
+                <td style="vertical-align: top;">
+                    <button type="button" class="btn-edit-section no-print-btn" onclick="openModal('measureDate')">✏️ 編輯</button>
+                    <strong>測量日期：</strong><br>
+                    <div id="view-measure-date" style="margin-top: 4px;"></div>
+                </td>
+                <td style="vertical-align: top;">
+                    <button type="button" class="btn-edit-section no-print-btn" onclick="openModal('ownerAgent')">✏️ 編輯</button>
+                    <div style="margin-bottom: 6px;">
+                        <strong>所有權人：</strong><span id="view-owners" class="render-val"></span>
+                    </div>
+                    <div>
+                        <strong><span id="view-agent-type-label">代 理 人</span>：</strong><span id="view-agents" class="render-val"></span>
+                    </div>
+                </td>
+            </tr>
+
+            <!-- 第三列：土地標示、房屋門牌、合法房屋證明文件 -->
+            <tr>
+                <td colspan="2" style="vertical-align: top;">
+                    <button type="button" class="btn-edit-section no-print-btn" onclick="openModal('landHouse')">✏️ 編輯</button>
+                    <div style="margin-bottom: 8px;">
+                        <strong>土地標示：</strong>
+                        <div id="view-land-container" style="margin-top: 2px;"></div>
+                    </div>
+                    <div style="border-top: 1px solid #000; padding-top: 6px;">
+                        <strong>房屋門牌：</strong>
+                        <div id="view-house-container" style="margin-top: 2px;"></div>
+                    </div>
+                </td>
+                <td colspan="2" style="vertical-align: top;">
+                    <button type="button" class="btn-edit-section no-print-btn" onclick="openModal('proof')">✏️ 編輯</button>
+                    <strong>合法房屋證明文件：</strong>
+                    <div id="view-proof-container" style="margin-top: 4px;"></div>
+                </td>
+            </tr>
+
+            <!-- 第四列：土地建物勘測位置圖 (略圖區 + 外部直覺像素級縮放控制) -->
+            <tr>
+                <td style="text-align: center; vertical-align: middle; line-height: 1.4;">
+                    <strong>土地建物勘測<br>位置圖</strong><br>
+                    <span style="font-size: 11px; color: #555;">(略圖說明)</span>
+                    <button type="button" class="btn-edit-section no-print-btn" onclick="openModal('sketch')" style="float:none; margin-top: 6px;">🖼️ 上傳圖檔</button>
+
+                    <!-- 外部直覺像素級縮放控制列 -->
+                    <div class="sketch-zoom-toolbar no-print-btn">
+                        <div style="font-weight:bold; color:#334155;">📐 圖檔顯示尺寸:</div>
+                        <div class="zoom-btn-row">
+                            <button type="button" class="zoom-btn-sm" onclick="adjustSketchPx(-60)">➖ 縮小</button>
+                            <span id="sketch-px-val" style="font-weight:bold; color:#2563eb; min-width:55px; text-align:center;">380 px</span>
+                            <button type="button" class="zoom-btn-sm" onclick="adjustSketchPx(60)">➕ 放大</button>
+                        </div>
+                        <div class="zoom-btn-row" style="margin-top: 3px;">
+                            <button type="button" class="zoom-btn-sm" onclick="setSketchPx(220)">小</button>
+                            <button type="button" class="zoom-btn-sm" onclick="setSketchPx(380)">預設</button>
+                            <button type="button" class="zoom-btn-sm" onclick="setSketchPx(550)">大</button>
+                            <button type="button" class="zoom-btn-sm" onclick="setSketchPx(750)">特大</button>
+                        </div>
+                    </div>
+                </td>
+                <td colspan="3">
+                    <div class="sketch-box-view">
+                        <img id="view-sketch-img" src="" alt="點擊查看原圖" style="display:none;" onclick="openLightboxImage()" title="點擊可全螢幕看原圖">
+                        <div id="view-sketch-placeholder" style="color: #666; padding: 20px;">
+                            【勘測位置略圖預留區】<br>
+                            點擊左側「🖼️ 上傳圖檔」按鈕選擇圖片，點擊「➕ 放大 / ➖ 縮小」或「小 / 預設 / 大 / 特大」按鈕可 100% 控制圖片顯示寬度！
+                        </div>
+                    </div>
+                </td>
+            </tr>
+
+            <!-- 第五列：說明欄位 -->
+            <tr>
+                <td style="text-align: center; vertical-align: middle;">
+                    <strong>說 明</strong><br>
+                    <button type="button" class="btn-edit-section no-print-btn" onclick="openModal('notes')" style="float:none; margin-top: 6px;">✏️ 編輯</button>
+                </td>
+                <td colspan="3">
+                    <div id="view-notes-container"></div>
+                </td>
+            </tr>
+
+            <!-- 第六列：會勘單位及人員意見 -->
+            <tr>
+                <td style="text-align: center; vertical-align: middle; line-height: 1.4;">
+                    <strong>會勘單位及<br>人員意見</strong>
+                    <button type="button" class="btn-edit-section no-print-btn" onclick="openModal('opinions')" style="float:none; margin-top: 6px;">✏️ 編輯意見</button>
+                </td>
+                <td colspan="3" style="padding: 0;">
+                    <table style="width: 100%; border-collapse: collapse; border: none;">
+                        <tr style="border-bottom: 1px solid #000;">
+                            <td style="width: 120px; border-right: 1px solid #000; border-top:none; border-left:none; border-bottom:none; padding: 8px; text-align: center; vertical-align: top;">
+                                本所測量課<br>簽章：<br>
+                                <div id="view-surveyor-sig" class="render-sig" style="margin-top: 16px;"></div>
+                            </td>
+                            <td style="border: none; padding: 6px 8px; vertical-align: top;">
+                                <div id="view-surveyor-opinion-box"></div>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="width: 120px; border-right: 1px solid #000; border-top:none; border-left:none; border-bottom:none; padding: 8px; text-align: center; vertical-align: top;">
+                                本所地價課<br>簽章：<br>
+                                <div id="view-land-valuer-sig" class="render-sig" style="margin-top: 20px;"></div>
+                            </td>
+                            <td style="border: none; padding: 6px 8px; vertical-align: top;">
+                                <div id="view-land-valuer-opinion-box"></div>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+
+            <!-- 第七列：會勘結論 -->
+            <tr>
+                <td style="text-align: center; vertical-align: middle;">
+                    <strong>會勘結論</strong><br>
+                    <button type="button" class="btn-edit-section no-print-btn" onclick="openModal('conclusion')" style="float:none; margin-top: 6px;">✏️ 編輯結論</button>
+                </td>
+                <td colspan="3">
+                    <div id="view-conclusion-container"></div>
+                </td>
+            </tr>
+        </table>
+
+        <!-- 呈核區 (表格外 - 預留 100px 約 3 公分乾淨留白供實體蓋章) -->
+        <div class="sig-section">
+            <button type="button" class="btn-edit-section no-print-btn" onclick="openModal('chief')" style="float:none; margin-right: 10px;">✏️ 簽章</button>
+            <strong>課長：</strong>
+            <span id="view-section-chief-sig" class="render-sig" style="display: inline-block; min-width: 100px; text-align: center; vertical-align: bottom;"></span>
+            <strong>呈</strong>
+        </div>
+    </div>
+
+    <!-- ==================== 彈出式 MODAL 編輯視窗 ==================== -->
+    <div id="modal-overlay" class="modal-overlay">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h3 id="modal-title">✏️ 編輯區塊資料</h3>
+                <button type="button" class="modal-close" onclick="closeModal()">✕</button>
+            </div>
+            <div id="modal-body" class="modal-body">
+                <!-- 動態注入各區塊的控制項內容 -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn" onclick="closeModal()">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveModalAndRender()">✓ 儲存並更新預覽</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 全局資料狀態 STATE ====================
+        var formData = {
+            basisList: [
+                { type: 'fixed', text: '內政部 91 年 12 月 2 日內授中辦字第 0910017913 號函。' },
+                { type: 'editable', dept: '臺東縣政府', year: '115', month: '1', day: '18', prefix: '府地用', no: '1150118181' }
+            ],
+            receiptItems: [
+                { year: '114', month: '12', day: '9', no: '1140005819' }
+            ],
+            measureDate: { year: '114', month: '12', day: '9' },
+            owners: ['賴忠誠'],
+            agentType: '代理人',
+            agents: ['田雪蓉'],
+            landItems: [
+                { town: '長濱鄉', section: '烏石鼻段', subsection: '(無小段)', landNo: '1297' }
+            ],
+            houseItems: [
+                { city: '臺東縣', town: '長濱鄉', detail: '寧埔村膽𫆳5之1號' }
+            ],
+            proofItems: [
+                { type: '戶籍證明文件', detail: '65.1.22' },
+                { type: '稅籍證明', detail: '71.7 起課 稅籍編號 0806108000' },
+                { type: '航照圖', detail: '74.10.12 農林航測圖' }
+            ],
+            sketchImage: '',
+            sketchWidthPx: 380, // 以絕對像素控制顯示寬度，100% 解決百分比被表格吃掉的問題
+            noteItems: [
+                { template: '黑色斜線部份為合法房屋坐落位置：依實量計算面積為', detail: '51.45' }
+            ],
+            surveyorSig: '',
+            surveyorOpinion: {
+                year: '115', month: '6', day: '22', no: '057900', scope: '部份', area: '51.45', basisType: '實量', basisSuffix: '及會勘結果辦理測量', extraItems: []
+            },
+            landValuerSig: '',
+            landValuerOpinion: {
+                year: '115', month: '5', day: '22', recordResultType: '會勘紀錄表會勘結果', scope: '部份', calcType: '實量', calcSuffix: '計算面積為', areaA: '51.45', calcResult: '77.18', extraItems: []
+            },
+            conclusionItems: [
+                '1. 會勘結果認定合法建物加計法定空地面積為：51.45 + 77.18 = 128.63 平方公尺。'
+            ],
+            sectionChiefSig: ''
+        };
+
+                var landData = {
+            "成功鎮": {
+                "大濱段": ["(無小段)", "宜灣小段", "重安小段"],
+                "小湊段": ["(無小段)", "石傘小段", "小港小段", "美山小段"],
+                "新港段": ["(無小段)", "白蓮小段", "芝田小段", "新港小段", "八邊小段"],
+                "嘉平段": ["(無小段)"],
+                "都歷段": ["(無小段)", "豐田小段", "都歷小段"],
+                "小馬段": ["(無小段)"],
+                "忠仁段": ["(無小段)"],
+                "忠智段": ["(無小段)"],
+                "忠勇段": ["(無小段)"],
+                "三民段": ["(無小段)"],
+                "成功段": ["(無小段)"],
+                "高台段": ["(無小段)"],
+                "三仙段": ["(無小段)"],
+                "坪頂段": ["(無小段)"],
+                "仙民段": ["(無小段)"],
+                "富民段": ["(無小段)"],
+                "小馬東段": ["(無小段)"],
+                "南都歷段": ["(無小段)"],
+                "北都歷段": ["(無小段)"],
+                "都豐段": ["(無小段)"],
+                "和平南段": ["(無小段)"],
+                "和平北段": ["(無小段)"],
+                "都靡呀仔段": ["(無小段)"],
+                "沙阿汝灣段": ["(無小段)"],
+                "嘎拉樸奈段": ["(無小段)"],
+                "重安溪段": ["(無小段)"],
+                "開眼山段": ["(無小段)"],
+                "吧啦飛伊喃段": ["(無小段)"],
+                "崎發哈鞍段": ["(無小段)"],
+                "加呼啦灣段": ["(無小段)"],
+                "馬多阿呀嗯段": ["(無小段)"],
+                "卡卡嘎萬段": ["(無小段)"],
+                "阿發呀蓋段": ["(無小段)"],
+                "新都威段": ["(無小段)"],
+                "玉港段": ["(無小段)"],
+                "新美山段": ["(無小段)"],
+                "沙泥灣段": ["(無小段)"],
+                "新八邊段": ["(無小段)"],
+                "麒麟段": ["(無小段)"]
+            },
+            "東河鄉": {
+                "高原段": ["(無小段)"],
+                "北源段": ["(無小段)"],
+                "大馬段": ["(無小段)"],
+                "佳里段": ["(無小段)"],
+                "八里段": ["(無小段)"],
+                "都蘭段": ["(無小段)"],
+                "萬年段": ["(無小段)"],
+                "東河段": ["(無小段)"],
+                "南河段": ["(無小段)"],
+                "隆昌段": ["(無小段)"],
+                "七里段": ["(無小段)"],
+                "興隆段": ["(無小段)"],
+                "興昌段": ["(無小段)"],
+                "藍寶段": ["(無小段)"],
+                "那界段": ["(無小段)"],
+                "濁水段": ["(無小段)"],
+                "中興段": ["(無小段)"],
+                "烏心石段": ["(無小段)"],
+                "銅礦段": ["(無小段)"],
+                "北佳里段": ["(無小段)"],
+                "南佳里段": ["(無小段)"],
+                "北八里段": ["(無小段)"],
+                "南八里段": ["(無小段)"],
+                "吉樸伊賽段": ["(無小段)"],
+                "清水段": ["(無小段)"],
+                "札楞奈段": ["(無小段)"],
+                "紅菜寮段": ["(無小段)"],
+                "金都來段": ["(無小段)"],
+                "吉烏嚕岸段": ["(無小段)"],
+                "吉馬那漢段": ["(無小段)"],
+                "馬達吉達段": ["(無小段)"],
+                "馬沙沙翁段": ["(無小段)"],
+                "沙吉道段": ["(無小段)"],
+                "達卡岸段": ["(無小段)"],
+                "吉嚕耶旦段": ["(無小段)"],
+                "獅子山段": ["(無小段)"],
+                "八里芒段": ["(無小段)"],
+                "馬拉道段": ["(無小段)"],
+                "鳩力岸段": ["(無小段)"],
+                "北都蘭段": ["(無小段)"],
+                "南都蘭段": ["(無小段)"],
+                "阿都蘭段": ["(無小段)"],
+                "新大馬段": ["(無小段)"],
+                "瑪屋撈外段": ["(無小段)"],
+                "福亨段": ["(無小段)"]
+            },
+            "長濱鄉": {
+                "樟原段": ["(無小段)", "大峰峰小段", "姑仔律小段"],
+                "三間段": ["(無小段)", "大來小段", "三間小段"],
+                "真柄段": ["(無小段)"],
+                "長濱段": ["(無小段)"],
+                "中濱段": ["(無小段)", "掃別小段", "竹湖小段"],
+                "城山段": ["(無小段)", "彭仔存小段", "八桑安小段", "僅那鹿角小段"],
+                "寧埔段": ["(無小段)", "石寧埔小段", "胆𫆳小段"],
+                "長光段": ["(無小段)"],
+                "濱海段": ["(無小段)"],
+                "仰光段": ["(無小段)"],
+                "黃金橋段": ["(無小段)"],
+                "八仙洞段": ["(無小段)"],
+                "大俱來段": ["(無小段)"],
+                "大霸來段": ["(無小段)"],
+                "三間屋段": ["(無小段)"],
+                "東柄段": ["(無小段)"],
+                "中柄段": ["(無小段)"],
+                "馬稼海段": ["(無小段)"],
+                "城仔埔段": ["(無小段)"],
+                "加走灣段": ["(無小段)"],
+                "朻櫓桿段": ["(無小段)"],
+                "逤菈渥滋段": ["(無小段)"],
+                "莎翁呢鄂水段": ["(無小段)"],
+                "馬拿醠嗨段": ["(無小段)"],
+                "嘎紮鞍段": ["(無小段)"],
+                "吧斯嘎旦段": ["(無小段)"],
+                "三間溪段": ["(無小段)"],
+                "真柄溪段": ["(無小段)"],
+                "拿阿德泛段": ["(無小段)"],
+                "石坑溪段": ["(無小段)"],
+                "巴啦鬧段": ["(無小段)"],
+                "發韃鞍北段": ["(無小段)"],
+                "發韃鞍南段": ["(無小段)"],
+                "塞塞雅段": ["(無小段)"],
+                "提歐崗段": ["(無小段)"],
+                "烏石鼻段": ["(無小段)"],
+                "玉長段": ["(無小段)"],
+                "八桑灣段": ["(無小段)"],
+                "新竹湖段": ["(無小段)"],
+                "永福段": ["(無小段)"],
+                "田組段": ["(無小段)"],
+                "石坑段": ["(無小段)"]
+            }
+        };
+
+        var noteTemplates = [
+            "黑色斜線部份為合法房屋坐落位置：依實量計算面積為",
+            "黑色斜線部份為合法房屋坐落位置：依稅籍計算面積為",
+            "黑色無斜線框線部分為法定空地位置：面積為",
+            "紅色框線部份為擬分割為建築用地範圍：面積為",
+            "本案可更正面積大於申請土地登記面積，免再辦理分割，故全筆土地更正編定為「丙種建築用地」。",
+            "後附分割測量成果圖冊。",
+            "備註：略圖紅色框線部份地號為分割暫編地號",
+            "自訂說明"
+        ];
+
+        var proofOptions = [
+            "戶籍證明文件", "門牌編釘證明", "房屋稅憑證", "稅籍證明", "繳納水費憑證", "繳納電費憑證",
+            "未實施建築管理地區建物完工證明書", "地形圖", "航照圖", "官測地圖", "主管機關證明文件",
+            "鄉鎮市區公所證明文件", "使用執照", "依法免發使用執照證件", "其他足資證明文件"
+        ];
+
+        var surveyorBasisOptions = [
+            "實量",
+            "稅籍證明",
+            "工研院航照圖"
+        ];
+
+        var valuerCalcTypeOptions = [
+            "實量",
+            "稅籍",
+            "工研院航照圖"
+        ];
+
+        var valuerRecordResultOptions = [
+            "會勘紀錄表會勘結果"
+        ];
+
+        var townOptions = [
+            "長濱鄉",
+            "成功鎮",
+            "東河鄉"
+        ];
+
+        function getBasisNum(idx) {
+            return (idx + 1) + '.';
+        }
+
+        // 取得動態連動格式化土地地號文字（支援多筆跨地號）
+        function getFormattedLandText() {
+            if (!Array.isArray(formData.landItems) || formData.landItems.length === 0) {
+                return '長濱鄉烏石鼻段1297地號';
+            }
+            var texts = [];
+            formData.landItems.forEach(function(item) {
+                var hasSub = (item.subsection && item.subsection !== '(無小段)' && item.subsection !== '無小段' && item.subsection !== '無顯示');
+                var txt = (item.town || '') + (item.section || '') + (hasSub ? item.subsection : '') + (item.landNo || '');
+                if (txt) texts.push(txt);
+            });
+            return texts.join('、') + '地號';
+        }
+
+        var activeModalType = '';
+
+        // ==================== 通用選單與智慧小段構建器 ====================
+        function makeSelectHTML(cls, selectedVal, optionsArray, extraAttr) {
+            var html = '<select class="form-control ' + cls + '" ' + (extraAttr || '') + '>';
+            optionsArray.forEach(function(opt) {
+                var val = (typeof opt === 'object') ? opt.value : opt;
+                var txt = (typeof opt === 'object') ? opt.text : opt;
+                html += '<option value="' + val + '" ' + (String(val) === String(selectedVal) ? 'selected' : '') + '>' + txt + '</option>';
+            });
+            html += '</select>';
+            return html;
+        }
+
+        function buildYearSelectHTML(cls, selectedVal) {
+            var years = [];
+            for (var y = 100; y <= 125; y++) years.push(String(y));
+            return makeSelectHTML(cls, selectedVal || '114', years);
+        }
+
+        function buildMonthSelectHTML(cls, selectedVal) {
+            var months = [];
+            for (var m = 1; m <= 12; m++) months.push(String(m));
+            return makeSelectHTML(cls, selectedVal || '1', months);
+        }
+
+        function buildDaySelectHTML(cls, selectedVal) {
+            var days = [];
+            for (var d = 1; d <= 31; d++) days.push(String(d));
+            return makeSelectHTML(cls, selectedVal || '1', days);
+        }
+
+        function getValidSubsections(townVal, secVal) {
+            var rawList = (landData[townVal] && landData[townVal][secVal]) ? landData[townVal][secVal] : [];
+            return rawList.filter(function(sub) {
+                return sub !== '(無小段)' && sub !== '無小段' && sub !== '' && sub !== '無顯示';
+            });
+        }
+
+        // ⭐ 100% 像素級實體寬度控制，放大縮小保證有感顯著變化 ⭐
+        function applySketchPx() {
+            var px = formData.sketchWidthPx || 380;
+            var imgEl = document.getElementById('view-sketch-img');
+            var placeholderEl = document.getElementById('view-sketch-placeholder');
+            var pxLbl = document.getElementById('sketch-px-val');
+            
+            if (pxLbl) pxLbl.textContent = px + ' px';
+
+            if (imgEl && imgEl.style.display !== 'none') {
+                imgEl.style.width = px + 'px';
+                imgEl.style.maxWidth = 'none';
+                imgEl.style.height = 'auto';
+            }
+            
+            if (placeholderEl && (!imgEl || imgEl.style.display === 'none')) {
+                placeholderEl.style.width = px + 'px';
+                placeholderEl.style.fontSize = Math.max(12, Math.round(14 * (px / 380))) + 'px';
+            }
+        }
+
+        function adjustSketchPx(delta) {
+            var cur = formData.sketchWidthPx || 380;
+            var next = Math.min(1000, Math.max(120, cur + delta));
+            formData.sketchWidthPx = next;
+            applySketchPx();
+        }
+
+        function setSketchPx(targetPx) {
+            formData.sketchWidthPx = targetPx;
+            applySketchPx();
+        }
+
+        function openLightboxImage() {
+            if (formData.sketchImage) {
+                var w = window.open("");
+                w.document.write('<title>略圖全螢幕查看</title><body style="margin:0; background:#0f172a; display:flex; align-items:center; justify-content:center; min-height:100vh;"><img src="' + formData.sketchImage + '" style="max-width:98vw; max-height:98vh; object-fit:contain;"></body>');
+            }
+        }
+
+
+        // ==================== 主畫面自由直接文字編修模式 ====================
+        var isInlineEditActive = false;
+
+        function toggleInlineEdit(forceState) {
+            if (forceState !== undefined) {
+                isInlineEditActive = forceState;
+            } else {
+                isInlineEditActive = !isInlineEditActive;
+            }
+
+            var pageEl = document.querySelector('.paper-page');
+            var btn = document.getElementById('btn-toggle-inline-edit');
+            var banner = document.getElementById('inline-edit-banner');
+
+            if (!pageEl) return;
+
+            if (isInlineEditActive) {
+                pageEl.setAttribute('contenteditable', 'true');
+                pageEl.classList.add('inline-edit-active');
+
+                // 保護按鈕、下拉、略圖與縮放工具不被誤打字破壞
+                var noEdits = pageEl.querySelectorAll('.btn-edit-section, .no-print-btn, .sketch-zoom-toolbar, img');
+                noEdits.forEach(function(el) {
+                    el.setAttribute('contenteditable', 'false');
+                });
+
+                if (btn) {
+                    btn.innerHTML = '✍️ 自由編輯模式：<span style="color:#15803d; font-weight:bold;">【已開啟】</span>';
+                    btn.style.background = '#dcfce7';
+                    btn.style.borderColor = '#22c55e';
+                    btn.style.color = '#15803d';
+                }
+                if (banner) banner.style.display = 'block';
+            } else {
+                pageEl.removeAttribute('contenteditable');
+                pageEl.classList.remove('inline-edit-active');
+
+                var allElements = pageEl.querySelectorAll('*');
+                allElements.forEach(function(el) {
+                    el.removeAttribute('contenteditable');
+                });
+
+                if (btn) {
+                    btn.innerHTML = '✍️ 自由編輯模式：<span style="color:#64748b;">【已關閉】</span>';
+                    btn.style.background = '#fef3c7';
+                    btn.style.borderColor = '#f59e0b';
+                    btn.style.color = '#92400e';
+                }
+                if (banner) banner.style.display = 'none';
+            }
+        }
+
+        // ==================== 主頁面渲染函數 (純文字擬真視圖) ====================
+        function renderMainView() {
+            if (Array.isArray(formData.townList) && formData.townList.length > 0) {
+                townOptions = formData.townList.slice();
+            }
+            if (Array.isArray(formData.customTownOptions)) {
+                formData.customTownOptions.forEach(function(t) {
+                    if (t && townOptions.indexOf(t) < 0) townOptions.push(t);
+                });
+            }
+            townOptions.forEach(function(t) {
+                if (!landData[t]) landData[t] = {};
+            });
+            if (formData.customLandData) {
+                Object.keys(formData.customLandData).forEach(function(t) {
+                    if (!landData[t]) landData[t] = {};
+                    Object.assign(landData[t], formData.customLandData[t]);
+                });
+            }
+            // 合併自訂說明範本
+            if (Array.isArray(formData.customNoteTemplates)) {
+                formData.customNoteTemplates.forEach(function(itemText) {
+                    if (itemText && noteTemplates.indexOf(itemText) < 0) {
+                        noteTemplates.push(itemText);
+                    }
+                });
+            }
+            // 合併自訂測量課辦理依據選項
+            if (Array.isArray(formData.customSurveyorBasisTypes)) {
+                formData.customSurveyorBasisTypes.forEach(function(itemText) {
+                    if (itemText && surveyorBasisOptions.indexOf(itemText) < 0) {
+                        surveyorBasisOptions.push(itemText);
+                    }
+                });
+            }
+            // 合併自訂地價課計算依據選項
+            if (Array.isArray(formData.customValuerCalcTypes)) {
+                formData.customValuerCalcTypes.forEach(function(itemText) {
+                    if (itemText && valuerCalcTypeOptions.indexOf(itemText) < 0) {
+                        valuerCalcTypeOptions.push(itemText);
+                    }
+                });
+            }
+            // 合併自訂地價課會勘紀錄表依據選項
+            if (Array.isArray(formData.customValuerRecordResultTypes)) {
+                formData.customValuerRecordResultTypes.forEach(function(itemText) {
+                    if (itemText && valuerRecordResultOptions.indexOf(itemText) < 0) {
+                        valuerRecordResultOptions.push(itemText);
+                    }
+                });
+            }
+            // 1. 依據 (統一採用正確數字標號)
+            var basisHTML = '';
+            if (Array.isArray(formData.basisList)) {
+                formData.basisList.forEach(function(item, idx) {
+                    var numStr = getBasisNum(idx);
+                    if (item.type === 'fixed') {
+                        basisHTML += '<div style="margin-bottom:2px;">' + numStr + ' ' + item.text + '</div>';
+                    } else {
+                        var pVal = (item.prefix !== undefined) ? item.prefix : '府地用'; basisHTML += '<div style="margin-bottom:2px;">' + numStr + ' ' + (item.dept || '') + ' ' + (item.year || '') + ' 年 ' + (item.month || '') + ' 月 ' + (item.day || '') + ' 日' + (pVal || '') + '字第 ' + (item.no || '') + ' 號函。</div>';
+                    }
+                });
+            }
+            document.getElementById('view-basis-container').innerHTML = basisHTML;
+
+            // 2. 本所收文字號
+            var receiptHTML = '';
+            if (Array.isArray(formData.receiptItems)) {
+                formData.receiptItems.forEach(function(item) {
+                    receiptHTML += '<div style="white-space:nowrap;">' + item.year + '年 ' + item.month + '月 ' + item.day + '日 東成地字第 <span class="render-val">' + item.no + '</span> 號</div>';
+                });
+            }
+            document.getElementById('view-receipt-container').innerHTML = receiptHTML;
+
+            // 3. 測量日期
+            var m = formData.measureDate || {};
+            document.getElementById('view-measure-date').innerHTML = (m.year||'') + '年 ' + (m.month||'') + '月 ' + (m.day||'') + '日';
+
+            // 4. 所有權人與代理人
+            document.getElementById('view-owners').textContent = (formData.owners || []).join('、 ');
+            var agentType = formData.agentType || '代理人';
+            var agentLabel = (agentType === '管理機關') ? '管理機關' : '代 理 人';
+            if (document.getElementById('view-agent-type-label')) {
+                document.getElementById('view-agent-type-label').textContent = agentLabel;
+            }
+            document.getElementById('view-agents').textContent = (formData.agents || []).join('、 ');
+
+            // 5. 土地標示
+            var landHTML = '';
+            if (Array.isArray(formData.landItems)) {
+                formData.landItems.forEach(function(item) {
+                    var hasSub = (item.subsection && item.subsection !== '(無小段)' && item.subsection !== '無小段' && item.subsection !== '無顯示');
+                    var subText = hasSub ? (' ' + item.subsection) : '';
+                    landHTML += '<div style="white-space:nowrap;">' + (item.town||'') + ' ' + (item.section||'') + subText + ' <span class="render-val">' + (item.landNo||'') + '</span> 地號</div>';
+                });
+            }
+            document.getElementById('view-land-container').innerHTML = landHTML;
+
+            // 6. 房屋門牌
+            var houseHTML = '';
+            if (Array.isArray(formData.houseItems)) {
+                formData.houseItems.forEach(function(item) {
+                    houseHTML += '<div>' + (item.city||'') + (item.town||'') + ' ' + (item.detail||'') + '</div>';
+                });
+            }
+            document.getElementById('view-house-container').innerHTML = houseHTML;
+
+            // 7. 證明文件
+            var proofHTML = '';
+            if (Array.isArray(formData.proofItems)) {
+                formData.proofItems.forEach(function(item, idx) {
+                    proofHTML += '<div>' + (idx + 1) + '. ' + item.type + ' (' + item.detail + ')</div>';
+                });
+            }
+            document.getElementById('view-proof-container').innerHTML = proofHTML;
+
+            // 8. 略圖 (套用 applySketchPx 確保像素級縮放 100% 生效)
+            var imgEl = document.getElementById('view-sketch-img');
+            var placeholderEl = document.getElementById('view-sketch-placeholder');
+
+            if (formData.sketchImage) {
+                imgEl.src = formData.sketchImage;
+                imgEl.style.display = 'inline-block';
+                placeholderEl.style.display = 'none';
+            } else {
+                imgEl.src = '';
+                imgEl.style.display = 'none';
+                placeholderEl.style.display = 'block';
+            }
+            applySketchPx();
+
+            // 9. 說明
+            var notesHTML = '';
+            if (Array.isArray(formData.noteItems)) {
+                formData.noteItems.forEach(function(item, idx) {
+                    var templateText = item.template || '';
+                    var isUnitShow = (noteTemplates.indexOf(templateText) >= 0 && noteTemplates.indexOf(templateText) < 4);
+                    var unitText = isUnitShow ? ' 平方公尺' : '';
+                    notesHTML += '<div style="margin-bottom:3px;">' + (idx + 1) + '. ' + templateText + ' <span class="render-val">' + (item.detail || '') + '</span>' + unitText + '</div>';
+                });
+            }
+            document.getElementById('view-notes-container').innerHTML = notesHTML;
+
+            // 10. 會勘意見 (自動連動土地地號)
+            document.getElementById('view-surveyor-sig').textContent = formData.surveyorSig || '';
+            document.getElementById('view-land-valuer-sig').textContent = formData.landValuerSig || '';
+
+            var formattedLandText = getFormattedLandText();
+
+            var sOp = formData.surveyorOpinion || {};
+            var sSuffix = (sOp.basisSuffix !== undefined && sOp.basisSuffix !== '') ? sOp.basisSuffix : getSurveyorDefaultSuffix(sOp.basisType || '實量');
+            var surveyorHTML = '<div style="margin-bottom:4px;">一、本案為 ' + (sOp.year||'115') + '年 ' + (sOp.month||'6') + '月 ' + (sOp.day||'22') + '日 成地複字第 <span class="render-val">' + (sOp.no||'057900') + '</span> 號土地分割複丈案件。</div>' +
+                '<div>二、經現場實測，本案 ' + (sOp.scope||'部份') + ' 建物坐落 <strong>' + formattedLandText + '</strong> 之合法建物面積為 <span class="render-val">' + (sOp.area||'51.45') + '</span> 平方公尺。(依 ' + (sOp.basisType||'實量') + ' ' + sSuffix + ')</div>';
+            if (Array.isArray(sOp.extraItems)) {
+                sOp.extraItems.forEach(function(text, idx) {
+                    var zhNums = ['三', '四', '五', '六'];
+                    if (text) surveyorHTML += '<div style="margin-top:2px;">' + (zhNums[idx] || '補') + '、' + text + '</div>';
+                });
+            }
+            document.getElementById('view-surveyor-opinion-box').innerHTML = surveyorHTML;
+
+            var vOp = formData.landValuerOpinion || {};
+            var vSuffix = (vOp.calcSuffix !== undefined && vOp.calcSuffix !== '') ? vOp.calcSuffix : getValuerDefaultSuffix(vOp.calcType || '實量');
+            var vRecordResult = vOp.recordResultType || '會勘紀錄表會勘結果';
+            var valuerHTML = '<div style="margin-bottom:4px;">一、本案依 ' + (vOp.year||'115') + '年 ' + (vOp.month||'5') + '月 ' + (vOp.day||'22') + '日 ' + vRecordResult + '，合法建物 ' + (vOp.scope||'部份') + ' 坐落 <strong>' + formattedLandText + '</strong>，依 ' + (vOp.calcType||'實量') + ' ' + vSuffix + ' <span class="render-val">' + (vOp.areaA||'51.45') + '</span> 平方公尺。</div>' +
+                '<div>二、反推法定空地面積為 <span class="render-val">' + (vOp.calcResult||'77.18') + '</span> 平方公尺。</div>';
+            if (Array.isArray(vOp.extraItems)) {
+                vOp.extraItems.forEach(function(text, idx) {
+                    var zhNums = ['三', '四', '五', '六'];
+                    if (text) valuerHTML += '<div style="margin-top:2px;">' + (zhNums[idx] || '補') + '、' + text + '</div>';
+                });
+            }
+            document.getElementById('view-land-valuer-opinion-box').innerHTML = valuerHTML;
+
+            // 11. 會勘結論
+            var conclusionHTML = '';
+            if (Array.isArray(formData.conclusionItems)) {
+                formData.conclusionItems.forEach(function(text) {
+                    if (text) conclusionHTML += '<div style="margin-bottom:2px;">' + text + '</div>';
+                });
+            }
+            document.getElementById('view-conclusion-container').innerHTML = conclusionHTML;
+
+            // 12. 課長呈核
+            document.getElementById('view-section-chief-sig').textContent = formData.sectionChiefSig || '';
+
+            if (isInlineEditActive) {
+                toggleInlineEdit(true);
+            }
+        }
+
+        // ==================== MODAL 編輯視窗邏輯 ====================
+        function openModal(type) {
+            activeModalType = type;
+            var overlay = document.getElementById('modal-overlay');
+            var container = document.querySelector('.modal-container');
+            var titleEl = document.getElementById('modal-title');
+            var bodyEl = document.getElementById('modal-body');
+
+            if (type === 'sketch') {
+                if (container) container.classList.add('sketch-modal-wide');
+            } else {
+                if (container) container.classList.remove('sketch-modal-wide');
+            }
+
+            if (type === 'receipt') {
+                titleEl.textContent = '✏️ 編輯「本所收文字號」';
+                bodyEl.innerHTML = buildReceiptModalHTML();
+            } else if (type === 'measureDate') {
+                titleEl.textContent = '✏️ 編輯「測量日期」';
+                bodyEl.innerHTML = buildMeasureDateModalHTML();
+            } else if (type === 'ownerAgent') {
+                titleEl.textContent = '✏️ 編輯「所有權人與代理人/管理機關」';
+                bodyEl.innerHTML = buildOwnerAgentModalHTML();
+            } else if (type === 'landHouse') {
+                titleEl.textContent = '✏️ 編輯「土地標示與房屋門牌」';
+                bodyEl.innerHTML = buildLandHouseModalHTML(); renderCustomTownList(); renderCustomSectionList();
+            } else if (type === 'proof') {
+                titleEl.textContent = '✏️ 編輯「合法房屋證明文件」';
+                bodyEl.innerHTML = buildProofModalHTML();
+            } else if (type === 'sketch') {
+                titleEl.textContent = '🖼️ 上傳與線上標註「勘測位置略圖」圖檔';
+                bodyEl.innerHTML = buildSketchModalHTML(); initSketchCanvasEditor();
+            } else if (type === 'notes') {
+                titleEl.textContent = '✏️ 編輯「說明」項';
+                bodyEl.innerHTML = buildNotesModalHTML(); renderNoteTemplateList();
+            } else if (type === 'opinions') {
+                titleEl.textContent = '✏️ 編輯「會勘單位及人員意見」（含自動連動算式與地號）';
+                bodyEl.innerHTML = buildOpinionsModalHTML(); renderSurveyorBasisList(); renderValuerCalcTypeList(); renderValuerRecordResultList();
+            } else if (type === 'conclusion') {
+                titleEl.textContent = '✏️ 編輯「會勘結論」';
+                bodyEl.innerHTML = buildConclusionModalHTML();
+            } else if (type === 'chief') {
+                titleEl.textContent = '✏️ 編輯「課長簽章」';
+                bodyEl.innerHTML = buildChiefModalHTML();
+            } else if (type === 'basis') {
+                titleEl.textContent = '✏️ 編輯「依據」（數字標號）';
+                bodyEl.innerHTML = buildBasisModalHTML();
+            }
+
+            overlay.style.display = 'flex';
+        }
+
+        function closeModal() {
+            var container = document.querySelector('.modal-container');
+            if (container) container.classList.remove('sketch-modal-wide');
+            document.getElementById('modal-overlay').style.display = 'none';
+        }
+
+        // --- 依據 Modal：數字標號 1. 2. 3. 自動連動 ---
+        function updateModalBasisNumbers() {
+            var container = document.getElementById('m-basis-list');
+            if (!container) return;
+            var rows = container.children;
+            for (var i = 0; i < rows.length; i++) {
+                var numSpan = rows[i].querySelector('.m-b-num');
+                if (numSpan) {
+                    numSpan.textContent = getBasisNum(i);
+                }
+            }
+        }
+
+        function buildBasisModalHTML() {
+            var html = '<div class="form-group"><label>依據函文列表：</label><div id="m-basis-list">';
+            (formData.basisList || []).forEach(function(item, idx) {
+                if (item.type === 'fixed') {
+                    html += '<div class="form-row" style="margin-bottom:8px;"><span class="m-b-num">' + getBasisNum(idx) + '</span> ' + item.text + '</div>';
+                } else {
+                    var pVal = (item.prefix !== undefined) ? item.prefix : '府地用';
+                    html += '<div class="form-row m-basis-row">' +
+                        '<span class="m-b-num">' + getBasisNum(idx) + '</span> ' +
+                        '<input type="text" value="' + (item.dept||'臺東縣政府') + '" class="form-control m-b-dept" style="width:100px;"> ' +
+                        buildYearSelectHTML('m-b-y', item.year||'115') + ' 年 ' +
+                        buildMonthSelectHTML('m-b-m', item.month||'1') + ' 月 ' +
+                        buildDaySelectHTML('m-b-d', item.day||'18') + ' 日 ' +
+                        '<input type="text" value="' + pVal + '" placeholder="前綴" class="form-control m-b-prefix" style="width:65px;"> 字第 ' +
+                        '<input type="text" value="' + (item.no||'') + '" class="form-control m-b-no" style="width:110px;"> 號函 ' +
+                        '<button type="button" class="btn-del-item" onclick="removeModalBasisRow(this)">✕</button>' +
+                        '</div>';
+                }
+            });
+            html += '</div><button type="button" class="btn-add-item" onclick="addModalBasisRow()">+ 新增依據函文</button></div>';
+            return html;
+        }
+
+        function addModalBasisRow() {
+            var container = document.getElementById('m-basis-list');
+            var div = document.createElement('div');
+            div.className = 'form-row m-basis-row';
+            div.innerHTML = '<span class="m-b-num"></span> ' +
+                '<input type="text" value="臺東縣政府" placeholder="機關名稱" class="form-control m-b-dept" style="width:100px;"> ' +
+                buildYearSelectHTML('m-b-y', '115') + ' 年 ' +
+                buildMonthSelectHTML('m-b-m', '1') + ' 月 ' +
+                buildDaySelectHTML('m-b-d', '18') + ' 日 <input type="text" value="府地用" placeholder="前綴" class="form-control m-b-prefix" style="width:65px;"> 字第 ' +
+                '<input type="text" value="" placeholder="字號" class="form-control m-b-no" style="width:110px;"> 號函 ' +
+                '<button type="button" class="btn-del-item" onclick="removeModalBasisRow(this)">✕</button>';
+            container.appendChild(div);
+            updateModalBasisNumbers();
+        }
+
+        function removeModalBasisRow(btn) {
+            btn.parentNode.remove();
+            updateModalBasisNumbers();
+        }
+
+        // --- 收文字號 Modal ---
+        function buildReceiptModalHTML() {
+            var html = '<div class="form-group"><label>收文字號列表：</label><div id="m-receipt-list">';
+            (formData.receiptItems || []).forEach(function(item) {
+                html += '<div class="form-row m-receipt-row">' +
+                    buildYearSelectHTML('m-r-y', item.year) + ' 年 ' +
+                    buildMonthSelectHTML('m-r-m', item.month) + ' 月 ' +
+                    buildDaySelectHTML('m-r-d', item.day) + ' 日 東成地字第 ' +
+                    '<input type="text" value="' + item.no + '" class="form-control m-r-no" style="width:120px;"> 號 ' +
+                    '<button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button>' +
+                    '</div>';
+            });
+            html += '</div><button type="button" class="btn-add-item" onclick="addModalReceiptRow()">+ 新增收文字號</button></div>';
+            return html;
+        }
+
+        function addModalReceiptRow() {
+            var container = document.getElementById('m-receipt-list');
+            var div = document.createElement('div');
+            div.className = 'form-row m-receipt-row';
+            div.innerHTML = buildYearSelectHTML('m-r-y', '114') + ' 年 ' +
+                buildMonthSelectHTML('m-r-m', '12') + ' 月 ' +
+                buildDaySelectHTML('m-r-d', '9') + ' 日 東成地字第 ' +
+                '<input type="text" value="" placeholder="字號" class="form-control m-r-no" style="width:120px;"> 號 ' +
+                '<button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button>';
+            container.appendChild(div);
+        }
+
+        // --- 測量日期 Modal ---
+        function buildMeasureDateModalHTML() {
+            var m = formData.measureDate || {};
+            return '<div class="form-group"><label>測量日期：</label><div class="form-row">' +
+                buildYearSelectHTML('m-mdate-y', m.year || '114') + ' 年 ' +
+                buildMonthSelectHTML('m-mdate-m', m.month || '12') + ' 月 ' +
+                buildDaySelectHTML('m-mdate-d', m.day || '9') + ' 日' +
+                '</div></div>';
+        }
+
+        // --- 所有權人/代理人 Modal ---
+        function updateModalAgentTypeLabel() {
+            var sel = document.getElementById('m-agent-type-sel');
+            if (!sel) return;
+            var val = sel.value;
+            var labelEl = document.getElementById('m-agent-label-txt');
+            var btnEl = document.getElementById('m-agent-btn-txt');
+            if (labelEl) labelEl.textContent = val;
+            if (btnEl) btnEl.textContent = val;
+        }
+
+        function buildOwnerAgentModalHTML() {
+            var curType = formData.agentType || '代理人';
+            var html = '<div class="form-group"><label>所有權人列表：</label><div id="m-owner-list">';
+            (formData.owners || []).forEach(function(o) {
+                html += '<div class="form-row m-owner-row"><input type="text" value="' + o + '" class="form-control m-owner-inp" style="width:180px;"><button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button></div>';
+            });
+            html += '</div><button type="button" class="btn-add-item" onclick="addModalOwnerRow()">+ 新增所有權人</button></div>';
+
+            html += '<hr style="margin:15px 0; border:none; border-top:1px solid #e2e8f0;">' +
+                '<div class="form-group">' +
+                '<label style="color:#1d4ed8; font-weight:bold;">角色稱謂類別：</label>' +
+                '<select id="m-agent-type-sel" class="form-control" style="width:160px; font-weight:bold; color:#1d4ed8;" onchange="updateModalAgentTypeLabel()">' +
+                '<option value="代理人" ' + (curType !== '管理機關' ? 'selected' : '') + '>代理人</option>' +
+                '<option value="管理機關" ' + (curType === '管理機關' ? 'selected' : '') + '>管理機關</option>' +
+                '</select>' +
+                '</div>' +
+                '<div class="form-group"><label><span id="m-agent-label-txt">' + curType + '</span>姓名/名稱列表：</label><div id="m-agent-list">';
+
+            (formData.agents || []).forEach(function(a) {
+                html += '<div class="form-row m-agent-row"><input type="text" value="' + a + '" class="form-control m-agent-inp" style="width:180px;"><button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button></div>';
+            });
+            html += '</div><button type="button" class="btn-add-item" onclick="addModalAgentRow()">+ 新增<span id="m-agent-btn-txt">' + curType + '</span></button></div>';
+            return html;
+        }
+
+        function addModalOwnerRow() {
+            var div = document.createElement('div');
+            div.className = 'form-row m-owner-row';
+            div.innerHTML = '<input type="text" value="" placeholder="姓名" class="form-control m-owner-inp" style="width:150px;"><button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button>';
+            document.getElementById('m-owner-list').appendChild(div);
+        }
+
+        function addModalAgentRow() {
+            var curType = (document.getElementById('m-agent-type-sel') ? document.getElementById('m-agent-type-sel').value : '代理人');
+            var div = document.createElement('div');
+            div.className = 'form-row m-agent-row';
+            div.innerHTML = '<input type="text" value="" placeholder="' + curType + '姓名/名稱" class="form-control m-agent-inp" style="width:180px;"><button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button>';
+            document.getElementById('m-agent-list').appendChild(div);
+        }
+
+        // --- 智慧土地標示與小段連動 (沒小段隱藏選單，有小段預設第一個小段，絕不顯示無小段或無顯示) ---
+        
+        // --- 鄉鎮市區下拉選單管理 (新增、修改、刪除，方便各地所使用) ---
+        function renderCustomTownList() {
+            var container = document.getElementById('m-custom-town-list');
+            if (!container) return;
+
+            var html = '';
+            townOptions.forEach(function(townName, idx) {
+                html += '<div style="display:flex; align-items:center; justify-content:space-between; background:#ffffff; padding:4px 8px; border:1px solid #bae6fd; border-radius:4px; margin-top:4px; font-size:12px;">' +
+                    '<span><strong>' + (idx + 1) + '. ' + townName + '</strong></span>' +
+                    '<div>' +
+                    '<button type="button" class="btn" style="padding:1px 6px; font-size:11px; margin-right:4px;" onclick="editTownOption(' + idx + ')">✏️ 修改</button>' +
+                    '<button type="button" class="btn" style="padding:1px 6px; font-size:11px; color:#dc2626; border-color:#fca5a5;" onclick="deleteTownOption(' + idx + ')">🗑️ 刪除</button>' +
+                    '</div>' +
+                    '</div>';
+            });
+
+            if (townOptions.length === 0) {
+                html = '<div style="font-size:12px; color:#64748b; margin-top:4px;">尚無鄉鎮市區選項，請於上方新增。</div>';
+            }
+
+            container.innerHTML = html;
+        }
+
+        function updateAllTownSelects(renamedOld, renamedNew) {
+            // 1. 更新土地標示各列鄉鎮選單
+            document.querySelectorAll('.m-land-row').forEach(function(row) {
+                var sel = row.querySelector('.m-land-town');
+                if (!sel) return;
+                var cur = sel.value;
+                if (renamedOld && cur === renamedOld) cur = renamedNew;
+
+                sel.innerHTML = '';
+                townOptions.forEach(function(t) {
+                    var opt = document.createElement('option');
+                    opt.value = t;
+                    opt.textContent = t;
+                    sel.appendChild(opt);
+                });
+
+                if (townOptions.indexOf(cur) >= 0) {
+                    sel.value = cur;
+                } else if (townOptions.length > 0) {
+                    sel.value = townOptions[0];
+                }
+                updateModalLandSectionSelect(sel, true);
+            });
+
+            // 2. 更新房屋門牌各列鄉鎮選單
+            document.querySelectorAll('.m-house-row').forEach(function(row) {
+                var sel = row.querySelector('.m-house-town');
+                if (!sel) return;
+                var cur = sel.value;
+                if (renamedOld && cur === renamedOld) cur = renamedNew;
+
+                sel.innerHTML = '';
+                townOptions.forEach(function(t) {
+                    var opt = document.createElement('option');
+                    opt.value = t;
+                    opt.textContent = t;
+                    sel.appendChild(opt);
+                });
+
+                if (townOptions.indexOf(cur) >= 0) {
+                    sel.value = cur;
+                } else if (townOptions.length > 0) {
+                    sel.value = townOptions[0];
+                }
+            });
+
+            // 3. 更新自訂段名區之鄉鎮選單
+            var secTownSel = document.getElementById('m-add-sec-town');
+            if (secTownSel) {
+                var curSecTown = secTownSel.value;
+                if (renamedOld && curSecTown === renamedOld) curSecTown = renamedNew;
+
+                secTownSel.innerHTML = '';
+                townOptions.forEach(function(t) {
+                    var opt = document.createElement('option');
+                    opt.value = t;
+                    opt.textContent = t;
+                    secTownSel.appendChild(opt);
+                });
+
+                if (townOptions.indexOf(curSecTown) >= 0) {
+                    secTownSel.value = curSecTown;
+                } else if (townOptions.length > 0) {
+                    secTownSel.value = townOptions[0];
+                }
+            }
+        }
+
+        function addNewTownOption() {
+            var inp = document.getElementById('m-add-town-name');
+            if (!inp) return;
+            var newTown = inp.value.trim();
+            if (!newTown) {
+                alert('請輸入鄉鎮市區名稱！');
+                return;
+            }
+            if (townOptions.indexOf(newTown) >= 0) {
+                alert('「' + newTown + '」已存在於鄉鎮選單中！');
+                return;
+            }
+
+            townOptions.push(newTown);
+            formData.townList = townOptions.slice();
+            if (!landData[newTown]) landData[newTown] = {};
+
+            updateAllTownSelects();
+            var secTownSel = document.getElementById('m-add-sec-town');
+            if (secTownSel) secTownSel.value = newTown;
+            renderCustomTownList();
+            inp.value = '';
+            alert('已成功將「' + newTown + '」加入鄉鎮下拉選單！\n（若需為該鄉鎮設定段名，可直接於下方「手動新增與管理自訂段名」區新增）');
+        }
+
+        function editTownOption(idx) {
+            if (idx < 0 || idx >= townOptions.length) return;
+            var oldName = townOptions[idx];
+            var newName = prompt('請輸入修訂後的鄉鎮市區名稱：', oldName);
+            if (!newName) return;
+            newName = newName.trim();
+            if (!newName || newName === oldName) return;
+
+            if (townOptions.indexOf(newName) >= 0) {
+                alert('「' + newName + '」已存在於鄉鎮選單中，請輸入其他名稱！');
+                return;
+            }
+
+            townOptions[idx] = newName;
+            formData.townList = townOptions.slice();
+
+            // 搬移既有地段與自訂地段資料至新鄉鎮名稱
+            if (landData[oldName]) {
+                if (!landData[newName]) landData[newName] = {};
+                Object.assign(landData[newName], landData[oldName]);
+                delete landData[oldName];
+            } else if (!landData[newName]) {
+                landData[newName] = {};
+            }
+
+            if (formData.customLandData && formData.customLandData[oldName]) {
+                if (!formData.customLandData[newName]) formData.customLandData[newName] = {};
+                Object.assign(formData.customLandData[newName], formData.customLandData[oldName]);
+                delete formData.customLandData[oldName];
+            }
+
+            updateAllTownSelects(oldName, newName);
+            renderCustomTownList();
+            renderCustomSectionList();
+            alert('已成功將鄉鎮名稱「' + oldName + '」修改為「' + newName + '」！');
+        }
+
+        function deleteTownOption(idx) {
+            if (idx < 0 || idx >= townOptions.length) return;
+            if (townOptions.length <= 1) {
+                alert('至少須保留一個鄉鎮市區選項！如需更換，請先新增新鄉鎮或直接點「✏️ 修改」。');
+                return;
+            }
+            var targetTown = townOptions[idx];
+            if (!confirm('確定要將「' + targetTown + '」從鄉鎮下拉選單中刪除嗎？')) return;
+
+            townOptions.splice(idx, 1);
+            formData.townList = townOptions.slice();
+
+            updateAllTownSelects();
+            renderCustomTownList();
+            alert('已成功刪除鄉鎮選項「' + targetTown + '」！');
+        }
+
+        function renderCustomSectionList() {
+            var container = document.getElementById('m-custom-sec-list');
+            if (!container) return;
+
+            var html = '';
+            if (!formData.customLandData) formData.customLandData = {};
+
+            var count = 0;
+            Object.keys(formData.customLandData).forEach(function(town) {
+                var secObj = formData.customLandData[town] || {};
+                Object.keys(secObj).forEach(function(sec) {
+                    count++;
+                    var subs = (secObj[sec] || []).join('、');
+                    html += '<div style="display:flex; align-items:center; justify-content:space-between; background:#ffffff; padding:4px 8px; border:1px solid #bae6fd; border-radius:4px; margin-top:4px; font-size:12px;">' +
+                        '<span><strong>【' + town + '】</strong> ' + sec + ' <span style="color:#64748b;">(' + subs + ')</span></span>' +
+                        '<div>' +
+                        '<button type="button" class="btn" style="padding:1px 6px; font-size:11px; margin-right:4px;" onclick="editCustomSection(\'' + town + '\', \'' + sec + '\')">✏️ 修改</button>' +
+                        '<button type="button" class="btn" style="padding:1px 6px; font-size:11px; color:#dc2626; border-color:#fca5a5;" onclick="deleteCustomSection(\'' + town + '\', \'' + sec + '\')">🗑️ 刪除</button>' +
+                        '</div>' +
+                        '</div>';
+                });
+            });
+
+            if (count === 0) {
+                html = '<div style="font-size:12px; color:#64748b; margin-top:4px;">尚無自訂地段，您可於上方自由新增。</div>';
+            }
+
+            container.innerHTML = html;
+        }
+
+        function deleteCustomSection(townVal, secName) {
+            if (!confirm('確定要刪除自訂段名「' + townVal + ' ' + secName + '」嗎？')) return;
+
+            if (landData[townVal] && landData[townVal][secName]) {
+                delete landData[townVal][secName];
+            }
+            if (formData.customLandData && formData.customLandData[townVal] && formData.customLandData[townVal][secName]) {
+                delete formData.customLandData[townVal][secName];
+            }
+
+            document.querySelectorAll('.m-land-row').forEach(function(row) {
+                var tSel = row.querySelector('.m-land-town');
+                if (tSel && tSel.value === townVal) {
+                    updateModalLandSectionSelect(tSel, true);
+                }
+            });
+
+            renderCustomSectionList();
+            alert('已成功刪除「' + townVal + ' ' + secName + '」！');
+        }
+
+        function editCustomSection(townVal, oldName) {
+            var newName = prompt('請輸入修訂後的段名：', oldName);
+            if (!newName) return;
+            newName = newName.trim();
+            if (!newName) return;
+
+            if (!newName.endsWith('段')) {
+                newName += '段';
+            }
+
+            var subArray = (landData[townVal] && landData[townVal][oldName]) ? landData[townVal][oldName] : ['(無小段)'];
+
+            delete landData[townVal][oldName];
+            if (formData.customLandData && formData.customLandData[townVal]) {
+                delete formData.customLandData[townVal][oldName];
+            }
+
+            if (!landData[townVal]) landData[townVal] = {};
+            landData[townVal][newName] = subArray;
+
+            if (!formData.customLandData) formData.customLandData = {};
+            if (!formData.customLandData[townVal]) formData.customLandData[townVal] = {};
+            formData.customLandData[townVal][newName] = subArray;
+
+            document.querySelectorAll('.m-land-row').forEach(function(row) {
+                var tSel = row.querySelector('.m-land-town');
+                if (tSel && tSel.value === townVal) {
+                    updateModalLandSectionSelect(tSel);
+                }
+            });
+
+            renderCustomSectionList();
+            alert('已成功將「' + oldName + '」修改為「' + newName + '」！');
+        }
+
+        function addNewSectionToLandData() {
+            var townEl = document.getElementById('m-add-sec-town');
+            var nameEl = document.getElementById('m-add-sec-name');
+            var subEl = document.getElementById('m-add-sub-names');
+
+            if (!townEl || !nameEl) return;
+            var townVal = townEl.value;
+            var secName = nameEl.value.trim();
+            if (!secName) {
+                alert('請輸入新段名！');
+                return;
+            }
+
+            if (!secName.endsWith('段')) {
+                secName += '段';
+            }
+
+            var subsRaw = subEl ? subEl.value.trim() : '';
+            var subArray = [];
+            if (subsRaw) {
+                subArray = subsRaw.split(/[,，、\s]+/).filter(Boolean).map(function(s) {
+                    return s.endsWith('小段') ? s : (s + '小段');
+                });
+            }
+            if (subArray.length === 0) {
+                subArray = ['(無小段)'];
+            }
+
+            if (!landData[townVal]) landData[townVal] = {};
+            landData[townVal][secName] = subArray;
+
+            if (!formData.customLandData) formData.customLandData = {};
+            if (!formData.customLandData[townVal]) formData.customLandData[townVal] = {};
+            formData.customLandData[townVal][secName] = subArray;
+
+            document.querySelectorAll('.m-land-row').forEach(function(row) {
+                var tSel = row.querySelector('.m-land-town');
+                if (tSel && tSel.value === townVal) {
+                    updateModalLandSectionSelect(tSel);
+                }
+            });
+
+            nameEl.value = '';
+            if (subEl) subEl.value = '';
+            renderCustomSectionList();
+            alert('已成功將「' + townVal + ' ' + secName + '」加入下拉選單！');
+        }
+
+        function updateModalLandSectionSelect(townSel, preserveSec) {
+            var row = townSel.parentNode;
+            var secSel = row.querySelector('.m-land-sec');
+            if (!secSel) return;
+
+            var prevSec = secSel.value;
+            var townVal = townSel.value;
+            var secMap = landData[townVal] || {};
+            var secKeys = Object.keys(secMap);
+
+            secSel.innerHTML = '';
+            if (secKeys.length === 0) {
+                var emptyOpt = document.createElement('option');
+                emptyOpt.value = '';
+                emptyOpt.textContent = '(請於下方新增段名)';
+                secSel.appendChild(emptyOpt);
+            } else {
+                secKeys.forEach(function(sec) {
+                    var opt = document.createElement('option');
+                    opt.value = sec;
+                    opt.textContent = sec;
+                    secSel.appendChild(opt);
+                });
+                if (preserveSec && prevSec && secKeys.indexOf(prevSec) >= 0) {
+                    secSel.value = prevSec;
+                }
+            }
+
+            updateModalLandSubSectionSelect(secSel);
+        }
+
+        function updateModalLandSubSectionSelect(secSel) {
+            var row = secSel.parentNode;
+            var townSel = row.querySelector('.m-land-town');
+            var subSel = row.querySelector('.m-land-sub');
+            if (!townSel || !subSel) return;
+
+            var townVal = townSel.value;
+            var secVal = secSel.value;
+            var realSubs = secVal ? getValidSubsections(townVal, secVal) : [];
+
+            if (realSubs.length === 0) {
+                subSel.style.display = 'none';
+                subSel.innerHTML = '<option value="(無小段)">(無小段)</option>';
+                subSel.value = '(無小段)';
+            } else {
+                subSel.style.display = 'inline-block';
+                subSel.innerHTML = '';
+                realSubs.forEach(function(sub) {
+                    var opt = document.createElement('option');
+                    opt.value = sub;
+                    opt.textContent = sub;
+                    subSel.appendChild(opt);
+                });
+                subSel.value = realSubs[0];
+            }
+        }
+
+        function buildLandHouseModalHTML() {
+            var html = '<div class="form-group"><label>土地標示列表（智慧小段連動）：</label><div id="m-land-list">';
+            (formData.landItems || []).forEach(function(item) {
+                var townVal = item.town || townOptions[0] || '長濱鄉';
+                var rowTownList = townOptions.slice();
+                if (townVal && rowTownList.indexOf(townVal) < 0) rowTownList.push(townVal);
+
+                var secMap = landData[townVal] || {};
+                var secKeys = Object.keys(secMap);
+                var secVal = item.section || secKeys[0] || '';
+                var realSubs = secVal ? getValidSubsections(townVal, secVal) : [];
+                var subVal = item.subsection;
+
+                var townOpts = rowTownList.map(function(t) {
+                    return '<option value="' + t + '" ' + (t===townVal?'selected':'') + '>' + t + '</option>';
+                }).join('');
+
+                var secOpts = '';
+                if (secKeys.length === 0) {
+                    secOpts = secVal ? '<option value="' + secVal + '" selected>' + secVal + '</option>' : '<option value="">(請於下方新增段名)</option>';
+                } else {
+                    secOpts = secKeys.map(function(s) {
+                        return '<option value="' + s + '" ' + (s===secVal?'selected':'') + '>' + s + '</option>';
+                    }).join('');
+                }
+
+                var subDisplay = (realSubs.length === 0) ? 'none' : 'inline-block';
+                var subOpts = '';
+                if (realSubs.length === 0) {
+                    subOpts = '<option value="(無小段)">(無小段)</option>';
+                } else {
+                    if (!subVal || subVal === '(無小段)' || subVal === '無小段' || realSubs.indexOf(subVal) < 0) {
+                        subVal = realSubs[0];
+                    }
+                    subOpts = realSubs.map(function(sub) {
+                        return '<option value="' + sub + '" ' + (sub===subVal?'selected':'') + '>' + sub + '</option>';
+                    }).join('');
+                }
+
+                html += '<div class="form-row m-land-row">' +
+                    '<select class="form-control m-land-town" style="width:105px;" onchange="updateModalLandSectionSelect(this)">' + townOpts + '</select>' +
+                    '<select class="form-control m-land-sec" style="width:120px;" onchange="updateModalLandSubSectionSelect(this)">' + secOpts + '</select>' +
+                    '<select class="form-control m-land-sub" style="width:110px; display:' + subDisplay + ';">' + subOpts + '</select>' +
+                    '<input type="text" value="' + (item.landNo||'') + '" placeholder="地號" class="form-control m-land-no" style="width:80px;"> 地號 ' +
+                    '<button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button>' +
+                    '</div>';
+            });
+            html += '</div><div style="margin-top:8px; display:flex; gap:10px; align-items:center;"><button type="button" class="btn-add-item" onclick="addModalLandRow()">+ 新增土地標示</button></div>';
+
+            var secTownOpts = townOptions.map(function(t) {
+                return '<option value="' + t + '">' + t + '</option>';
+            }).join('');
+
+            html += '<div style="margin-top:12px; padding:10px 12px; background:#f0f9ff; border:1px dashed #0284c7; border-radius:6px;">' +
+                '<div style="font-weight:bold; color:#0369a1; margin-bottom:6px; font-size:13px;">➕ 手動新增與管理「鄉鎮市區」下拉選單（方便其他地所使用）：</div>' +
+                '<div class="form-row">' +
+                '<input type="text" id="m-add-town-name" placeholder="輸入新鄉鎮市區 (如: 池上鄉、關山鎮)" class="form-control" style="width:230px;"> ' +
+                '<button type="button" class="btn btn-primary" style="padding:4px 10px; font-size:12px;" onclick="addNewTownOption()">＋ 加入鄉鎮</button>' +
+                '</div>' +
+                '<div style="margin-top:6px; font-weight:bold; font-size:12px; color:#0369a1;">現有鄉鎮市區選單清單：</div>' +
+                '<div id="m-custom-town-list"></div>' +
+                '</div>';
+
+            html += '<div style="margin-top:10px; padding:10px 12px; background:#f0f9ff; border:1px dashed #0284c7; border-radius:6px;">' +
+                '<div style="font-weight:bold; color:#0369a1; margin-bottom:6px; font-size:13px;">➕ 手動新增與管理自訂段名：</div>' +
+                '<div class="form-row">' +
+                '<select id="m-add-sec-town" class="form-control" style="width:105px;">' + secTownOpts + '</select> ' +
+                '<input type="text" id="m-add-sec-name" placeholder="輸入新段名 (如: 平和段)" class="form-control" style="width:170px;"> ' +
+                '<input type="text" id="m-add-sub-names" placeholder="小段 (選填，如: 大峰峰小段)" class="form-control" style="width:180px;"> ' +
+                '<button type="button" class="btn btn-primary" style="padding:4px 10px; font-size:12px;" onclick="addNewSectionToLandData()">＋ 加入選單</button>' +
+                '</div>' +
+                '<div style="margin-top:8px; font-weight:bold; font-size:12px; color:#0369a1;">已新增之自訂段名清單：</div>' +
+                '<div id="m-custom-sec-list"></div>' +
+                '</div></div>';
+
+            html += '<hr style="margin:15px 0; border:none; border-top:1px solid #e2e8f0;"><div class="form-group"><label>房屋門牌列表：</label><div id="m-house-list">';
+            (formData.houseItems || []).forEach(function(item) {
+                var hCity = (item.city !== undefined) ? item.city : '臺東縣';
+                var hTown = item.town || townOptions[0] || '長濱鄉';
+                var hTownList = townOptions.slice();
+                if (hTown && hTownList.indexOf(hTown) < 0) hTownList.push(hTown);
+                var hTownOpts = hTownList.map(function(t) {
+                    return '<option value="' + t + '" ' + (t===hTown?'selected':'') + '>' + t + '</option>';
+                }).join('');
+                html += '<div class="form-row m-house-row">' +
+                    '<input type="text" value="' + hCity + '" placeholder="縣市" class="form-control m-house-city" style="width:72px;">' +
+                    '<select class="form-control m-house-town" style="width:105px;">' + hTownOpts + '</select>' +
+                    '<input type="text" value="' + (item.detail||'') + '" placeholder="詳細地址" class="form-control m-house-detail" style="width:220px;">' +
+                    '<button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button>' +
+                    '</div>';
+            });
+            html += '</div><button type="button" class="btn-add-item" onclick="addModalHouseRow()">+ 新增房屋門牌</button></div>';
+            return html;
+        }
+
+        function addModalLandRow() {
+            var townVal = townOptions[0] || '長濱鄉';
+            var secMap = landData[townVal] || {};
+            var secKeys = Object.keys(secMap);
+            var secVal = secKeys[0] || '';
+            var realSubs = secVal ? getValidSubsections(townVal, secVal) : [];
+
+            var townOpts = townOptions.map(function(t) { return '<option value="' + t + '">' + t + '</option>'; }).join('');
+            var secOpts = secKeys.length > 0
+                ? secKeys.map(function(s) { return '<option value="' + s + '">' + s + '</option>'; }).join('')
+                : '<option value="">(請於下方新增段名)</option>';
+
+            var subDisplay = (realSubs.length === 0) ? 'none' : 'inline-block';
+            var subOpts = (realSubs.length === 0) ? '<option value="(無小段)">(無小段)</option>' : realSubs.map(function(s) { return '<option value="' + s + '">' + s + '</option>'; }).join('');
+
+            var div = document.createElement('div');
+            div.className = 'form-row m-land-row';
+            div.innerHTML = '<select class="form-control m-land-town" style="width:105px;" onchange="updateModalLandSectionSelect(this)">' + townOpts + '</select>' +
+                '<select class="form-control m-land-sec" style="width:120px;" onchange="updateModalLandSubSectionSelect(this)">' + secOpts + '</select>' +
+                '<select class="form-control m-land-sub" style="width:110px; display:' + subDisplay + ';">' + subOpts + '</select>' +
+                '<input type="text" value="" placeholder="地號" class="form-control m-land-no" style="width:80px;"> 地號 ' +
+                '<button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button>';
+            document.getElementById('m-land-list').appendChild(div);
+        }
+
+        function addModalHouseRow() {
+            var townOpts = townOptions.map(function(t) { return '<option value="' + t + '">' + t + '</option>'; }).join('');
+            var div = document.createElement('div');
+            div.className = 'form-row m-house-row';
+            div.innerHTML = '<input type="text" value="臺東縣" placeholder="縣市" class="form-control m-house-city" style="width:72px;">' +
+                '<select class="form-control m-house-town" style="width:105px;">' + townOpts + '</select>' +
+                '<input type="text" value="" placeholder="詳細地址" class="form-control m-house-detail" style="width:220px;">' +
+                '<button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button>';
+            document.getElementById('m-house-list').appendChild(div);
+        }
+
+        // --- 證明文件 Modal ---
+        function buildProofModalHTML() {
+            var html = '<div class="form-group"><label>合法房屋證明文件列表：</label><div id="m-proof-list">';
+            (formData.proofItems || []).forEach(function(item) {
+                var opts = proofOptions.map(function(optText) {
+                    return '<option value="' + optText + '" ' + (optText===item.type?'selected':'') + '>' + optText + '</option>';
+                }).join('');
+                html += '<div class="form-row m-proof-row">' +
+                    '<select class="form-control m-proof-type" style="width:180px;">' + opts + '</select> (' +
+                    '<input type="text" value="' + item.detail + '" placeholder="日期/字號/說明" class="form-control m-proof-detail" style="width:220px;">)' +
+                    '<button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button>' +
+                    '</div>';
+            });
+            html += '</div><button type="button" class="btn-add-item" onclick="addModalProofRow()">+ 新增證明文件</button></div>';
+            return html;
+        }
+
+        function addModalProofRow() {
+            var opts = proofOptions.map(function(optText) {
+                return '<option value="' + optText + '">' + optText + '</option>';
+            }).join('');
+            var div = document.createElement('div');
+            div.className = 'form-row m-proof-row';
+            div.innerHTML = '<select class="form-control m-proof-type" style="width:180px;">' + opts + '</select> (' +
+                '<input type="text" value="" placeholder="日期/字號/說明" class="form-control m-proof-detail" style="width:220px;">)' +
+                '<button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button>';
+            document.getElementById('m-proof-list').appendChild(div);
+        }
+
+        // --- 略圖 Modal (上傳、線上標註繪圖、縮放、端點交點吸附) ---
+        var sketchState = {
+            tool: 'line', // 預設直線，方便連點成圖
+            color: '#dc2626',
+            width: 4,
+            isDrawing: false,
+            startX: 0,
+            startY: 0,
+            history: [],
+            shapes: [],         // 紀錄所有線段/矩形物件，供端點與交點吸附計算
+            shapesHistory: [],  // 復原用
+            snapEnabled: true,  // 預設開啟自動吸附
+            zoom: 1.0,          // 畫布顯示縮放倍率
+            baseImageObj: null,
+            originalImageData: null
+        };
+
+        function setSketchTool(toolName, btnEl) {
+            sketchState.tool = toolName;
+            document.querySelectorAll('.sketch-tool-btn').forEach(function(b) {
+                b.style.background = '#ffffff';
+                b.style.color = '#1e293b';
+                b.style.borderColor = '#cbd5e1';
+            });
+            if (btnEl) {
+                btnEl.style.background = '#2563eb';
+                btnEl.style.color = '#ffffff';
+                btnEl.style.borderColor = '#2563eb';
+            }
+        }
+
+        function setSketchColor(colorHex) {
+            sketchState.color = colorHex;
+            var picker = document.getElementById('sketch-color-picker');
+            if (picker) picker.value = colorHex;
+        }
+
+        function setSketchWidth(wVal) {
+            sketchState.width = parseInt(wVal, 10) || 4;
+        }
+
+        function toggleSketchSnap(forcedState) {
+            if (typeof forcedState === 'boolean') {
+                sketchState.snapEnabled = forcedState;
+            } else {
+                sketchState.snapEnabled = !sketchState.snapEnabled;
+            }
+            var btn = document.getElementById('sketch-snap-btn');
+            var txt = document.getElementById('sketch-snap-text');
+            var icon = document.getElementById('sketch-snap-icon');
+            if (btn && txt) {
+                if (sketchState.snapEnabled) {
+                    btn.style.background = '#f0fdf4';
+                    btn.style.color = '#15803d';
+                    btn.style.borderColor = '#86efac';
+                    txt.textContent = '鎖點：已開啟';
+                    if (icon) icon.textContent = '🧲';
+                } else {
+                    btn.style.background = '#f8fafc';
+                    btn.style.color = '#64748b';
+                    btn.style.borderColor = '#cbd5e1';
+                    txt.textContent = '鎖點：已關閉';
+                    if (icon) icon.textContent = '🔓';
+                }
+            }
+            var overlay = document.getElementById('sketch-overlay-canvas');
+            if (overlay) {
+                var oCtx = overlay.getContext('2d');
+                oCtx.clearRect(0, 0, overlay.width, overlay.height);
+            }
+        }
+
+        function setSketchZoom(val) {
+            sketchState.zoom = Math.max(0.5, Math.min(3.0, val));
+            applyCanvasZoom();
+        }
+
+        function changeSketchZoom(delta) {
+            var newZoom = (sketchState.zoom || 1.0) + delta;
+            newZoom = Math.round(newZoom * 100) / 100;
+            setSketchZoom(newZoom);
+        }
+
+        function applyCanvasZoom() {
+            var canvas = document.getElementById('sketch-editor-canvas');
+            var overlay = document.getElementById('sketch-overlay-canvas');
+            var pctEl = document.getElementById('sketch-zoom-pct');
+            if (pctEl) pctEl.textContent = Math.round((sketchState.zoom || 1.0) * 100) + '%';
+            if (!canvas || !overlay) return;
+
+            var w = Math.round(canvas.width * (sketchState.zoom || 1.0));
+            var h = Math.round(canvas.height * (sketchState.zoom || 1.0));
+            canvas.style.width = w + 'px';
+            canvas.style.height = h + 'px';
+            overlay.style.width = w + 'px';
+            overlay.style.height = h + 'px';
+        }
+
+        function buildSketchModalHTML() {
+            return '<div class="form-group"><label style="font-size:14px; color:#1e293b;">上傳勘測位置略圖圖檔（支援精準接線、縮放與幾何鎖點）：</label>' +
+                '<input type="file" id="m-sketch-file" accept="image/*" onchange="previewAndInitSketchEditor(event)" class="form-control" style="margin-bottom:12px;">' +
+                
+                '<div id="sketch-editor-toolbar" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px 14px; margin-bottom:12px; display:none;">' +
+                    '<div style="font-weight:bold; color:#1e293b; margin-bottom:8px; font-size:13px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">' +
+                        '<span>🎨 線上圖稿標註工具列：</span>' +
+                        '<div style="display:flex; align-items:center; gap:8px;">' +
+                            '<button type="button" id="sketch-snap-btn" class="btn" onclick="toggleSketchSnap()" style="background:#f0fdf4; color:#15803d; border-color:#86efac; font-weight:bold; font-size:12px; padding:3px 10px; display:inline-flex; align-items:center; gap:5px;" title="點擊切換，或按鍵盤 [S] 鍵切換鎖點；畫線時按住 [Alt] 鍵可臨時自由畫線">' +
+                                '<span id="sketch-snap-icon">🧲</span>' +
+                                '<span id="sketch-snap-text">鎖點：已開啟</span>' +
+                                '<span style="font-size:11px; opacity:0.8; font-weight:normal;">[按S切換 / 按Alt自由畫]</span>' +
+                            '</button>' +
+                            '<div style="display:flex; align-items:center; gap:4px; background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:2px 8px;">' +
+                                '<span style="font-size:12px; font-weight:bold; color:#475569;">🔍 畫布縮放:</span>' +
+                                '<button type="button" class="zoom-btn-sm" onclick="changeSketchZoom(-0.25)">➖</button>' +
+                                '<span id="sketch-zoom-pct" style="font-size:12px; font-weight:bold; color:#2563eb; min-width:44px; text-align:center;">100%</span>' +
+                                '<button type="button" class="zoom-btn-sm" onclick="changeSketchZoom(0.25)">➕</button>' +
+                                '<button type="button" class="zoom-btn-sm" onclick="setSketchZoom(1.0)">100%</button>' +
+                                '<button type="button" class="zoom-btn-sm" onclick="setSketchZoom(1.5)">150%</button>' +
+                                '<button type="button" class="zoom-btn-sm" onclick="setSketchZoom(2.0)">200%</button>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>' +
+
+                    '<div class="form-row" style="gap:6px; margin-bottom:8px; align-items:center; flex-wrap:wrap;">' +
+                        '<button type="button" class="btn sketch-tool-btn" style="background:#2563eb; color:#fff; border-color:#2563eb;" onclick="setSketchTool(\'line\', this)">➖ 直線 (推薦相接)</button>' +
+                        '<button type="button" class="btn sketch-tool-btn" onclick="setSketchTool(\'rect\', this)">🔴 矩形框線</button>' +
+                        '<button type="button" class="btn sketch-tool-btn" onclick="setSketchTool(\'arrow\', this)">➔ 劃箭頭</button>' +
+                        '<button type="button" class="btn sketch-tool-btn" onclick="setSketchTool(\'pen\', this)">✏️ 畫筆</button>' +
+                        '<button type="button" class="btn sketch-tool-btn" onclick="setSketchTool(\'text\', this)">🔤 文字</button>' +
+                    '</div>' +
+
+                    '<div class="form-row" style="gap:12px; align-items:center; flex-wrap:wrap;">' +
+                        '<div style="display:flex; align-items:center; gap:4px;">' +
+                            '<span style="font-size:12px; font-weight:bold; color:#475569;">顏色:</span>' +
+                            '<input type="color" id="sketch-color-picker" value="#dc2626" style="width:30px; height:26px; border:none; background:transparent; cursor:pointer;" onchange="setSketchColor(this.value)">' +
+                            '<button type="button" style="background:#dc2626; width:20px; height:20px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 2px rgba(0,0,0,0.4); cursor:pointer;" onclick="setSketchColor(\'#dc2626\')"></button>' +
+                            '<button type="button" style="background:#2563eb; width:20px; height:20px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 2px rgba(0,0,0,0.4); cursor:pointer;" onclick="setSketchColor(\'#2563eb\')"></button>' +
+                            '<button type="button" style="background:#eab308; width:20px; height:20px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 2px rgba(0,0,0,0.4); cursor:pointer;" onclick="setSketchColor(\'#eab308\')"></button>' +
+                            '<button type="button" style="background:#000000; width:20px; height:20px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 2px rgba(0,0,0,0.4); cursor:pointer;" onclick="setSketchColor(\'#000000\')"></button>' +
+                        '</div>' +
+                        '<div style="display:flex; align-items:center; gap:4px;">' +
+                            '<span style="font-size:12px; font-weight:bold; color:#475569;">粗細:</span>' +
+                            '<select id="sketch-width-select" class="form-control" style="padding:2px 6px; font-size:12px;" onchange="setSketchWidth(this.value)">' +
+                                '<option value="2">細 (2px)</option>' +
+                                '<option value="4" selected>中 (4px)</option>' +
+                                '<option value="6">粗 (6px)</option>' +
+                                '<option value="10">特粗 (10px)</option>' +
+                            '</select>' +
+                        '</div>' +
+                        '<div style="font-size:11.5px; color:#64748b; margin-left:auto; display:flex; gap:8px; align-items:center;">' +
+                            '<span>⌨️ 按住 <b>Shift</b> 鍵可鎖定水平/垂直正交</span>' +
+                            '<button type="button" class="btn" style="padding:3px 9px; font-size:12px;" onclick="undoSketchAnnotation()">↩️ 復原</button>' +
+                            '<button type="button" class="btn" style="padding:3px 9px; font-size:12px; color:#dc2626;" onclick="clearSketchAnnotations()">🧹 重置標註</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div id="sketch-canvas-wrapper" style="max-width:100%; max-height:640px; overflow:auto; background:#0f172a; text-align:center; padding:16px; border:1px solid #cbd5e1; border-radius:8px; display:none; user-select:none;">' +
+                    '<div id="canvas-inner-box" style="display:inline-block; position:relative; box-shadow:0 4px 20px rgba(0,0,0,0.5); line-height:0; border-radius:4px; overflow:hidden;">' +
+                        '<canvas id="sketch-editor-canvas" style="cursor:crosshair; background:#fff; display:block;"></canvas>' +
+                        '<canvas id="sketch-overlay-canvas" style="position:absolute; top:0; left:0; pointer-events:none;"></canvas>' +
+                    '</div>' +
+                '</div>' +
+
+                '<div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">' +
+                    '<p style="font-size:12px; color:#475569; margin:0; line-height:1.4;">💡 <b>靈活繪圖提示：</b>若不需鎖端點，可按 <b>[S] 鍵</b> 或點擊上方按鈕隨時關閉；畫線時 <b>按住 [Alt] 鍵</b> 可臨時自由畫線（放開即恢復鎖點）；按住 <b>[Shift] 鍵</b> 可強制水平/垂直線。</p>' +
+                    '<button type="button" class="btn" onclick="removeModalSketch()" style="color:#dc2626; padding:4px 10px; font-size:12px;">🗑️ 移除圖檔</button>' +
+                '</div></div>';
+        }
+
+        // --- 幾何吸附引擎 (端點與交點計算) ---
+        function getSegmentIntersection(s1, s2) {
+            var x1 = s1.p1.x, y1 = s1.p1.y, x2 = s1.p2.x, y2 = s1.p2.y;
+            var x3 = s2.p1.x, y3 = s2.p1.y, x4 = s2.p2.x, y4 = s2.p2.y;
+            var denom = (y4 - y3) * (x2 - x1) - (x4 - x3) * (y2 - y1);
+            if (Math.abs(denom) < 1e-6) return null;
+            var ua = ((x4 - x3) * (y1 - y3) - (y4 - y3) * (x1 - x3)) / denom;
+            var ub = ((x2 - x1) * (y1 - y3) - (y2 - y1) * (x1 - x3)) / denom;
+            if (ua >= -0.01 && ua <= 1.01 && ub >= -0.01 && ub <= 1.01) {
+                return {
+                    x: x1 + ua * (x2 - x1),
+                    y: y1 + ua * (y2 - y1)
+                };
+            }
+            return null;
+        }
+
+        function findSnapPoint(mousePos, e) {
+            if (!sketchState.snapEnabled || (e && e.altKey) || !sketchState.shapes || sketchState.shapes.length === 0) return null;
+
+            // 適度靈敏度：14px (避免游標太遠就強烈吸附，靠近才吸)
+            var snapDistThreshold = 14 / (sketchState.zoom || 1.0);
+            var best = null;
+            var minD = snapDistThreshold;
+
+            var endpoints = [];
+            var segments = [];
+
+            sketchState.shapes.forEach(function(s) {
+                if (s.type === 'line' || s.type === 'arrow') {
+                    endpoints.push({ x: s.x1, y: s.y1, label: '端點' });
+                    endpoints.push({ x: s.x2, y: s.y2, label: '端點' });
+                    segments.push({ p1: { x: s.x1, y: s.y1 }, p2: { x: s.x2, y: s.y2 } });
+                } else if (s.type === 'rect') {
+                    var p1 = { x: s.x1, y: s.y1 };
+                    var p2 = { x: s.x2, y: s.y1 };
+                    var p3 = { x: s.x2, y: s.y2 };
+                    var p4 = { x: s.x1, y: s.y2 };
+                    endpoints.push({ x: p1.x, y: p1.y, label: '端點' });
+                    endpoints.push({ x: p2.x, y: p2.y, label: '端點' });
+                    endpoints.push({ x: p3.x, y: p3.y, label: '端點' });
+                    endpoints.push({ x: p4.x, y: p4.y, label: '端點' });
+                    segments.push({ p1: p1, p2: p2 });
+                    segments.push({ p1: p2, p2: p3 });
+                    segments.push({ p1: p3, p2: p4 });
+                    segments.push({ p1: p4, p2: p1 });
+                }
+            });
+
+            // 計算所有線段之相互交點
+            var intersections = [];
+            for (var i = 0; i < segments.length; i++) {
+                for (var j = i + 1; j < segments.length; j++) {
+                    var pt = getSegmentIntersection(segments[i], segments[j]);
+                    if (pt) {
+                        var isNearEnd = endpoints.some(function(ep) {
+                            return Math.hypot(ep.x - pt.x, ep.y - pt.y) < 3;
+                        });
+                        if (!isNearEnd) {
+                            intersections.push({ x: pt.x, y: pt.y, label: '交點' });
+                        }
+                    }
+                }
+            }
+
+            var allTargets = endpoints.concat(intersections);
+
+            allTargets.forEach(function(pt) {
+                var d = Math.hypot(pt.x - mousePos.x, pt.y - mousePos.y);
+                if (d < minD) {
+                    minD = d;
+                    best = pt;
+                }
+            });
+
+            return best;
+        }
+
+        function drawSnapMarker(snapPt) {
+            var overlay = document.getElementById('sketch-overlay-canvas');
+            if (!overlay) return;
+            var oCtx = overlay.getContext('2d');
+            oCtx.clearRect(0, 0, overlay.width, overlay.height);
+
+            if (!snapPt) return;
+
+            var isEndpoint = (snapPt.label === '端點');
+            var strokeColor = isEndpoint ? '#16a34a' : '#ea580c';
+            var fillColor = isEndpoint ? 'rgba(34, 197, 94, 0.3)' : 'rgba(234, 88, 12, 0.3)';
+
+            oCtx.save();
+            var r = 9 / (sketchState.zoom || 1.0);
+            oCtx.lineWidth = 2.5 / (sketchState.zoom || 1.0);
+            oCtx.strokeStyle = strokeColor;
+            oCtx.fillStyle = fillColor;
+
+            if (isEndpoint) {
+                oCtx.beginPath();
+                oCtx.rect(snapPt.x - r, snapPt.y - r, r * 2, r * 2);
+                oCtx.fill();
+                oCtx.stroke();
+                oCtx.beginPath();
+                oCtx.arc(snapPt.x, snapPt.y, 2 / (sketchState.zoom || 1.0), 0, Math.PI * 2);
+                oCtx.fillStyle = strokeColor;
+                oCtx.fill();
+            } else {
+                oCtx.beginPath();
+                oCtx.arc(snapPt.x, snapPt.y, r, 0, Math.PI * 2);
+                oCtx.fill();
+                oCtx.stroke();
+                oCtx.beginPath();
+                oCtx.moveTo(snapPt.x - r, snapPt.y - r);
+                oCtx.lineTo(snapPt.x + r, snapPt.y + r);
+                oCtx.moveTo(snapPt.x + r, snapPt.y - r);
+                oCtx.lineTo(snapPt.x - r, snapPt.y + r);
+                oCtx.stroke();
+            }
+
+            var fontSize = Math.max(12, 14 / (sketchState.zoom || 1.0));
+            oCtx.font = 'bold ' + fontSize + 'px sans-serif';
+            var text = isEndpoint ? '🧲 端點' : '🧲 交點';
+            var textW = oCtx.measureText(text).width;
+            var pad = 4 / (sketchState.zoom || 1.0);
+            var tx = snapPt.x + r + 5;
+            var ty = snapPt.y - r - 3;
+
+            oCtx.fillStyle = strokeColor;
+            oCtx.fillRect(tx - pad, ty - fontSize + pad, textW + pad * 2, fontSize + pad);
+            oCtx.fillStyle = '#ffffff';
+            oCtx.fillText(text, tx, ty);
+
+            oCtx.restore();
+        }
+
+        function initSketchCanvasEditor() {
+            if (!formData.sketchImage) {
+                var tb = document.getElementById('sketch-editor-toolbar');
+                var cw = document.getElementById('sketch-canvas-wrapper');
+                if (tb) tb.style.display = 'none';
+                if (cw) cw.style.display = 'none';
+                return;
+            }
+
+            var tb = document.getElementById('sketch-editor-toolbar');
+            var cw = document.getElementById('sketch-canvas-wrapper');
+            if (tb) tb.style.display = 'block';
+            if (cw) cw.style.display = 'block';
+
+            var canvas = document.getElementById('sketch-editor-canvas');
+            var overlay = document.getElementById('sketch-overlay-canvas');
+            if (!canvas || !overlay) return;
+            var ctx = canvas.getContext('2d');
+            var oCtx = overlay.getContext('2d');
+
+            var img = new Image();
+            img.onload = function() {
+                canvas.width = img.width;
+                canvas.height = img.height;
+                overlay.width = img.width;
+                overlay.height = img.height;
+
+                ctx.drawImage(img, 0, 0);
+                oCtx.clearRect(0, 0, overlay.width, overlay.height);
+
+                sketchState.baseImageObj = img;
+                sketchState.originalImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                sketchState.history = [ctx.getImageData(0, 0, canvas.width, canvas.height)];
+                sketchState.shapes = [];
+                sketchState.shapesHistory = [[]];
+                sketchState.zoom = 1.0;
+
+                applyCanvasZoom();
+                bindCanvasEvents(canvas, overlay);
+            };
+            img.src = formData.sketchImage;
+        }
+
+        function previewAndInitSketchEditor(event) {
+            if (event.target.files && event.target.files[0]) {
+                var reader = new FileReader();
+                reader.onload = function() {
+                    formData.sketchImage = reader.result;
+                    renderMainView();
+                    initSketchCanvasEditor();
+                };
+                reader.readAsDataURL(event.target.files[0]);
+            }
+        }
+
+        function bindCanvasEvents(canvas, overlay) {
+            var ctx = canvas.getContext('2d');
+
+            function getCanvasCoords(e) {
+                var rect = canvas.getBoundingClientRect();
+                var scaleX = canvas.width / rect.width;
+                var scaleY = canvas.height / rect.height;
+
+                var clientX = e.clientX;
+                var clientY = e.clientY;
+                if (e.touches && e.touches[0]) {
+                    clientX = e.touches[0].clientX;
+                    clientY = e.touches[0].clientY;
+                }
+
+                return {
+                    x: (clientX - rect.left) * scaleX,
+                    y: (clientY - rect.top) * scaleY
+                };
+            }
+
+            canvas.onmousedown = canvas.ontouchstart = function(e) {
+                var rawPos = getCanvasCoords(e);
+                var snap = (e && e.altKey) ? null : findSnapPoint(rawPos, e);
+                var pos = snap ? { x: snap.x, y: snap.y } : rawPos;
+
+                sketchState.isDrawing = true;
+                sketchState.startX = pos.x;
+                sketchState.startY = pos.y;
+
+                if (sketchState.tool === 'text') {
+                    var txt = prompt('請輸入要寫在圖上的文字標註：', '合法建物範圍');
+                    if (txt) {
+                        var lastState = sketchState.history[sketchState.history.length - 1];
+                        if (lastState) ctx.putImageData(lastState, 0, 0);
+
+                        ctx.fillStyle = sketchState.color;
+                        var fontSize = Math.max(16, sketchState.width * 5);
+                        ctx.font = 'bold ' + fontSize + 'px sans-serif';
+                        ctx.fillText(txt, pos.x, pos.y);
+
+                        saveCanvasState(canvas);
+                    }
+                    sketchState.isDrawing = false;
+                    drawSnapMarker(null);
+                }
+            };
+
+            canvas.onmousemove = canvas.ontouchmove = function(e) {
+                var rawPos = getCanvasCoords(e);
+                var snap = (e && e.altKey) ? null : findSnapPoint(rawPos, e);
+                var pos = snap ? { x: snap.x, y: snap.y } : rawPos;
+
+                drawSnapMarker(snap);
+
+                if (!sketchState.isDrawing) return;
+                if (e.preventDefault) e.preventDefault();
+
+                var lastState = sketchState.history[sketchState.history.length - 1];
+                if (lastState) ctx.putImageData(lastState, 0, 0);
+
+                var curX = pos.x;
+                var curY = pos.y;
+
+                if (e.shiftKey && !snap) {
+                    var dx = Math.abs(curX - sketchState.startX);
+                    var dy = Math.abs(curY - sketchState.startY);
+                    if (dx > dy) {
+                        curY = sketchState.startY;
+                    } else {
+                        curX = sketchState.startX;
+                    }
+                }
+
+                var tool = sketchState.tool;
+                var color = sketchState.color;
+                var width = sketchState.width;
+
+                if (tool === 'rect') {
+                    ctx.beginPath();
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = width;
+                    var w = curX - sketchState.startX;
+                    var h = curY - sketchState.startY;
+                    ctx.strokeRect(sketchState.startX, sketchState.startY, w, h);
+                } else if (tool === 'line') {
+                    ctx.beginPath();
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = width;
+                    ctx.moveTo(sketchState.startX, sketchState.startY);
+                    ctx.lineTo(curX, curY);
+                    ctx.stroke();
+                } else if (tool === 'arrow') {
+                    drawCanvasArrow(ctx, sketchState.startX, sketchState.startY, curX, curY, color, width);
+                } else if (tool === 'pen') {
+                    ctx.beginPath();
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = width;
+                    ctx.lineCap = 'round';
+                    ctx.moveTo(sketchState.startX, sketchState.startY);
+                    ctx.lineTo(curX, curY);
+                    ctx.stroke();
+                    sketchState.startX = curX;
+                    sketchState.startY = curY;
+                    sketchState.history[sketchState.history.length - 1] = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                }
+            };
+
+            canvas.onmouseup = canvas.ontouchend = function(e) {
+                if (!sketchState.isDrawing) return;
+                sketchState.isDrawing = false;
+
+                var rawPos = getCanvasCoords(e);
+                var snap = findSnapPoint(rawPos);
+                var pos = snap ? { x: snap.x, y: snap.y } : rawPos;
+
+                var curX = pos.x;
+                var curY = pos.y;
+                if (e.shiftKey && !snap) {
+                    var dx = Math.abs(curX - sketchState.startX);
+                    var dy = Math.abs(curY - sketchState.startY);
+                    if (dx > dy) curY = sketchState.startY;
+                    else curX = sketchState.startX;
+                }
+
+                var tool = sketchState.tool;
+                var color = sketchState.color;
+                var width = sketchState.width;
+
+                var lastState = sketchState.history[sketchState.history.length - 1];
+                if (lastState) ctx.putImageData(lastState, 0, 0);
+
+                if (tool === 'rect') {
+                    ctx.beginPath();
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = width;
+                    var w = curX - sketchState.startX;
+                    var h = curY - sketchState.startY;
+                    ctx.strokeRect(sketchState.startX, sketchState.startY, w, h);
+                    sketchState.shapes.push({ type: 'rect', x1: sketchState.startX, y1: sketchState.startY, x2: curX, y2: curY });
+                } else if (tool === 'line') {
+                    ctx.beginPath();
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = width;
+                    ctx.moveTo(sketchState.startX, sketchState.startY);
+                    ctx.lineTo(curX, curY);
+                    ctx.stroke();
+                    sketchState.shapes.push({ type: 'line', x1: sketchState.startX, y1: sketchState.startY, x2: curX, y2: curY });
+                } else if (tool === 'arrow') {
+                    drawCanvasArrow(ctx, sketchState.startX, sketchState.startY, curX, curY, color, width);
+                    sketchState.shapes.push({ type: 'arrow', x1: sketchState.startX, y1: sketchState.startY, x2: curX, y2: curY });
+                }
+
+                drawSnapMarker(null);
+                saveCanvasState(canvas);
+            };
+
+            canvas.onmouseleave = function() {
+                drawSnapMarker(null);
+                if (sketchState.isDrawing) {
+                    sketchState.isDrawing = false;
+                    saveCanvasState(canvas);
+                }
+            };
+        }
+
+        // 監聽鍵盤 [S] 鍵切換鎖點，以及 [Alt] 鍵臨時停用鎖點
+        window.addEventListener('keydown', function(e) {
+            if (activeModalType !== 'sketch') return;
+            if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+
+            if (e.key === 's' || e.key === 'S') {
+                toggleSketchSnap();
+            } else if (e.key === 'Alt') {
+                var overlay = document.getElementById('sketch-overlay-canvas');
+                if (overlay) {
+                    var oCtx = overlay.getContext('2d');
+                    oCtx.clearRect(0, 0, overlay.width, overlay.height);
+                }
+            }
+        });
+
+        function drawCanvasArrow(ctx, fromX, fromY, toX, toY, color, width) {
+            var headlen = Math.max(12, width * 3.5);
+            var dx = toX - fromX;
+            var dy = toY - fromY;
+            var angle = Math.atan2(dy, dx);
+
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.fillStyle = color;
+            ctx.lineWidth = width;
+
+            ctx.moveTo(fromX, fromY);
+            ctx.lineTo(toX, toY);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(toX, toY);
+            ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
+            ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function saveCanvasState(canvas) {
+            var ctx = canvas.getContext('2d');
+            var currentState = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            sketchState.history.push(currentState);
+            sketchState.shapesHistory.push(JSON.parse(JSON.stringify(sketchState.shapes)));
+
+            if (sketchState.history.length > 25) {
+                sketchState.history.shift();
+                sketchState.shapesHistory.shift();
+            }
+
+            formData.sketchImage = canvas.toDataURL('image/png');
+            renderMainView();
+        }
+
+        function undoSketchAnnotation() {
+            var canvas = document.getElementById('sketch-editor-canvas');
+            if (!canvas) return;
+            var ctx = canvas.getContext('2d');
+
+            if (sketchState.history.length > 1) {
+                sketchState.history.pop();
+                sketchState.shapesHistory.pop();
+
+                var prevState = sketchState.history[sketchState.history.length - 1];
+                ctx.putImageData(prevState, 0, 0);
+
+                var prevShapes = sketchState.shapesHistory[sketchState.shapesHistory.length - 1] || [];
+                sketchState.shapes = JSON.parse(JSON.stringify(prevShapes));
+
+                var overlay = document.getElementById('sketch-overlay-canvas');
+                if (overlay) {
+                    var oCtx = overlay.getContext('2d');
+                    oCtx.clearRect(0, 0, overlay.width, overlay.height);
+                }
+
+                formData.sketchImage = canvas.toDataURL('image/png');
+                renderMainView();
+            }
+        }
+
+        function clearSketchAnnotations() {
+            if (!confirm('確定要清除圖片上的所有標註畫線，恢復為原始圖片嗎？')) return;
+            var canvas = document.getElementById('sketch-editor-canvas');
+            if (!canvas || !sketchState.originalImageData) return;
+            var ctx = canvas.getContext('2d');
+
+            ctx.putImageData(sketchState.originalImageData, 0, 0);
+            sketchState.history = [sketchState.originalImageData];
+            sketchState.shapes = [];
+            sketchState.shapesHistory = [[]];
+
+            var overlay = document.getElementById('sketch-overlay-canvas');
+            if (overlay) {
+                var oCtx = overlay.getContext('2d');
+                oCtx.clearRect(0, 0, overlay.width, overlay.height);
+            }
+
+            formData.sketchImage = canvas.toDataURL('image/png');
+            renderMainView();
+        }
+
+        function removeModalSketch() {
+            formData.sketchImage = '';
+            var fileInp = document.getElementById('m-sketch-file');
+            if (fileInp) fileInp.value = '';
+            renderMainView();
+            initSketchCanvasEditor();
+            alert('略圖檔案已移除');
+        }
+
+        // --- 說明 Modal ---
+        
+        // --- 說明模板選單管理 (新增、修改、刪除) ---
+        function updateAllNoteSelects() {
+            document.querySelectorAll('.m-note-row').forEach(function(row) {
+                var sel = row.querySelector('.m-note-tpl');
+                if (!sel) return;
+                var currentVal = sel.value;
+                sel.innerHTML = '';
+                noteTemplates.forEach(function(optText) {
+                    var opt = document.createElement('option');
+                    opt.value = optText;
+                    opt.textContent = optText;
+                    if (optText === currentVal) {
+                        opt.selected = true;
+                    }
+                    sel.appendChild(opt);
+                });
+                if (noteTemplates.indexOf(currentVal) < 0 && sel.options.length > 0) {
+                    sel.value = noteTemplates[0];
+                }
+            });
+        }
+
+        function renderNoteTemplateList() {
+            var container = document.getElementById('m-custom-note-tpl-list');
+            if (!container) return;
+
+            var html = '';
+            noteTemplates.forEach(function(optText, idx) {
+                html += '<div style="display:flex; align-items:center; justify-content:space-between; background:#ffffff; padding:4px 8px; border:1px solid #bae6fd; border-radius:4px; margin-top:4px; font-size:12px;">' +
+                    '<span style="word-break:break-all;">' + (idx + 1) + '. ' + optText + '</span>' +
+                    '<div style="flex-shrink:0; margin-left:8px;">' +
+                    '<button type="button" class="btn" style="padding:1px 6px; font-size:11px; margin-right:4px;" onclick="editNoteTemplate(' + idx + ')">✏️ 修改</button>' +
+                    '<button type="button" class="btn" style="padding:1px 6px; font-size:11px; color:#dc2626; border-color:#fca5a5;" onclick="deleteNoteTemplate(' + idx + ')">🗑️ 刪除</button>' +
+                    '</div>' +
+                    '</div>';
+            });
+
+            if (noteTemplates.length === 0) {
+                html = '<div style="font-size:12px; color:#64748b; margin-top:4px;">尚無說明選項。</div>';
+            }
+
+            container.innerHTML = html;
+        }
+
+        function addNewNoteTemplate() {
+            var inp = document.getElementById('m-add-note-tpl-input');
+            if (!inp) return;
+            var val = inp.value.trim();
+            if (!val) {
+                alert('請輸入新的說明範本文字！');
+                return;
+            }
+
+            if (noteTemplates.indexOf(val) >= 0) {
+                alert('該說明選項已存在於選單中！');
+                return;
+            }
+
+            noteTemplates.push(val);
+
+            if (!formData.customNoteTemplates) {
+                formData.customNoteTemplates = [];
+            }
+            if (formData.customNoteTemplates.indexOf(val) < 0) {
+                formData.customNoteTemplates.push(val);
+            }
+
+            updateAllNoteSelects();
+            renderNoteTemplateList();
+            inp.value = '';
+            alert('已成功新增說明選項！');
+        }
+
+        function editNoteTemplate(idx) {
+            if (idx < 0 || idx >= noteTemplates.length) return;
+            var oldVal = noteTemplates[idx];
+            var newVal = prompt('請輸入修訂後的說明選項文字：', oldVal);
+            if (!newVal) return;
+            newVal = newVal.trim();
+            if (!newVal || newVal === oldVal) return;
+
+            noteTemplates[idx] = newVal;
+
+            if (!formData.customNoteTemplates) formData.customNoteTemplates = [];
+            var cIdx = formData.customNoteTemplates.indexOf(oldVal);
+            if (cIdx >= 0) {
+                formData.customNoteTemplates[cIdx] = newVal;
+            } else {
+                formData.customNoteTemplates.push(newVal);
+            }
+
+            updateAllNoteSelects();
+            renderNoteTemplateList();
+            alert('已成功將說明選項修改為：「' + newVal + '」！');
+        }
+
+        function deleteNoteTemplate(idx) {
+            if (idx < 0 || idx >= noteTemplates.length) return;
+            var val = noteTemplates[idx];
+            if (!confirm('確定要刪除說明選項：「' + val + '」嗎？')) return;
+
+            noteTemplates.splice(idx, 1);
+
+            if (formData.customNoteTemplates) {
+                var cIdx = formData.customNoteTemplates.indexOf(val);
+                if (cIdx >= 0) {
+                    formData.customNoteTemplates.splice(cIdx, 1);
+                }
+            }
+
+            updateAllNoteSelects();
+            renderNoteTemplateList();
+            alert('已成功刪除該說明選項！');
+        }
+
+        function buildNotesModalHTML() {
+            var html = '<div class="form-group"><label>說明事項列表：</label><div id="m-note-list">';
+            (formData.noteItems || []).forEach(function(item) {
+                var opts = noteTemplates.map(function(optText) {
+                    return '<option value="' + optText + '" ' + (optText===item.template?'selected':'') + '>' + optText + '</option>';
+                }).join('');
+                html += '<div class="form-row m-note-row">' +
+                    '<select class="form-control m-note-tpl" style="width:320px;">' + opts + '</select>' +
+                    '<input type="text" value="' + item.detail + '" placeholder="數據/內容" class="form-control m-note-detail" style="width:110px;">' +
+                    '<button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button>' +
+                    '</div>';
+            });
+            html += '</div><button type="button" class="btn-add-item" onclick="addModalNoteRow()">+ 新增說明條目</button></div>';
+
+            html += '<div style="margin-top:12px; padding:10px 12px; background:#f0f9ff; border:1px dashed #0284c7; border-radius:6px;">' +
+                '<div style="font-weight:bold; color:#0369a1; margin-bottom:6px; font-size:13px;">➕ 手動新增說明下拉選項（新增後立刻寫入選單，不用重做 HTML）：</div>' +
+                '<div class="form-row">' +
+                '<input type="text" id="m-add-note-tpl-input" placeholder="輸入新的說明範本文字 (例如: 藍色框線部分為...)" class="form-control" style="width:360px;"> ' +
+                '<button type="button" class="btn btn-primary" style="padding:4px 10px; font-size:12px;" onclick="addNewNoteTemplate()">＋ 加入選項</button>' +
+                '</div>' +
+                '<div style="margin-top:8px; font-weight:bold; font-size:12px; color:#0369a1;">已有的說明下拉選項清單（可修訂或刪除）：</div>' +
+                '<div id="m-custom-note-tpl-list"></div>' +
+                '</div>';
+
+            return html;
+        }
+
+        function addModalNoteRow() {
+            var opts = noteTemplates.map(function(optText) {
+                return '<option value="' + optText + '">' + optText + '</option>';
+            }).join('');
+            var div = document.createElement('div');
+            div.className = 'form-row m-note-row';
+            div.innerHTML = '<select class="form-control m-note-tpl" style="width:320px;">' + opts + '</select>' +
+                '<input type="text" value="" placeholder="數據/內容" class="form-control m-note-detail" style="width:110px;">' +
+                '<button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button>';
+            document.getElementById('m-note-list').appendChild(div);
+        }
+
+        
+        // --- 測量課辦理依據選單管理 (新增、修改、刪除) ---
+        function updateAllSurveyorBasisSelects() {
+            var sel = document.querySelector('.m-s-basis');
+            if (!sel) return;
+            var currentVal = sel.value;
+            sel.innerHTML = '';
+            surveyorBasisOptions.forEach(function(optText) {
+                var opt = document.createElement('option');
+                opt.value = optText;
+                opt.textContent = optText;
+                if (optText === currentVal) {
+                    opt.selected = true;
+                }
+                sel.appendChild(opt);
+            });
+            if (surveyorBasisOptions.indexOf(currentVal) < 0 && sel.options.length > 0) {
+                sel.value = surveyorBasisOptions[0];
+            }
+            onSurveyorBasisChange(sel);
+        }
+
+        function renderSurveyorBasisList() {
+            var container = document.getElementById('m-custom-surveyor-basis-list');
+            if (!container) return;
+
+            var html = '';
+            surveyorBasisOptions.forEach(function(optText, idx) {
+                var isDefault = (optText === '實量' || optText === '稅籍證明' || optText === '工研院航照圖');
+                html += '<div style="display:flex; align-items:center; justify-content:space-between; background:#ffffff; padding:4px 8px; border:1px solid #bae6fd; border-radius:4px; margin-top:4px; font-size:12px;">' +
+                    '<span style="word-break:break-all;">' + (idx + 1) + '. ' + optText + (isDefault ? ' <span style="color:#64748b; font-size:11px;">(預設)</span>' : '') + '</span>' +
+                    '<div style="flex-shrink:0; margin-left:8px;">' +
+                    '<button type="button" class="btn" style="padding:1px 6px; font-size:11px; margin-right:4px;" onclick="editSurveyorBasisOption(' + idx + ')">✏️ 修改</button>' +
+                    '<button type="button" class="btn" style="padding:1px 6px; font-size:11px; color:#dc2626; border-color:#fca5a5;" onclick="deleteSurveyorBasisOption(' + idx + ')">🗑️ 刪除</button>' +
+                    '</div>' +
+                    '</div>';
+            });
+
+            if (surveyorBasisOptions.length === 0) {
+                html = '<div style="font-size:12px; color:#64748b; margin-top:4px;">尚無依據選項。</div>';
+            }
+
+            container.innerHTML = html;
+        }
+
+        function addNewSurveyorBasisOption() {
+            var inp = document.getElementById('m-add-surveyor-basis-input');
+            if (!inp) return;
+            var val = inp.value.trim();
+            if (!val) {
+                alert('請輸入新的辦理依據選項！');
+                return;
+            }
+
+            if (surveyorBasisOptions.indexOf(val) >= 0) {
+                alert('該依據選項已存在於選單中！');
+                return;
+            }
+
+            surveyorBasisOptions.push(val);
+
+            if (!formData.customSurveyorBasisTypes) {
+                formData.customSurveyorBasisTypes = [];
+            }
+            if (formData.customSurveyorBasisTypes.indexOf(val) < 0) {
+                formData.customSurveyorBasisTypes.push(val);
+            }
+
+            updateAllSurveyorBasisSelects();
+            var sel = document.querySelector('.m-s-basis');
+            if (sel) sel.value = val;
+            renderSurveyorBasisList();
+            inp.value = '';
+            alert('已成功新增依據選項：「' + val + '」！');
+        }
+
+        function editSurveyorBasisOption(idx) {
+            if (idx < 0 || idx >= surveyorBasisOptions.length) return;
+            var oldVal = surveyorBasisOptions[idx];
+            var newVal = prompt('請輸入修訂後的辦理依據名稱：', oldVal);
+            if (!newVal) return;
+            newVal = newVal.trim();
+            if (!newVal || newVal === oldVal) return;
+
+            surveyorBasisOptions[idx] = newVal;
+
+            if (!formData.customSurveyorBasisTypes) formData.customSurveyorBasisTypes = [];
+            var cIdx = formData.customSurveyorBasisTypes.indexOf(oldVal);
+            if (cIdx >= 0) {
+                formData.customSurveyorBasisTypes[cIdx] = newVal;
+            } else {
+                formData.customSurveyorBasisTypes.push(newVal);
+            }
+
+            if (formData.surveyorOpinion && formData.surveyorOpinion.basisType === oldVal) {
+                formData.surveyorOpinion.basisType = newVal;
+            }
+
+            updateAllSurveyorBasisSelects();
+            var sel = document.querySelector('.m-s-basis');
+            if (sel) sel.value = newVal;
+            renderSurveyorBasisList();
+            alert('已成功將依據選項修改為：「' + newVal + '」！');
+        }
+
+        function deleteSurveyorBasisOption(idx) {
+            if (idx < 0 || idx >= surveyorBasisOptions.length) return;
+            var val = surveyorBasisOptions[idx];
+            if (!confirm('確定要刪除辦理依據選項：「' + val + '」嗎？')) return;
+
+            surveyorBasisOptions.splice(idx, 1);
+
+            if (formData.customSurveyorBasisTypes) {
+                var cIdx = formData.customSurveyorBasisTypes.indexOf(val);
+                if (cIdx >= 0) {
+                    formData.customSurveyorBasisTypes.splice(cIdx, 1);
+                }
+            }
+
+            updateAllSurveyorBasisSelects();
+            renderSurveyorBasisList();
+            alert('已成功刪除該依據選項！');
+        }
+
+                // --- 地價課計算依據選單管理 (新增、修改、刪除) ---
+        function updateAllValuerCalcTypeSelects() {
+            var sel = document.querySelector('.m-v-calc-type');
+            if (!sel) return;
+            var currentVal = sel.value;
+            sel.innerHTML = '';
+            valuerCalcTypeOptions.forEach(function(optText) {
+                var opt = document.createElement('option');
+                opt.value = optText;
+                opt.textContent = optText;
+                if (optText === currentVal) {
+                    opt.selected = true;
+                }
+                sel.appendChild(opt);
+            });
+            if (valuerCalcTypeOptions.indexOf(currentVal) < 0 && sel.options.length > 0) {
+                sel.value = valuerCalcTypeOptions[0];
+            }
+            onValuerCalcTypeChange(sel);
+        }
+
+        function renderValuerCalcTypeList() {
+            var container = document.getElementById('m-custom-valuer-calc-list');
+            if (!container) return;
+
+            var html = '';
+            valuerCalcTypeOptions.forEach(function(optText, idx) {
+                var isDefault = (optText === '實量' || optText === '稅籍' || optText === '工研院航照圖');
+                html += '<div style="display:flex; align-items:center; justify-content:space-between; background:#ffffff; padding:4px 8px; border:1px solid #bae6fd; border-radius:4px; margin-top:4px; font-size:12px;">' +
+                    '<span style="word-break:break-all;">' + (idx + 1) + '. ' + optText + (isDefault ? ' <span style="color:#64748b; font-size:11px;">(預設)</span>' : '') + '</span>' +
+                    '<div style="flex-shrink:0; margin-left:8px;">' +
+                    '<button type="button" class="btn" style="padding:1px 6px; font-size:11px; margin-right:4px;" onclick="editValuerCalcTypeOption(' + idx + ')">✏️ 修改</button>' +
+                    '<button type="button" class="btn" style="padding:1px 6px; font-size:11px; color:#dc2626; border-color:#fca5a5;" onclick="deleteValuerCalcTypeOption(' + idx + ')">🗑️ 刪除</button>' +
+                    '</div>' +
+                    '</div>';
+            });
+
+            if (valuerCalcTypeOptions.length === 0) {
+                html = '<div style="font-size:12px; color:#64748b; margin-top:4px;">尚無依據選項。</div>';
+            }
+
+            container.innerHTML = html;
+        }
+
+        function addNewValuerCalcTypeOption() {
+            var inp = document.getElementById('m-add-valuer-calc-input');
+            if (!inp) return;
+            var val = inp.value.trim();
+            if (!val) {
+                alert('請輸入新的計算依據選項！');
+                return;
+            }
+
+            if (valuerCalcTypeOptions.indexOf(val) >= 0) {
+                alert('該依據選項已存在於選單中！');
+                return;
+            }
+
+            valuerCalcTypeOptions.push(val);
+
+            if (!formData.customValuerCalcTypes) {
+                formData.customValuerCalcTypes = [];
+            }
+            if (formData.customValuerCalcTypes.indexOf(val) < 0) {
+                formData.customValuerCalcTypes.push(val);
+            }
+
+            updateAllValuerCalcTypeSelects();
+            var sel = document.querySelector('.m-v-calc-type');
+            if (sel) sel.value = val;
+            renderValuerCalcTypeList();
+            inp.value = '';
+            alert('已成功新增地價課計算依據：「' + val + '」！');
+        }
+
+        function editValuerCalcTypeOption(idx) {
+            if (idx < 0 || idx >= valuerCalcTypeOptions.length) return;
+            var oldVal = valuerCalcTypeOptions[idx];
+            var newVal = prompt('請輸入修訂後的地價課計算依據名稱：', oldVal);
+            if (!newVal) return;
+            newVal = newVal.trim();
+            if (!newVal || newVal === oldVal) return;
+
+            valuerCalcTypeOptions[idx] = newVal;
+
+            if (!formData.customValuerCalcTypes) formData.customValuerCalcTypes = [];
+            var cIdx = formData.customValuerCalcTypes.indexOf(oldVal);
+            if (cIdx >= 0) {
+                formData.customValuerCalcTypes[cIdx] = newVal;
+            } else {
+                formData.customValuerCalcTypes.push(newVal);
+            }
+
+            if (formData.landValuerOpinion && formData.landValuerOpinion.calcType === oldVal) {
+                formData.landValuerOpinion.calcType = newVal;
+            }
+
+            updateAllValuerCalcTypeSelects();
+            var sel = document.querySelector('.m-v-calc-type');
+            if (sel) sel.value = newVal;
+            renderValuerCalcTypeList();
+            alert('已成功將地價課計算依據修改為：「' + newVal + '」！');
+        }
+
+        function deleteValuerCalcTypeOption(idx) {
+            if (idx < 0 || idx >= valuerCalcTypeOptions.length) return;
+            var val = valuerCalcTypeOptions[idx];
+            if (!confirm('確定要刪除地價課計算依據選項：「' + val + '」嗎？')) return;
+
+            valuerCalcTypeOptions.splice(idx, 1);
+
+            if (formData.customValuerCalcTypes) {
+                var cIdx = formData.customValuerCalcTypes.indexOf(val);
+                if (cIdx >= 0) {
+                    formData.customValuerCalcTypes.splice(cIdx, 1);
+                }
+            }
+
+            updateAllValuerCalcTypeSelects();
+            renderValuerCalcTypeList();
+            alert('已成功刪除該依據選項！');
+        }
+
+        
+        // --- 地價課會勘紀錄表依據選單管理 (新增、修改、刪除) ---
+        function updateAllValuerRecordResultSelects() {
+            var sel = document.querySelector('.m-v-record-result');
+            if (!sel) return;
+            var currentVal = sel.value;
+            sel.innerHTML = '';
+            valuerRecordResultOptions.forEach(function(optText) {
+                var opt = document.createElement('option');
+                opt.value = optText;
+                opt.textContent = optText;
+                if (optText === currentVal) {
+                    opt.selected = true;
+                }
+                sel.appendChild(opt);
+            });
+            if (valuerRecordResultOptions.indexOf(currentVal) < 0 && sel.options.length > 0) {
+                sel.value = valuerRecordResultOptions[0];
+            }
+        }
+
+        function renderValuerRecordResultList() {
+            var container = document.getElementById('m-custom-valuer-record-result-list');
+            if (!container) return;
+
+            var html = '';
+            valuerRecordResultOptions.forEach(function(optText, idx) {
+                var isDefault = (optText === '會勘紀錄表會勘結果');
+                html += '<div style="display:flex; align-items:center; justify-content:space-between; background:#ffffff; padding:4px 8px; border:1px solid #bae6fd; border-radius:4px; margin-top:4px; font-size:12px;">' +
+                    '<span style="word-break:break-all;">' + (idx + 1) + '. ' + optText + (isDefault ? ' <span style="color:#64748b; font-size:11px;">(預設)</span>' : '') + '</span>' +
+                    '<div style="flex-shrink:0; margin-left:8px;">' +
+                    '<button type="button" class="btn" style="padding:1px 6px; font-size:11px; margin-right:4px;" onclick="editValuerRecordResultOption(' + idx + ')">✏️ 修改</button>' +
+                    '<button type="button" class="btn" style="padding:1px 6px; font-size:11px; color:#dc2626; border-color:#fca5a5;" onclick="deleteValuerRecordResultOption(' + idx + ')">🗑️ 刪除</button>' +
+                    '</div>' +
+                    '</div>';
+            });
+
+            if (valuerRecordResultOptions.length === 0) {
+                html = '<div style="font-size:12px; color:#64748b; margin-top:4px;">尚無選項。</div>';
+            }
+
+            container.innerHTML = html;
+        }
+
+        function addNewValuerRecordResultOption() {
+            var inp = document.getElementById('m-add-valuer-record-result-input');
+            if (!inp) return;
+            var val = inp.value.trim();
+            if (!val) {
+                alert('請輸入新的會勘依據文字！');
+                return;
+            }
+
+            if (valuerRecordResultOptions.indexOf(val) >= 0) {
+                alert('該選項已存在於選單中！');
+                return;
+            }
+
+            valuerRecordResultOptions.push(val);
+
+            if (!formData.customValuerRecordResultTypes) {
+                formData.customValuerRecordResultTypes = [];
+            }
+            if (formData.customValuerRecordResultTypes.indexOf(val) < 0) {
+                formData.customValuerRecordResultTypes.push(val);
+            }
+
+            updateAllValuerRecordResultSelects();
+            var sel = document.querySelector('.m-v-record-result');
+            if (sel) sel.value = val;
+            renderValuerRecordResultList();
+            inp.value = '';
+            alert('已成功新增會勘依據選項：「' + val + '」！');
+        }
+
+        function editValuerRecordResultOption(idx) {
+            if (idx < 0 || idx >= valuerRecordResultOptions.length) return;
+            var oldVal = valuerRecordResultOptions[idx];
+            var newVal = prompt('請輸入修訂後的會勘依據名稱：', oldVal);
+            if (!newVal) return;
+            newVal = newVal.trim();
+            if (!newVal || newVal === oldVal) return;
+
+            valuerRecordResultOptions[idx] = newVal;
+
+            if (!formData.customValuerRecordResultTypes) formData.customValuerRecordResultTypes = [];
+            var cIdx = formData.customValuerRecordResultTypes.indexOf(oldVal);
+            if (cIdx >= 0) {
+                formData.customValuerRecordResultTypes[cIdx] = newVal;
+            } else {
+                formData.customValuerRecordResultTypes.push(newVal);
+            }
+
+            if (formData.landValuerOpinion && formData.landValuerOpinion.recordResultType === oldVal) {
+                formData.landValuerOpinion.recordResultType = newVal;
+            }
+
+            updateAllValuerRecordResultSelects();
+            var sel = document.querySelector('.m-v-record-result');
+            if (sel) sel.value = newVal;
+            renderValuerRecordResultList();
+            alert('已成功將會勘依據選項修改為：「' + newVal + '」！');
+        }
+
+        function deleteValuerRecordResultOption(idx) {
+            if (idx < 0 || idx >= valuerRecordResultOptions.length) return;
+            var val = valuerRecordResultOptions[idx];
+            if (!confirm('確定要刪除會勘依據選項：「' + val + '」嗎？')) return;
+
+            valuerRecordResultOptions.splice(idx, 1);
+
+            if (formData.customValuerRecordResultTypes) {
+                var cIdx = formData.customValuerRecordResultTypes.indexOf(val);
+                if (cIdx >= 0) {
+                    formData.customValuerRecordResultTypes.splice(cIdx, 1);
+                }
+            }
+
+            updateAllValuerRecordResultSelects();
+            renderValuerRecordResultList();
+            alert('已成功刪除該依據選項！');
+        }
+
+        // --- 會勘意見 Modal（含有算式與地號自動連動計算）---
+        
+        function getSurveyorDefaultSuffix(basisType) {
+            if (basisType === '工研院航照圖') {
+                return '判讀建物面積為準辦理測量';
+            } else {
+                return '及會勘結果辦理測量';
+            }
+        }
+
+        function onSurveyorBasisChange(sel) {
+            var suffixInp = document.getElementById('m-s-basis-suffix');
+            if (!suffixInp) return;
+            suffixInp.value = getSurveyorDefaultSuffix(sel.value);
+        }
+
+        function getValuerDefaultSuffix(calcType) {
+            if (calcType === '工研院航照圖') {
+                return '判讀建物面積為準，計算面積為';
+            } else {
+                return '計算面積為';
+            }
+        }
+
+        function onValuerCalcTypeChange(sel) {
+            var suffixInp = document.getElementById('m-v-calc-suffix');
+            if (!suffixInp) return;
+            suffixInp.value = getValuerDefaultSuffix(sel.value);
+        }
+
+        function buildOpinionsModalHTML() {
+            var sOp = formData.surveyorOpinion || {};
+            var vOp = formData.landValuerOpinion || {};
+
+            var formattedLandText = getFormattedLandText();
+
+            var areaA = parseFloat(sOp.area || '51.45') || 0;
+            var calcB = parseFloat(vOp.calcResult || (areaA * 1.5).toFixed(2)) || 0;
+            var sumC = (areaA + calcB).toFixed(2);
+
+            var sSuffixVal = (sOp.basisSuffix !== undefined && sOp.basisSuffix !== '') ? sOp.basisSuffix : getSurveyorDefaultSuffix(sOp.basisType||'實量');
+            var vSuffixVal = (vOp.calcSuffix !== undefined && vOp.calcSuffix !== '') ? vOp.calcSuffix : getValuerDefaultSuffix(vOp.calcType||'實量');
+
+            var html = '<div class="form-group"><label style="font-size:14px; color:#1d4ed8;">【測量課會勘意見】</label>' +
+                '<div class="form-row">測量員簽章（供紙本簽章，線上留白）：<input type="text" id="m-s-sig" value="' + (formData.surveyorSig||'') + '" placeholder="（空白）" class="form-control" style="width:120px;"></div>' +
+                '<div class="form-row">一、本案為 ' + buildYearSelectHTML('m-s-y', sOp.year||'115') + ' 年 ' + buildMonthSelectHTML('m-s-m', sOp.month||'6') + ' 月 ' + buildDaySelectHTML('m-s-d', sOp.day||'22') + ' 日 成地複字第 <input type="text" id="m-s-no" value="' + (sOp.no||'057900') + '" class="form-control" style="width:80px;"> 號土地分割複丈案件。</div>' +
+                '<div class="form-row" style="align-items:center; flex-wrap:wrap; gap:4px;">二、經現場實測，本案 ' + makeSelectHTML('m-s-scope', sOp.scope||'部份', ['部份', '全部']) + ' 建物坐落 <strong style="color:#2563eb;">' + formattedLandText + '</strong> 之合法建物面積為 <input type="text" id="m-s-area" value="' + (sOp.area||'51.45') + '" class="form-control" style="width:80px; font-weight:bold; color:#1d4ed8;" oninput="onOpinionAreaChange()"> 平方公尺。(依 ' + makeSelectHTML('m-s-basis', sOp.basisType||'實量', surveyorBasisOptions, 'onchange="onSurveyorBasisChange(this)"') + ' <input type="text" id="m-s-basis-suffix" value="' + sSuffixVal + '" class="form-control" style="width:230px; font-weight:bold; color:#1e40af;" title="依據後段文字（切換選單自動連動，亦可手動修改）">)</div>' +
+                '<div style="margin:8px 0 12px 0; padding:10px 12px; background:#f0f9ff; border:1px dashed #0284c7; border-radius:6px;">' +
+                    '<div style="font-weight:bold; color:#0369a1; margin-bottom:6px; font-size:13px;">➕ 自訂「測量課辦理依據」下拉選單選項（免重做檔案，即增即用）：</div>' +
+                    '<div class="form-row" style="gap:6px; align-items:center;">' +
+                        '<input type="text" id="m-add-surveyor-basis-input" placeholder="輸入新依據選項 (如: 農林航測圖、使用執照...)" class="form-control" style="width:260px;"> ' +
+                        '<button type="button" class="btn btn-primary" style="padding:4px 10px; font-size:12px;" onclick="addNewSurveyorBasisOption()">＋ 加入選項</button>' +
+                    '</div>' +
+                    '<div style="margin-top:8px; font-weight:bold; font-size:12px; color:#0369a1;">現有辦理依據選項清單：</div>' +
+                    '<div id="m-custom-surveyor-basis-list"></div>' +
+                '</div>' +
+                '<div class="form-group" style="margin-top:8px;"><label>測量課額外意見項目（三、四...）：</label><div id="m-s-extra-list">';
+
+            (sOp.extraItems || []).forEach(function(ext) {
+                html += '<div class="form-row m-s-extra-row"><input type="text" value="' + ext + '" class="form-control m-s-extra-inp" style="width:420px;"><button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button></div>';
+            });
+            html += '</div><button type="button" class="btn-add-item" onclick="addModalSurveyorExtraRow()">+ 新增測量課額外意見</button></div>' +
+                '</div>';
+
+            html += '<hr style="margin:18px 0; border:none; border-top:1px solid #cbd5e1;"><div class="form-group"><label style="font-size:14px; color:#1d4ed8;">【地價課會勘意見】（已自動與測量課面積及土地地號連動）</label>' +
+                '<div class="form-row">地價人員簽章（供紙本簽章，線上留白）：<input type="text" id="m-v-sig" value="' + (formData.landValuerSig||'') + '" placeholder="（空白）" class="form-control" style="width:120px;"></div>' +
+                '<div class="form-row" style="align-items:center; flex-wrap:wrap; gap:4px;">一、本案依 ' + buildYearSelectHTML('m-v-y', vOp.year||'115') + ' 年 ' + buildMonthSelectHTML('m-v-m', vOp.month||'5') + ' 月 ' + buildDaySelectHTML('m-v-d', vOp.day||'22') + ' 日 ' + makeSelectHTML('m-v-record-result', vOp.recordResultType||'會勘紀錄表會勘結果', valuerRecordResultOptions) + '，合法建物 ' + makeSelectHTML('m-v-scope', vOp.scope||'部份', ['部份', '全部']) + ' 坐落 <strong style="color:#2563eb;">' + formattedLandText + '</strong>，依 ' + makeSelectHTML('m-v-calc-type', vOp.calcType||'實量', valuerCalcTypeOptions, 'onchange="onValuerCalcTypeChange(this)"') + ' <input type="text" id="m-v-calc-suffix" value="' + vSuffixVal + '" class="form-control" style="width:250px; font-weight:bold; color:#1e40af;" title="依據後段文字（切換選單自動連動，亦可手動修改）"> <input type="text" id="m-v-areaA" value="' + (vOp.areaA||sOp.area||'51.45') + '" class="form-control" style="width:80px; font-weight:bold; color:#1d4ed8;" oninput="onOpinionAreaChange()"> 平方公尺。</div>' +
+                '<div style="margin:8px 0 12px 0; padding:10px 12px; background:#f0f9ff; border:1px dashed #0284c7; border-radius:6px;">' +
+                    '<div style="font-weight:bold; color:#0369a1; margin-bottom:6px; font-size:13px;">➕ 自訂「會勘紀錄依據（會勘紀錄表會勘結果...）」下拉選單選項（免重做檔案，即增即用）：</div>' +
+                    '<div class="form-row" style="gap:6px; align-items:center;">' +
+                        '<input type="text" id="m-add-valuer-record-result-input" placeholder="輸入新會勘依據 (如: 專案小組審查結果、現況勘查成果...)" class="form-control" style="width:280px;"> ' +
+                        '<button type="button" class="btn btn-primary" style="padding:4px 10px; font-size:12px;" onclick="addNewValuerRecordResultOption()">＋ 加入選項</button>' +
+                    '</div>' +
+                    '<div style="margin-top:8px; font-weight:bold; font-size:12px; color:#0369a1;">現有會勘依據選項清單：</div>' +
+                    '<div id="m-custom-valuer-record-result-list"></div>' +
+                '</div>' +
+                '<div style="margin:8px 0 12px 0; padding:10px 12px; background:#f0f9ff; border:1px dashed #0284c7; border-radius:6px;">' +
+                    '<div style="font-weight:bold; color:#0369a1; margin-bottom:6px; font-size:13px;">➕ 自訂「地價課計算依據」下拉選單選項（免重做檔案，即增即用）：</div>' +
+                    '<div class="form-row" style="gap:6px; align-items:center;">' +
+                        '<input type="text" id="m-add-valuer-calc-input" placeholder="輸入新計算依據 (如: 稅籍證明、農林航測圖...)" class="form-control" style="width:260px;"> ' +
+                        '<button type="button" class="btn btn-primary" style="padding:4px 10px; font-size:12px;" onclick="addNewValuerCalcTypeOption()">＋ 加入選項</button>' +
+                    '</div>' +
+                    '<div style="margin-top:8px; font-weight:bold; font-size:12px; color:#0369a1;">現有計算依據選項清單：</div>' +
+                    '<div id="m-custom-valuer-calc-list"></div>' +
+                '</div>' +
+                '<div class="form-row">二、反推法定空地面積為：<input type="text" id="m-v-calc" value="' + calcB + '" class="form-control" style="width:80px; font-weight:bold; color:#16a34a;" oninput="updateOpinionCalcPreview()"> 平方公尺 (預設以建物面積 × 1.5 倍自動計算)。</div>' +
+                '<div class="form-group" style="margin-top:8px;"><label>地價課額外意見項目（三、四...）：</label><div id="m-v-extra-list">';
+
+            (vOp.extraItems || []).forEach(function(ext) {
+                html += '<div class="form-row m-v-extra-row"><input type="text" value="' + ext + '" class="form-control m-v-extra-inp" style="width:420px;"><button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button></div>';
+            });
+            html += '</div><button type="button" class="btn-add-item" onclick="addModalLandValuerExtraRow()">+ 新增地價課額外意見</button></div>' +
+                '</div>';
+
+            html += '<div style="margin-top:15px; padding:10px 14px; background:#f0fdf4; border:1px solid #86efac; border-radius:8px; font-size:13px;">' +
+                '<strong>⚡ 算式與會勘結論自動連動預覽：</strong><br>' +
+                '合法建物面積 (<span id="preview-area-a">' + areaA + '</span>) ＋ 法定空地 (<span id="preview-area-b">' + calcB + '</span>) ＝ 認定總面積 <strong id="preview-area-sum" style="color:#16a34a; font-size:14px;">' + sumC + '</strong> 平方公尺。<br>' +
+                '<span style="color:#64748b; font-size:12px;">（儲存後，會勘結論第 1 條會自動連動同步此數字與完整算式！）</span>' +
+                '</div>';
+
+            return html;
+        }
+
+        function onOpinionAreaChange() {
+            var sAreaEl = document.getElementById('m-s-area');
+            var vAreaEl = document.getElementById('m-v-areaA');
+            var calcEl = document.getElementById('m-v-calc');
+
+            var val = parseFloat(sAreaEl ? sAreaEl.value : '0') || 0;
+            if (vAreaEl) vAreaEl.value = val;
+
+            var autoB = parseFloat((val * 1.5).toFixed(2)) || 0;
+            if (calcEl) calcEl.value = autoB;
+
+            updateOpinionCalcPreview();
+        }
+
+        function updateOpinionCalcPreview() {
+            var sAreaEl = document.getElementById('m-s-area');
+            var calcEl = document.getElementById('m-v-calc');
+
+            var a = parseFloat(sAreaEl ? sAreaEl.value : '0') || 0;
+            var b = parseFloat(calcEl ? calcEl.value : '0') || 0;
+            var sum = (a + b).toFixed(2);
+
+            var elA = document.getElementById('preview-area-a');
+            var elB = document.getElementById('preview-area-b');
+            var elSum = document.getElementById('preview-area-sum');
+
+            if (elA) elA.textContent = a;
+            if (elB) elB.textContent = b;
+            if (elSum) elSum.textContent = sum;
+        }
+
+        function addModalSurveyorExtraRow() {
+            var div = document.createElement('div');
+            div.className = 'form-row m-s-extra-row';
+            div.innerHTML = '<input type="text" value="" placeholder="意見內容" class="form-control m-s-extra-inp" style="width:420px;"><button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button>';
+            document.getElementById('m-s-extra-list').appendChild(div);
+        }
+
+        function addModalLandValuerExtraRow() {
+            var div = document.createElement('div');
+            div.className = 'form-row m-v-extra-row';
+            div.innerHTML = '<input type="text" value="" placeholder="意見內容" class="form-control m-v-extra-inp" style="width:420px;"><button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button>';
+            document.getElementById('m-v-extra-list').appendChild(div);
+        }
+
+        // --- 會勘結論 Modal ---
+        function buildConclusionModalHTML() {
+            var html = '<div class="form-group"><label>會勘結論項目列表：</label><div id="m-conclusion-list">';
+            (formData.conclusionItems || []).forEach(function(text) {
+                html += '<div class="form-row m-conclusion-row"><input type="text" value="' + text + '" class="form-control m-conclusion-inp" style="width:480px;"><button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button></div>';
+            });
+            html += '</div><button type="button" class="btn-add-item" onclick="addModalConclusionRow()">+ 新增結論條目</button></div>';
+            return html;
+        }
+
+        function addModalConclusionRow() {
+            var div = document.createElement('div');
+            div.className = 'form-row m-conclusion-row';
+            div.innerHTML = '<input type="text" value="" placeholder="結論內容" class="form-control m-conclusion-inp" style="width:480px;"><button type="button" class="btn-del-item" onclick="this.parentNode.remove()">✕</button>';
+            document.getElementById('m-conclusion-list').appendChild(div);
+        }
+
+        // --- 課長 Modal ---
+        function buildChiefModalHTML() {
+            return '<div class="form-group"><label>課長簽章（供紙本蓋章，線上留白）：</label>' +
+                '<input type="text" id="m-chief-sig" value="' + (formData.sectionChiefSig||'') + '" placeholder="（空白）" class="form-control" style="width:200px;">' +
+                '</div>';
+        }
+
+        // --- 儲存 Modal 編輯並更新主視圖 ---
+        function saveModalAndRender() {
+            var type = activeModalType;
+            if (type === 'receipt') {
+                var rows = document.querySelectorAll('.m-receipt-row');
+                formData.receiptItems = [];
+                rows.forEach(function(r) {
+                    formData.receiptItems.push({
+                        year: r.querySelector('.m-r-y').value || '',
+                        month: r.querySelector('.m-r-m').value || '',
+                        day: r.querySelector('.m-r-d').value || '',
+                        no: r.querySelector('.m-r-no').value || ''
+                    });
+                });
+            } else if (type === 'measureDate') {
+                formData.measureDate = {
+                    year: document.querySelector('.m-mdate-y').value || '',
+                    month: document.querySelector('.m-mdate-m').value || '',
+                    day: document.querySelector('.m-mdate-d').value || ''
+                };
+            } else if (type === 'ownerAgent') {
+                formData.owners = Array.from(document.querySelectorAll('.m-owner-inp')).map(function(i){ return i.value; }).filter(Boolean);
+                var typeSel = document.getElementById('m-agent-type-sel');
+                formData.agentType = typeSel ? typeSel.value : '代理人';
+                formData.agents = Array.from(document.querySelectorAll('.m-agent-inp')).map(function(i){ return i.value; }).filter(Boolean);
+            } else if (type === 'landHouse') {
+                formData.landItems = [];
+                document.querySelectorAll('.m-land-row').forEach(function(r) {
+                    var subSel = r.querySelector('.m-land-sub');
+                    var subVal = (subSel && subSel.style.display !== 'none') ? subSel.value : '(無小段)';
+                    formData.landItems.push({
+                        town: r.querySelector('.m-land-town').value,
+                        section: r.querySelector('.m-land-sec').value,
+                        subsection: subVal,
+                        landNo: r.querySelector('.m-land-no').value
+                    });
+                });
+                formData.houseItems = [];
+                document.querySelectorAll('.m-house-row').forEach(function(r) {
+                    var cityInp = r.querySelector('.m-house-city');
+                    formData.houseItems.push({
+                        city: cityInp ? cityInp.value : '臺東縣',
+                        town: r.querySelector('.m-house-town').value,
+                        detail: r.querySelector('.m-house-detail').value
+                    });
+                });
+            } else if (type === 'proof') {
+                formData.proofItems = [];
+                document.querySelectorAll('.m-proof-row').forEach(function(r) {
+                    formData.proofItems.push({
+                        type: r.querySelector('.m-proof-type').value,
+                        detail: r.querySelector('.m-proof-detail').value
+                    });
+                });
+            } else if (type === 'sketch') {
+                // Sketch modal handled live preview
+            } else if (type === 'notes') {
+                formData.noteItems = [];
+                document.querySelectorAll('.m-note-row').forEach(function(r) {
+                    formData.noteItems.push({
+                        template: r.querySelector('.m-note-tpl').value,
+                        detail: r.querySelector('.m-note-detail').value
+                    });
+                });
+            } else if (type === 'opinions') {
+                formData.surveyorSig = document.getElementById('m-s-sig').value;
+                if (!formData.surveyorOpinion) formData.surveyorOpinion = {};
+                formData.surveyorOpinion.year = document.querySelector('.m-s-y').value;
+                formData.surveyorOpinion.month = document.querySelector('.m-s-m').value;
+                formData.surveyorOpinion.day = document.querySelector('.m-s-d').value;
+                formData.surveyorOpinion.no = document.getElementById('m-s-no').value;
+                formData.surveyorOpinion.scope = document.querySelector('.m-s-scope').value;
+                formData.surveyorOpinion.area = document.getElementById('m-s-area').value;
+                formData.surveyorOpinion.basisType = document.querySelector('.m-s-basis').value;
+                var sSuffixEl = document.getElementById('m-s-basis-suffix');
+                if (sSuffixEl) formData.surveyorOpinion.basisSuffix = sSuffixEl.value;
+                formData.surveyorOpinion.extraItems = Array.from(document.querySelectorAll('.m-s-extra-inp')).map(function(i){ return i.value; }).filter(Boolean);
+
+                formData.landValuerSig = document.getElementById('m-v-sig').value;
+                if (!formData.landValuerOpinion) formData.landValuerOpinion = {};
+                formData.landValuerOpinion.year = document.querySelector('.m-v-y').value;
+                formData.landValuerOpinion.month = document.querySelector('.m-v-m').value;
+                formData.landValuerOpinion.day = document.querySelector('.m-v-d').value;
+                formData.landValuerOpinion.scope = document.querySelector('.m-v-scope').value;
+                var recSel = document.querySelector('.m-v-record-result');
+                formData.landValuerOpinion.recordResultType = recSel ? recSel.value : '會勘紀錄表會勘結果';
+                formData.landValuerOpinion.calcType = document.querySelector('.m-v-calc-type').value;
+                var vSuffixEl = document.getElementById('m-v-calc-suffix');
+                if (vSuffixEl) formData.landValuerOpinion.calcSuffix = vSuffixEl.value;
+                formData.landValuerOpinion.areaA = document.getElementById('m-v-areaA').value;
+                formData.landValuerOpinion.calcResult = document.getElementById('m-v-calc').value;
+                formData.landValuerOpinion.extraItems = Array.from(document.querySelectorAll('.m-v-extra-inp')).map(function(i){ return i.value; }).filter(Boolean);
+
+                // ⭐ 自動同步與更新「會勘結論」第一條連動數字算式 ⭐
+                var aNum = parseFloat(formData.surveyorOpinion.area || '0') || 0;
+                var bNum = parseFloat(formData.landValuerOpinion.calcResult || '0') || 0;
+                var sumNum = (aNum + bNum).toFixed(2);
+
+                var syncedConclusion = '1. 會勘結果認定合法建物加計法定空地面積為：' + aNum + ' + ' + bNum + ' = ' + sumNum + ' 平方公尺。';
+                if (!Array.isArray(formData.conclusionItems) || formData.conclusionItems.length === 0) {
+                    formData.conclusionItems = [syncedConclusion];
+                } else {
+                    formData.conclusionItems[0] = syncedConclusion;
+                }
+
+            } else if (type === 'conclusion') {
+                formData.conclusionItems = Array.from(document.querySelectorAll('.m-conclusion-inp')).map(function(i){ return i.value; }).filter(Boolean);
+            } else if (type === 'chief') {
+                formData.sectionChiefSig = document.getElementById('m-chief-sig').value;
+            } else if (type === 'basis') {
+                var newBasis = [];
+                if (Array.isArray(formData.basisList) && formData.basisList[0] && formData.basisList[0].type === 'fixed') {
+                    newBasis.push(formData.basisList[0]);
+                }
+                document.querySelectorAll('.m-basis-row').forEach(function(r) {
+                    var pInp = r.querySelector('.m-b-prefix');
+                    newBasis.push({
+                        type: 'editable',
+                        dept: r.querySelector('.m-b-dept').value,
+                        year: r.querySelector('.m-b-y').value,
+                        month: r.querySelector('.m-b-m').value,
+                        day: r.querySelector('.m-b-d').value,
+                        prefix: pInp ? pInp.value : '府地用',
+                        prefix: r.querySelector('.m-b-prefix') ? r.querySelector('.m-b-prefix').value : '府地用', no: r.querySelector('.m-b-no').value
+                    });
+                });
+                formData.basisList = newBasis;
+            }
+
+            renderMainView();
+            closeModal();
+        }
+
+        // ==================== 匯出 / 匯入功能 ====================
+        function exportDOCX() {
+            var landTxt = (typeof getFormattedLandText === "function") ? getFormattedLandText() : "紀錄表";
+            var defaultName = "面積認定範圍紀錄表_" + landTxt + ".doc";
+            var fileName = prompt("【匯出 DOCX/Word 檔】請輸入儲存檔案名稱：", defaultName);
+            if (!fileName) return;
+            fileName = fileName.trim();
+            if (!fileName) return;
+            if (!fileName.toLowerCase().endsWith(".doc") && !fileName.toLowerCase().endsWith(".docx")) {
+                fileName += ".doc";
+            }
+
+            var pageEl = document.querySelector('.paper-page');
+            if (!pageEl) return;
+            var clone = pageEl.cloneNode(true);
+            var noPrints = clone.querySelectorAll('.no-print-btn, .btn-edit-section, .sketch-zoom-toolbar');
+            noPrints.forEach(function(el) { el.remove(); });
+            clone.removeAttribute('contenteditable');
+            clone.querySelectorAll('*').forEach(function(el) { el.removeAttribute('contenteditable'); });
+
+            var header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>" +
+                "<head><meta charset='utf-8'><title>臺東縣成功地政事務所面積認定範圍紀錄表</title>" +
+                "<style>" +
+                "@page WordSection1 { size: 595.3pt 841.9pt; margin: 28.3pt 34.0pt 28.3pt 34.0pt; }" +
+                "div.WordSection1 { page: WordSection1; }" +
+                "body { font-family: 'DFKai-SB', '標楷體', 'Microsoft JhengHei', serif; font-size: 11pt; color: #000; }" +
+                ".header-title-line1 { text-align: center; font-size: 15pt; font-weight: bold; }" +
+                ".header-title-line2 { text-align: center; font-size: 15pt; font-weight: bold; margin-bottom: 12pt; }" +
+                "table { border-collapse: collapse; width: 100%; border: 1.5pt solid #000; font-size: 10.5pt; }" +
+                "td, th { border: 1pt solid #000; padding: 6pt 7pt; vertical-align: middle; }" +
+                ".sig-section { padding: 45pt 20pt 10pt 0; text-align: right; font-weight: bold; font-size: 15pt; }" +
+                "</style></head><body><div class='WordSection1'>" +
+                clone.innerHTML +
+                "</div></body></html>";
+
+            var blob = new Blob(['\ufeff' + header], { type: 'application/msword;charset=utf-8' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function exportJSON() {
+            var landTxt = (typeof getFormattedLandText === "function") ? getFormattedLandText() : "紀錄表";
+            var defaultName = "面積認定紀錄表備份_" + landTxt + ".json";
+            var fileName = prompt("【匯出 JSON 備份檔】請輸入儲存檔案名稱：", defaultName);
+            if (!fileName) return;
+            fileName = fileName.trim();
+            if (!fileName) return;
+            if (!fileName.toLowerCase().endsWith(".json")) fileName += ".json";
+
+            var dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(formData, null, 2));
+            var downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", fileName);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function triggerImportJSON() {
+            document.getElementById('json-file-input').click();
+        }
+
+        function importJSON(event) {
+            var file = event.target.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    var data = JSON.parse(e.target.result);
+                    formData = Object.assign(formData, data);
+                    renderMainView();
+                    alert('JSON 資料匯入成功！');
+                } catch (err) {
+                    alert('匯入失敗：JSON 格式錯誤。' + err.message);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function resetAllData() {
+            if (confirm('確定要清空資料嗎？')) {
+                formData.owners = [];
+                formData.agents = [];
+                var defTown = townOptions[0] || '長濱鄉';
+                formData.landItems = [{ town: defTown, section: '', subsection: '', landNo: '' }];
+                formData.houseItems = [{ city: '臺東縣', town: defTown, detail: '' }];
+                formData.proofItems = [];
+                formData.noteItems = [];
+                formData.sketchImage = '';
+                renderMainView();
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', function() {
+            renderMainView();
+        });
+    </script>
+</body>
+</html>
