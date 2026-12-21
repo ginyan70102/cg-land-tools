@@ -4133,35 +4133,97 @@
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
             const faresMap = data && data.fares ? data.fares : data;
+            const updatedLabel = (data && data.updatedAt) ? data.updatedAt : new Date().toLocaleDateString('zh-TW');
             let count = 0;
+            const changedList = [];
+
             Object.keys(faresMap || {}).forEach(function (key) {
                 const val = faresMap[key];
                 const price = typeof val === 'number' ? val : (val && typeof val.price === 'number' ? val.price : null);
-                if (price !== null && price >= 0) {
-                    const prev = userSavedFares[key] || {};
-                    userSavedFares[key] = {
-                        price: price,
-                        time: (data && data.updatedAt) ? data.updatedAt : new Date().toLocaleDateString('zh-TW'),
-                        name: (val && val.name) ? val.name : (prev.name || key.replace('_', ' ➔ '))
-                    };
-                    const parts = key.split('_');
-                    if (parts.length === 2) {
-                        const rev = parts[1] + '_' + parts[0];
-                        const prevRev = userSavedFares[rev] || {};
-                        userSavedFares[rev] = {
-                            price: price,
-                            time: userSavedFares[key].time,
-                            name: prevRev.name || (parts[1] + ' ➔ ' + parts[0])
-                        };
-                    }
-                    count++;
+                if (price === null || price < 0) return;
+
+                const parts = key.split('_');
+                const segName = (val && val.name) ? val.name : key.replace('_', ' ➔ ');
+                const oldPrice = (userSavedFares[key] && typeof userSavedFares[key].price === 'number')
+                    ? userSavedFares[key].price
+                    : null;
+
+                if (oldPrice !== null && oldPrice !== price) {
+                    changedList.push(segName + '：$' + oldPrice + ' ➔ $' + price);
                 }
+
+                if (parts.length === 2) {
+                    // 同步更新 userSavedFares（含反向）與所有 userCustomRouteSegments（修正使用者誤輸入的金額）
+                    const normA = (typeof normStation === 'function') ? normStation(parts[0]) : parts[0];
+                    const normB = (typeof normStation === 'function') ? normStation(parts[1]) : parts[1];
+                    const k1 = normA + '_' + normB;
+                    const k2 = normB + '_' + normA;
+
+                    userSavedFares[key] = { price: price, time: updatedLabel, name: segName };
+                    userSavedFares[k1] = { price: price, time: updatedLabel, name: segName };
+                    userSavedFares[k2] = { price: price, time: updatedLabel, name: (parts[1] + ' ➔ ' + parts[0]) };
+
+                    if (userCustomRouteSegments && typeof userCustomRouteSegments === 'object') {
+                        Object.keys(userCustomRouteSegments).forEach(function (rKey) {
+                            const segs = userCustomRouteSegments[rKey];
+                            if (Array.isArray(segs)) {
+                                segs.forEach(function (s) {
+                                    let kA = s.keyA, kB = s.keyB;
+                                    if ((!kA || !kB) && s.name) {
+                                        const pts = s.name.split(/➔|->|至|-/);
+                                        if (pts.length >= 2) { kA = pts[0].trim(); kB = pts[1].trim(); }
+                                    }
+                                    const sA = (typeof normStation === 'function') ? normStation(kA || s.name) : (kA || s.name);
+                                    const sB = (typeof normStation === 'function') ? normStation(kB || s.name) : (kB || s.name);
+                                    if ((sA && sA === normA && sB && sB === normB) || (sA && sA === normB && sB && sB === normA)) {
+                                        if (typeof s.price === 'number' && s.price !== price) {
+                                            const msg = (s.name || segName) + '：$' + s.price + ' ➔ $' + price;
+                                            if (changedList.indexOf(msg) === -1) changedList.push(msg);
+                                        }
+                                        s.price = price;
+                                        if (s.info) {
+                                            s.info.price = price;
+                                            s.info.statusHtml = '<span class="status-badge badge-checked">已同步 (' + updatedLabel + ')</span>';
+                                        }
+                                    }
+                                });
+                            }
+                        });
+                    }
+                } else {
+                    userSavedFares[key] = { price: price, time: updatedLabel, name: segName };
+                }
+                count++;
             });
+
             if (count > 0) {
                 saveFaresToStorage();
                 if (typeof onFareStationChange === 'function') onFareStationChange();
-                const updatedLabel = (data && data.updatedAt) ? ('（更新日期：' + data.updatedAt + '）') : '';
-                if (statusEl) statusEl.innerHTML = '<span style="color:#15803d; font-weight:bold;">✅ 已同步 ' + count + ' 條雲端票價' + updatedLabel + '！</span>';
+
+                // 同步刷新 Modal 上的試算金額顯示
+                const info = document.getElementById('fareLookupRouteInfo');
+                const originSel = document.getElementById('fareOrigin');
+                const destSel = document.getElementById('fareDest');
+                const summary = document.getElementById('fareSummary');
+                if (info) {
+                    const originText = originSel && originSel.selectedOptions[0] ? originSel.selectedOptions[0].text : '起點';
+                    const destText = destSel && destSel.selectedOptions[0] ? destSel.selectedOptions[0].text : '終點';
+                    const sumText = summary ? summary.textContent : '';
+                    info.innerHTML = '<div><strong>目前選擇路線：</strong>' + originText + ' ➔ ' + destText + '</div>' +
+                                     '<div style="margin-top:4px;"><strong>系統目前試算：</strong>' + sumText + '</div>';
+                }
+
+                if (statusEl) {
+                    let msg = '<span style="color:#15803d; font-weight:bold;">✅ 已同步 ' + count + ' 條雲端票價（更新日期：' + updatedLabel + '）！</span>';
+                    if (changedList.length > 0) {
+                        const preview = changedList.slice(0, 6).join('<br>• ');
+                        const more = changedList.length > 6 ? '<br>• ...等共 ' + changedList.length + ' 處已修正' : '';
+                        msg += '<div style="margin-top:6px; padding:6px 10px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; color:#166534;"><strong>已自動修正以下金額：</strong><br>• ' + preview + more + '</div>';
+                    } else {
+                        msg += '<div style="margin-top:4px; color:#475569;">所有票價皆已與雲端 <code>fares.json</code> 一致。</div>';
+                    }
+                    statusEl.innerHTML = msg;
+                }
             } else {
                 if (statusEl) statusEl.innerHTML = '<span style="color:#b45309;">⚠️ 已讀取到 fares.json，但未發現可套用的票價資料。</span>';
             }
