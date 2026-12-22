@@ -336,11 +336,15 @@ def main() -> int:
         found_price = None
         found_label = ""
         for rec in bus_cache[route]:
-            if str(rec.get("RouteName", {}).get("Zh_tw", "")) != route:
+            rn_raw = rec.get("RouteName")
+            rn_str = rn_raw.get("Zh_tw", "") if isinstance(rn_raw, dict) else str(rn_raw or "")
+            if rn_str != route:
                 continue
             for od in rec.get("ODFares", []):
-                o_name = (od.get("OriginStop") or {}).get("StopName", {}).get("Zh_tw", "")
-                d_name = (od.get("DestinationStop") or {}).get("StopName", {}).get("Zh_tw", "")
+                o_raw = (od.get("OriginStop") or {}).get("StopName")
+                d_raw = (od.get("DestinationStop") or {}).get("StopName")
+                o_name = o_raw.get("Zh_tw", "") if isinstance(o_raw, dict) else str(o_raw or "")
+                d_name = d_raw.get("Zh_tw", "") if isinstance(d_raw, dict) else str(d_raw or "")
                 hit_fwd = match_kw(o_name, tgt["from_kw"]) and match_kw(d_name, tgt["to_kw"])
                 hit_rev = match_kw(o_name, tgt["to_kw"]) and match_kw(d_name, tgt["from_kw"])
                 if not (hit_fwd or hit_rev):
