@@ -329,9 +329,6 @@ def main() -> int:
                 data = fetch_json(url, token)
                 bus_cache[route] = data if isinstance(data, list) else []
                 print(f"Loaded {len(bus_cache[route])} RouteFare records for bus {route}.")
-                if bus_cache[route]:
-                    sample = bus_cache[route][0]
-                    print(f"DEBUG {route} keys={list(sample.keys())} routeName={sample.get('RouteName')} sampleOD={str((sample.get('ODFares') or sample.get('StageFares') or [])[:1])[:300]}")
             except Exception as exc:
                 print(f"WARN: Failed to fetch bus {route} fares: {exc}")
                 bus_cache[route] = []
@@ -343,9 +340,11 @@ def main() -> int:
             rn_str = rn_raw.get("Zh_tw", "") if isinstance(rn_raw, dict) else str(rn_raw or "")
             if rn_str != route:
                 continue
-            for od in rec.get("ODFares", []):
-                o_raw = (od.get("OriginStop") or {}).get("StopName")
-                d_raw = (od.get("DestinationStop") or {}).get("StopName")
+            for od in (rec.get("StageFares") or rec.get("ODFares") or []):
+                o_obj = od.get("OriginStage") or od.get("OriginStop") or {}
+                d_obj = od.get("DestinationStage") or od.get("DestinationStop") or {}
+                o_raw = o_obj.get("StopName")
+                d_raw = d_obj.get("StopName")
                 o_name = o_raw.get("Zh_tw", "") if isinstance(o_raw, dict) else str(o_raw or "")
                 d_name = d_raw.get("Zh_tw", "") if isinstance(d_raw, dict) else str(d_raw or "")
                 hit_fwd = match_kw(o_name, tgt["from_kw"]) and match_kw(d_name, tgt["to_kw"])
