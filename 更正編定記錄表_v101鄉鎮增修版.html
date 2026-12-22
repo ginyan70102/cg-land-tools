@@ -706,41 +706,41 @@
         var formData = {
             basisList: [
                 { type: 'fixed', text: '內政部 91 年 12 月 2 日內授中辦字第 0910017913 號函。' },
-                { type: 'editable', dept: '臺東縣政府', year: '115', month: '1', day: '18', prefix: '府地用', no: '1150118181' }
+                { type: 'editable', dept: '臺東縣政府', year: '115', month: '1', day: '1', prefix: '府地用', no: '115000XXXX' }
             ],
             receiptItems: [
-                { year: '114', month: '12', day: '9', no: '1140005819' }
+                { year: '114', month: '12', day: '1', no: '114000XXXX' }
             ],
-            measureDate: { year: '114', month: '12', day: '9' },
-            owners: ['賴忠誠'],
+            measureDate: { year: '114', month: '12', day: '1' },
+            owners: ['王○○'],
             agentType: '代理人',
-            agents: ['田雪蓉'],
+            agents: ['陳○○'],
             landItems: [
-                { town: '長濱鄉', section: '烏石鼻段', subsection: '(無小段)', landNo: '1297' }
+                { town: '成功鎮', section: '成功段', subsection: '(無小段)', landNo: '○○○' }
             ],
             houseItems: [
-                { city: '臺東縣', town: '長濱鄉', detail: '寧埔村膽𫆳5之1號' }
+                { city: '臺東縣', town: '成功鎮', detail: '○○里○○路○○號' }
             ],
             proofItems: [
-                { type: '戶籍證明文件', detail: '65.1.22' },
-                { type: '稅籍證明', detail: '71.7 起課 稅籍編號 0806108000' },
-                { type: '航照圖', detail: '74.10.12 農林航測圖' }
+                { type: '戶籍證明文件', detail: '○○.○.○○' },
+                { type: '稅籍證明', detail: '○○.○ 起課 稅籍編號 XXXXXXXXXX' },
+                { type: '航照圖', detail: '○○.○○.○○ 農林航測圖' }
             ],
             sketchImage: '',
             sketchWidthPx: 380, // 以絕對像素控制顯示寬度，100% 解決百分比被表格吃掉的問題
             noteItems: [
-                { template: '黑色斜線部份為合法房屋坐落位置：依實量計算面積為', detail: '51.45' }
+                { template: '黑色斜線部份為合法房屋坐落位置：依實量計算面積為', detail: '○○.○○' }
             ],
             surveyorSig: '',
             surveyorOpinion: {
-                year: '115', month: '6', day: '22', no: '057900', scope: '部份', area: '51.45', basisType: '實量', basisSuffix: '及會勘結果辦理測量', extraItems: []
+                year: '115', month: '○', day: '○', no: 'XXXXXX', scope: '部份', area: '○○.○○', basisType: '實量', basisSuffix: '及會勘結果辦理測量', extraItems: []
             },
             landValuerSig: '',
             landValuerOpinion: {
-                year: '115', month: '5', day: '22', recordResultType: '會勘紀錄表會勘結果', scope: '部份', calcType: '實量', calcSuffix: '計算面積為', areaA: '51.45', calcResult: '77.18', extraItems: []
+                year: '115', month: '○', day: '○', recordResultType: '會勘紀錄表會勘結果', scope: '部份', calcType: '實量', calcSuffix: '計算面積為', areaA: '○○.○○', calcResult: '○○.○○', extraItems: []
             },
             conclusionItems: [
-                '1. 會勘結果認定合法建物加計法定空地面積為：51.45 + 77.18 = 128.63 平方公尺。'
+                '1. 會勘結果認定合法建物加計法定空地面積為：○○.○○ + ○○.○○ = ○○○.○○ 平方公尺。'
             ],
             sectionChiefSig: ''
         };
@@ -926,7 +926,7 @@
         // 取得動態連動格式化土地地號文字（支援多筆跨地號）
         function getFormattedLandText() {
             if (!Array.isArray(formData.landItems) || formData.landItems.length === 0) {
-                return '長濱鄉烏石鼻段1297地號';
+                return '成功鎮成功段○○○地號';
             }
             var texts = [];
             formData.landItems.forEach(function(item) {
@@ -1216,8 +1216,8 @@
 
             var sOp = formData.surveyorOpinion || {};
             var sSuffix = (sOp.basisSuffix !== undefined && sOp.basisSuffix !== '') ? sOp.basisSuffix : getSurveyorDefaultSuffix(sOp.basisType || '實量');
-            var surveyorHTML = '<div style="margin-bottom:4px;">一、本案為 ' + (sOp.year||'115') + '年 ' + (sOp.month||'6') + '月 ' + (sOp.day||'22') + '日 成地複字第 <span class="render-val">' + (sOp.no||'057900') + '</span> 號土地分割複丈案件。</div>' +
-                '<div>二、經現場實測，本案 ' + (sOp.scope||'部份') + ' 建物坐落 <strong>' + formattedLandText + '</strong> 之合法建物面積為 <span class="render-val">' + (sOp.area||'51.45') + '</span> 平方公尺。(依 ' + (sOp.basisType||'實量') + ' ' + sSuffix + ')</div>';
+            var surveyorHTML = '<div style="margin-bottom:4px;">一、本案為 ' + (sOp.year||'115') + '年 ' + (sOp.month||'○') + '月 ' + (sOp.day||'○') + '日 成地複字第 <span class="render-val">' + (sOp.no||'XXXXXX') + '</span> 號土地分割複丈案件。</div>' +
+                '<div>二、經現場實測，本案 ' + (sOp.scope||'部份') + ' 建物坐落 <strong>' + formattedLandText + '</strong> 之合法建物面積為 <span class="render-val">' + (sOp.area||'○○.○○') + '</span> 平方公尺。(依 ' + (sOp.basisType||'實量') + ' ' + sSuffix + ')</div>';
             if (Array.isArray(sOp.extraItems)) {
                 sOp.extraItems.forEach(function(text, idx) {
                     var zhNums = ['三', '四', '五', '六'];
@@ -1229,8 +1229,8 @@
             var vOp = formData.landValuerOpinion || {};
             var vSuffix = (vOp.calcSuffix !== undefined && vOp.calcSuffix !== '') ? vOp.calcSuffix : getValuerDefaultSuffix(vOp.calcType || '實量');
             var vRecordResult = vOp.recordResultType || '會勘紀錄表會勘結果';
-            var valuerHTML = '<div style="margin-bottom:4px;">一、本案依 ' + (vOp.year||'115') + '年 ' + (vOp.month||'5') + '月 ' + (vOp.day||'22') + '日 ' + vRecordResult + '，合法建物 ' + (vOp.scope||'部份') + ' 坐落 <strong>' + formattedLandText + '</strong>，依 ' + (vOp.calcType||'實量') + ' ' + vSuffix + ' <span class="render-val">' + (vOp.areaA||'51.45') + '</span> 平方公尺。</div>' +
-                '<div>二、反推法定空地面積為 <span class="render-val">' + (vOp.calcResult||'77.18') + '</span> 平方公尺。</div>';
+            var valuerHTML = '<div style="margin-bottom:4px;">一、本案依 ' + (vOp.year||'115') + '年 ' + (vOp.month||'○') + '月 ' + (vOp.day||'○') + '日 ' + vRecordResult + '，合法建物 ' + (vOp.scope||'部份') + ' 坐落 <strong>' + formattedLandText + '</strong>，依 ' + (vOp.calcType||'實量') + ' ' + vSuffix + ' <span class="render-val">' + (vOp.areaA||'○○.○○') + '</span> 平方公尺。</div>' +
+                '<div>二、反推法定空地面積為 <span class="render-val">' + (vOp.calcResult||'○○.○○') + '</span> 平方公尺。</div>';
             if (Array.isArray(vOp.extraItems)) {
                 vOp.extraItems.forEach(function(text, idx) {
                     var zhNums = ['三', '四', '五', '六'];
@@ -3180,7 +3180,7 @@
 
             var formattedLandText = getFormattedLandText();
 
-            var areaA = parseFloat(sOp.area || '51.45') || 0;
+            var areaA = parseFloat(sOp.area || '0') || 0;
             var calcB = parseFloat(vOp.calcResult || (areaA * 1.5).toFixed(2)) || 0;
             var sumC = (areaA + calcB).toFixed(2);
 
@@ -3189,8 +3189,8 @@
 
             var html = '<div class="form-group"><label style="font-size:14px; color:#1d4ed8;">【測量課會勘意見】</label>' +
                 '<div class="form-row">測量員簽章（供紙本簽章，線上留白）：<input type="text" id="m-s-sig" value="' + (formData.surveyorSig||'') + '" placeholder="（空白）" class="form-control" style="width:120px;"></div>' +
-                '<div class="form-row">一、本案為 ' + buildYearSelectHTML('m-s-y', sOp.year||'115') + ' 年 ' + buildMonthSelectHTML('m-s-m', sOp.month||'6') + ' 月 ' + buildDaySelectHTML('m-s-d', sOp.day||'22') + ' 日 成地複字第 <input type="text" id="m-s-no" value="' + (sOp.no||'057900') + '" class="form-control" style="width:80px;"> 號土地分割複丈案件。</div>' +
-                '<div class="form-row" style="align-items:center; flex-wrap:wrap; gap:4px;">二、經現場實測，本案 ' + makeSelectHTML('m-s-scope', sOp.scope||'部份', ['部份', '全部']) + ' 建物坐落 <strong style="color:#2563eb;">' + formattedLandText + '</strong> 之合法建物面積為 <input type="text" id="m-s-area" value="' + (sOp.area||'51.45') + '" class="form-control" style="width:80px; font-weight:bold; color:#1d4ed8;" oninput="onOpinionAreaChange()"> 平方公尺。(依 ' + makeSelectHTML('m-s-basis', sOp.basisType||'實量', surveyorBasisOptions, 'onchange="onSurveyorBasisChange(this)"') + ' <input type="text" id="m-s-basis-suffix" value="' + sSuffixVal + '" class="form-control" style="width:230px; font-weight:bold; color:#1e40af;" title="依據後段文字（切換選單自動連動，亦可手動修改）">)</div>' +
+                '<div class="form-row">一、本案為 ' + buildYearSelectHTML('m-s-y', sOp.year||'115') + ' 年 ' + buildMonthSelectHTML('m-s-m', sOp.month||'1') + ' 月 ' + buildDaySelectHTML('m-s-d', sOp.day||'1') + ' 日 成地複字第 <input type="text" id="m-s-no" value="' + (sOp.no||'XXXXXX') + '" class="form-control" style="width:80px;"> 號土地分割複丈案件。</div>' +
+                '<div class="form-row" style="align-items:center; flex-wrap:wrap; gap:4px;">二、經現場實測，本案 ' + makeSelectHTML('m-s-scope', sOp.scope||'部份', ['部份', '全部']) + ' 建物坐落 <strong style="color:#2563eb;">' + formattedLandText + '</strong> 之合法建物面積為 <input type="text" id="m-s-area" value="' + (sOp.area||'○○.○○') + '" class="form-control" style="width:80px; font-weight:bold; color:#1d4ed8;" oninput="onOpinionAreaChange()"> 平方公尺。(依 ' + makeSelectHTML('m-s-basis', sOp.basisType||'實量', surveyorBasisOptions, 'onchange="onSurveyorBasisChange(this)"') + ' <input type="text" id="m-s-basis-suffix" value="' + sSuffixVal + '" class="form-control" style="width:230px; font-weight:bold; color:#1e40af;" title="依據後段文字（切換選單自動連動，亦可手動修改）">)</div>' +
                 '<div style="margin:8px 0 12px 0; padding:10px 12px; background:#f0f9ff; border:1px dashed #0284c7; border-radius:6px;">' +
                     '<div style="font-weight:bold; color:#0369a1; margin-bottom:6px; font-size:13px;">➕ 自訂「測量課辦理依據」下拉選單選項（免重做檔案，即增即用）：</div>' +
                     '<div class="form-row" style="gap:6px; align-items:center;">' +
@@ -3210,7 +3210,7 @@
 
             html += '<hr style="margin:18px 0; border:none; border-top:1px solid #cbd5e1;"><div class="form-group"><label style="font-size:14px; color:#1d4ed8;">【地價課會勘意見】（已自動與測量課面積及土地地號連動）</label>' +
                 '<div class="form-row">地價人員簽章（供紙本簽章，線上留白）：<input type="text" id="m-v-sig" value="' + (formData.landValuerSig||'') + '" placeholder="（空白）" class="form-control" style="width:120px;"></div>' +
-                '<div class="form-row" style="align-items:center; flex-wrap:wrap; gap:4px;">一、本案依 ' + buildYearSelectHTML('m-v-y', vOp.year||'115') + ' 年 ' + buildMonthSelectHTML('m-v-m', vOp.month||'5') + ' 月 ' + buildDaySelectHTML('m-v-d', vOp.day||'22') + ' 日 ' + makeSelectHTML('m-v-record-result', vOp.recordResultType||'會勘紀錄表會勘結果', valuerRecordResultOptions) + '，合法建物 ' + makeSelectHTML('m-v-scope', vOp.scope||'部份', ['部份', '全部']) + ' 坐落 <strong style="color:#2563eb;">' + formattedLandText + '</strong>，依 ' + makeSelectHTML('m-v-calc-type', vOp.calcType||'實量', valuerCalcTypeOptions, 'onchange="onValuerCalcTypeChange(this)"') + ' <input type="text" id="m-v-calc-suffix" value="' + vSuffixVal + '" class="form-control" style="width:250px; font-weight:bold; color:#1e40af;" title="依據後段文字（切換選單自動連動，亦可手動修改）"> <input type="text" id="m-v-areaA" value="' + (vOp.areaA||sOp.area||'51.45') + '" class="form-control" style="width:80px; font-weight:bold; color:#1d4ed8;" oninput="onOpinionAreaChange()"> 平方公尺。</div>' +
+                '<div class="form-row" style="align-items:center; flex-wrap:wrap; gap:4px;">一、本案依 ' + buildYearSelectHTML('m-v-y', vOp.year||'115') + ' 年 ' + buildMonthSelectHTML('m-v-m', vOp.month||'1') + ' 月 ' + buildDaySelectHTML('m-v-d', vOp.day||'1') + ' 日 ' + makeSelectHTML('m-v-record-result', vOp.recordResultType||'會勘紀錄表會勘結果', valuerRecordResultOptions) + '，合法建物 ' + makeSelectHTML('m-v-scope', vOp.scope||'部份', ['部份', '全部']) + ' 坐落 <strong style="color:#2563eb;">' + formattedLandText + '</strong>，依 ' + makeSelectHTML('m-v-calc-type', vOp.calcType||'實量', valuerCalcTypeOptions, 'onchange="onValuerCalcTypeChange(this)"') + ' <input type="text" id="m-v-calc-suffix" value="' + vSuffixVal + '" class="form-control" style="width:250px; font-weight:bold; color:#1e40af;" title="依據後段文字（切換選單自動連動，亦可手動修改）"> <input type="text" id="m-v-areaA" value="' + (vOp.areaA||sOp.area||'○○.○○') + '" class="form-control" style="width:80px; font-weight:bold; color:#1d4ed8;" oninput="onOpinionAreaChange()"> 平方公尺。</div>' +
                 '<div style="margin:8px 0 12px 0; padding:10px 12px; background:#f0f9ff; border:1px dashed #0284c7; border-radius:6px;">' +
                     '<div style="font-weight:bold; color:#0369a1; margin-bottom:6px; font-size:13px;">➕ 自訂「會勘紀錄依據（會勘紀錄表會勘結果...）」下拉選單選項（免重做檔案，即增即用）：</div>' +
                     '<div class="form-row" style="gap:6px; align-items:center;">' +
