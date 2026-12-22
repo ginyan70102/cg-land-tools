@@ -7,6 +7,7 @@ Preserves all non-TRA entries (bus, ferry, flight) in fares.json.
 from __future__ import annotations
 
 import datetime
+import gzip
 import json
 import os
 import sys
@@ -82,7 +83,11 @@ def fetch_json(url: str, token: str) -> dict:
         method="GET",
     )
     with urllib.request.urlopen(req, timeout=60) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+        raw = resp.read()
+        encoding = (resp.headers.get("Content-Encoding") or "").lower()
+        if "gzip" in encoding or raw[:2] == b"\x1f\x8b":
+            raw = gzip.decompress(raw)
+        return json.loads(raw.decode("utf-8"))
 
 
 def pick_tzechiang_adult_fare(od_entry: dict) -> int | None:
