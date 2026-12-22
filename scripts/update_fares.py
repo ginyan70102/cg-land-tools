@@ -12,6 +12,7 @@ import datetime
 import gzip
 import json
 import os
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -154,8 +155,9 @@ def main() -> int:
             city_raw = (st.get("LocationCity") or "").strip()
             if not city_raw:
                 addr = (st.get("StationAddress") or "").strip()
-                if len(addr) >= 3 and addr[2] in ("縣", "市"):
-                    city_raw = addr[:3]
+                m = re.search(r"([\u4e00-\u9fff]{2}[縣市])", addr)
+                if m:
+                    city_raw = m.group(1)
             if city_raw:
                 city_lbl = to_app_label(city_raw)
                 st_lbl = to_app_label(n_zh)
