@@ -3219,11 +3219,18 @@
             
             if (fVal && currentTo) {
                 const info = getSegmentInfo(fVal, currentTo);
-                if (info && info.price) {
+                if (info && typeof info.price === 'number') {
                     segs[idx].price = info.price;
-                    if (segs[idx].info) segs[idx].info.price = info.price;
+                    if (!segs[idx].info) segs[idx].info = {};
+                    segs[idx].info.price = info.price;
+                    if (info.statusHtml) segs[idx].info.statusHtml = info.statusHtml;
+                    const priceInput = document.getElementById('seg-price-' + idx);
+                    const statusSpan = document.getElementById('seg-status-' + idx);
+                    if (priceInput) priceInput.value = info.price;
+                    if (statusSpan && info.statusHtml) statusSpan.innerHTML = info.statusHtml;
                 }
             }
+            saveCurrentRouteSegments(segs);
         } else if (field === 'to') {
             let tVal = val.trim();
             segs[idx].to = tVal;
@@ -3241,11 +3248,18 @@
             
             if (currentFrom && tVal) {
                 const info = getSegmentInfo(currentFrom, tVal);
-                if (info && info.price) {
+                if (info && typeof info.price === 'number') {
                     segs[idx].price = info.price;
-                    if (segs[idx].info) segs[idx].info.price = info.price;
+                    if (!segs[idx].info) segs[idx].info = {};
+                    segs[idx].info.price = info.price;
+                    if (info.statusHtml) segs[idx].info.statusHtml = info.statusHtml;
+                    const priceInput = document.getElementById('seg-price-' + idx);
+                    const statusSpan = document.getElementById('seg-status-' + idx);
+                    if (priceInput) priceInput.value = info.price;
+                    if (statusSpan && info.statusHtml) statusSpan.innerHTML = info.statusHtml;
                 }
             }
+            saveCurrentRouteSegments(segs);
         } else if (field === 'name') {
             segs[idx].name = val;
         }
@@ -3365,10 +3379,10 @@
                 </div>
                 ${catKind ? routeInputsHtml : ''}
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
-                    <div style="font-size:0.78rem; color:#64748b;">狀態：${statusText}</div>
+                    <div style="font-size:0.78rem; color:#64748b;">狀態：<span id="seg-status-${idx}">${statusText}</span></div>
                     <div class="segment-input-group" style="display:inline-flex; align-items:center; gap:4px;">
                         <span style="font-weight:bold; font-size:0.85rem;">$</span>
-                        <input type="number" class="form-control price-input-sm" style="width:80px; font-size:0.9rem; font-weight:bold;" value="${currentPrice}" min="0" step="1" 
+                        <input id="seg-price-${idx}" type="number" class="form-control price-input-sm" style="width:80px; font-size:0.9rem; font-weight:bold;" value="${currentPrice}" min="0" step="1" 
                                oninput="updateSegmentDetails(${idx}, 'price', this.value)">
                         <span style="font-size:0.8rem; color:#64748b;">元</span>
                     </div>
