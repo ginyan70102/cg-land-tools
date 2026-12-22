@@ -2302,6 +2302,7 @@
         "台東站_台中站": { name: "台東 ➔ 台中", price: 982, type: "🚆 火車" },
         "台東站_台北站": { name: "台東 ➔ 台北", price: 936, type: "🚆 火車" },
         "台東站_花蓮站": { name: "台東 ➔ 花蓮", price: 345, type: "🚆 火車" },
+        "台中站_南投": { name: "台中 ➔ 南投 (總達6333)", price: 106, type: "🚌 公車" },
         "玉里站_台北站": { name: "玉里 ➔ 台北", price: 783, type: "🚆 火車" },
         "玉里站_宜蘭站": { name: "玉里 ➔ 宜蘭", price: 547, type: "🚆 火車" }
     };
@@ -3006,6 +3007,25 @@
 
         if (normA === "成功鎮" || normB === "成功鎮") {
             const otherStation = (normA === "成功鎮") ? normB : normA;
+            // 南投沒有臺鐵直達站，預設路線為：成功 ➔ 台東(公車) ➔ 台中(火車) ➔ 南投(客運 6333)
+            if (otherStation === "南投") {
+                const segBusTT = getSegmentInfo("成功鎮", "台東站");
+                const segTrainTC = getSegmentInfo("台東站", "台中站");
+                const segBusNT = getSegmentInfo("台中站", "南投");
+                if (normA === "成功鎮") {
+                    return [
+                        { keyA: "成功鎮", keyB: "台東站", name: "成功 ➔ 台東", type: "🚌 公車", info: segBusTT },
+                        { keyA: "台東站", keyB: "台中站", name: "台東 ➔ 台中", type: "🚆 火車", info: segTrainTC },
+                        { keyA: "台中站", keyB: "南投", name: "台中 ➔ 南投 (總達6333)", type: "🚌 公車", info: segBusNT }
+                    ];
+                } else {
+                    return [
+                        { keyA: "南投", keyB: "台中站", name: "南投 ➔ 台中 (總達6333)", type: "🚌 公車", info: segBusNT },
+                        { keyA: "台中站", keyB: "台東站", name: "台中 ➔ 台東", type: "🚆 火車", info: segTrainTC },
+                        { keyA: "台東站", keyB: "成功鎮", name: "台東 ➔ 成功", type: "🚌 公車", info: segBusTT }
+                    ];
+                }
+            }
             const isYuliNorth = ["關山站", "池上站", "富里站", "瑞穗站", "玉里站", "花蓮站", "宜蘭站", "台北站", "基隆站"].includes(otherStation);
             const busHub = isYuliNorth ? "玉里站" : "台東站";
             const busHubName = isYuliNorth ? "玉里" : "台東";
