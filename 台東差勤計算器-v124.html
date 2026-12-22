@@ -1584,18 +1584,21 @@
 
             <!-- 試算內容（可打字編修分段車價與自動顯示查核狀態） -->
             <div class="form-group" style="margin-top:15px;">
-                <label style="font-size:0.92rem; color:#1e3a8a;">📝 試算內容與分段金額 (可修改儲存)：</label>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+                    <label style="font-size:0.92rem; color:#1e3a8a; margin:0;">📝 試算內容與分段金額 (可修改儲存)：</label>
+                    <button type="button" id="btnCheckCurrentFare" onclick="openFareLookupModal()" class="btn-config" style="background:linear-gradient(135deg,#0284c7,#0369a1); font-size:0.82rem; padding:6px 12px; border-radius:6px; box-shadow:0 2px 4px rgba(2,132,199,0.25);" title="確認交通工具與起訖站後，點擊核對並自動更正最新票價">
+                        🔎 查詢當前票價
+                    </button>
+                </div>
+                <div style="background-color:#fffbeb; border:1px solid #fde68a; border-left:4px solid #f59e0b; border-radius:6px; padding:8px 12px; font-size:0.8rem; color:#92400e; line-height:1.5; margin-bottom:8px;">
+                    ⚠️ <strong>填寫提醒：</strong>請先確認各分段的<strong>交通工具類別</strong>（公車／火車／高鐵／飛機／船）與<strong>起訖點</strong>是否正確，並留意<strong>轉乘站是否前後相接</strong>，避免漏寫或寫錯站名。確認輸入無誤後，再點擊右上方「<strong>🔎 查詢當前票價</strong>」核對並自動更正金額！
+                </div>
                 <div id="segmentsContainer"></div>
             </div>
 
             <!-- 最終試算金額（唯讀總加總，無法直接改寫） -->
             <div class="fare-box">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                    <div style="font-size: 0.85rem; color: #475569; font-weight: bold;">💰 試算金額總計 (自動唯讀加總)：</div>
-                    <button type="button" id="btnCheckCurrentFare" onclick="openFareLookupModal()" class="btn-config" style="background:linear-gradient(135deg,#0284c7,#0369a1); font-size:0.82rem; padding:6px 12px; border-radius:6px; box-shadow:0 2px 4px rgba(2,132,199,0.25);" title="查看官方最新票價連結或同步 GitHub 雲端票價檔">
-                        🔎 查詢當前票價
-                    </button>
-                </div>
+                <div style="font-size: 0.85rem; color: #475569; font-weight: bold;">💰 試算金額總計 (自動唯讀加總)：</div>
                 <div id="fareSummary" style="font-size: 1.25rem; font-weight: bold; color: #0369a1; margin: 4px 0;">單程 $257 元 ｜ 往返 $514 元</div>
                 
                 <div style="margin-top:8px; background-color:#fffbe0; border:1px solid #ffe58f; padding:8px 12px; border-radius:6px; font-size:0.8rem; color:#873800;">
