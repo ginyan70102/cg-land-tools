@@ -329,6 +329,9 @@ def main() -> int:
                 data = fetch_json(url, token)
                 bus_cache[route] = data if isinstance(data, list) else []
                 print(f"Loaded {len(bus_cache[route])} RouteFare records for bus {route}.")
+                if bus_cache[route]:
+                    sample = bus_cache[route][0]
+                    print(f"DEBUG {route} keys={list(sample.keys())} routeName={sample.get('RouteName')} sampleOD={str((sample.get('ODFares') or sample.get('StageFares') or [])[:1])[:300]}")
             except Exception as exc:
                 print(f"WARN: Failed to fetch bus {route} fares: {exc}")
                 bus_cache[route] = []
