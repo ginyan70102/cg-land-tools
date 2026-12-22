@@ -314,6 +314,44 @@
             background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
         }
 
+        /* ✨ 金光閃閃＋浮動式「確認當前票價」按鈕 */
+        @keyframes fareGoldFloat {
+            0%, 100% { transform: translateY(0px); box-shadow: 0 5px 14px rgba(217, 119, 6, 0.42), 0 0 12px rgba(251, 191, 36, 0.55); }
+            50%      { transform: translateY(-4px); box-shadow: 0 10px 22px rgba(217, 119, 6, 0.55), 0 0 22px rgba(253, 224, 71, 0.85); }
+        }
+        @keyframes fareGoldShimmer {
+            0%   { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+        .btn-fare-gold {
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+            border: 2px solid #f59e0b !important;
+            border-radius: 10px !important;
+            padding: 11px 16px !important;
+            font-size: 0.96rem !important;
+            font-weight: 800 !important;
+            letter-spacing: 0.8px;
+            color: #78350f !important;
+            background: linear-gradient(110deg, #facc15 0%, #fbbf24 28%, #fef9c3 50%, #fbbf24 72%, #f59e0b 100%) !important;
+            background-size: 250% auto !important;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+            animation: fareGoldFloat 2.4s ease-in-out infinite, fareGoldShimmer 3.2s linear infinite;
+            transition: transform 0.15s ease, filter 0.15s ease;
+        }
+        .btn-fare-gold:hover {
+            filter: brightness(1.06);
+        }
+        .btn-fare-gold:active {
+            transform: translateY(1px) scale(0.99);
+        }
+
         /* 🖨️ 專屬列印 / 另存 PDF 附件單三頁版 (v121: 參數/指南/車費試算精準三頁，徹底隱藏小鴿與吉祥物工具) */
         @media print {
             body { 
@@ -330,8 +368,9 @@
                 box-shadow: none !important; 
             }
             
-            /* 100% 徹底隱藏小鴿吉祥物、小鴿工具箱、鳥籠、SOP與所有系統按鈕 */
+            /* 100% 徹底隱藏日曆狀態卡、小鴿吉祥物、小鴿工具箱、鳥籠、SOP與所有系統按鈕（僅保留 3 大核心附件頁） */
             header, 
+            #calendarStatusCard,
             .how-to-use, 
             .sop-horizontal-card, 
             .mascot-dock-container, 
@@ -384,12 +423,11 @@
                 border: 2px solid #334155 !important; 
                 box-shadow: none !important; 
                 margin-bottom: 0 !important; 
-                padding: 20px !important; 
+                padding: 18px !important; 
                 background: #ffffff !important; 
                 page-break-after: always !important; 
                 break-after: page !important; 
                 page-break-inside: avoid !important; 
-                min-height: 85vh; 
             }
             .card:last-child { 
                 page-break-after: auto !important; 
@@ -1559,10 +1597,13 @@
                     ⚠️ <strong>填寫提醒：</strong>請先確認各分段的<strong>交通工具類別</strong>（公車／火車／高鐵／飛機／船）與<strong>起訖點</strong>是否正確，並留意<strong>轉乘站是否前後相接</strong>，避免漏寫或寫錯站名。確認輸入無誤後，再點擊下方「<strong>🔎 確認當前票價</strong>」核對並自動更正金額！
                 </div>
                 <div id="segmentsContainer"></div>
-                <div style="margin-top:10px;">
-                    <button type="button" id="btnCheckCurrentFare" onclick="openFareLookupModal()" class="btn-config" style="width:100%; background:linear-gradient(135deg,#0284c7,#0369a1); font-size:0.9rem; padding:10px 14px; border-radius:8px; box-shadow:0 2px 6px rgba(2,132,199,0.28); display:flex; justify-content:center; align-items:center; gap:6px;" title="確認交通工具與起訖站後，點擊核對並自動更正最新票價">
-                        🔎 確認當前票價
+                <div style="margin-top:12px;">
+                    <button type="button" id="btnCheckCurrentFare" onclick="openFareLookupModal()" class="btn-fare-gold" title="確認交通工具與起訖站後，點擊核對並自動更正最新票價">
+                        ✨🔎 確認當前票價 ✨
                     </button>
+                    <div style="margin-top:6px; text-align:center; font-size:0.78rem; color:#64748b;">
+                        ⏰ 臺鐵官方票價於<strong>每日凌晨 05:00</strong> 自動更新（同步 TDX）
+                    </div>
                 </div>
             </div>
 
