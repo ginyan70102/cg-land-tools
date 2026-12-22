@@ -37,6 +37,13 @@ ALIASES = {
     "斗六": ["雲林站"],
 }
 
+COUNTY_ORDER = [
+    "台東縣", "花蓮縣", "宜蘭縣", "基隆市", "新北市", "台北市",
+    "桃園市", "新竹市", "新竹縣", "苗栗縣", "台中市", "彰化縣",
+    "南投縣", "雲林縣", "嘉義市", "嘉義縣", "台南市", "高雄市",
+    "屏東縣", "澎湖縣", "金門縣", "連江縣",
+]
+
 
 def norm_tdx(name: str) -> str:
     return (name or "").strip().replace("台", "臺")
@@ -135,11 +142,26 @@ def main() -> int:
     print("Fetching TRA stations...")
     st_data = fetch_json(TRA_STATION_URL, token)
     name_to_id: dict[str, str] = {}
+    city_to_stations: dict[str, list[str]] = {}
     for st in st_data.get("Stations", []):
         st_id = st.get("StationID")
         zh = (st.get("StationName") or {}).get("Zh_tw") or ""
         if st_id and zh:
-            name_to_id[norm_tdx(zh)] = st_id
+            n_zh = norm_tdx(zh)
+            name_to_id[n_zh] = st_id
+            if n_zh in EXCLUDE_TRA_STATIONS:
+                continue
+            city_raw = (st.get("LocationCity") or "").strip()
+            if not city_raw:
+                addr = (st.get("StationAddress") or "").strip()
+                if len(addr) >= 3 and addr[2] in ("縣", "市"):
+                    city_raw = addr[:3]
+            if city_raw:
+                city_lbl = to_app_label(city_raw)
+                st_lbl = to_app_label(n_zh)
+                lst = city_to_stations.setdefault(city_lbl, [])
+                if st_lbl not in lst:
+                    lst.append(st_lbl)
 
     print(f"Loaded {len(name_to_id)} TRA stations.")
 
@@ -253,10 +275,29 @@ def main() -> int:
         json.dump(fares_doc, fh, ensure_ascii=False, separators=(",", ":"))
         fh.write("\n")
 
+    ordered_tra: dict[str, list[str]] = {}
+    for c in COUNTY_ORDER:
+        if c in city_to_stations:
+            ordered_tra[c] = city_to_stations[c]
+    for c in sorted(city_to_stations.keys()):
+        if c not in ordered_tra:
+            ordered_tra[c] = city_to_stations[c]
+
+    stations_path = "stations.json"
+    stations_doc = {
+        "updatedAt": today_tw,
+        "tra": ordered_tra,
+    }
+    with open(stations_path, "w", encoding="utf-8") as fh:
+        json.dump(stations_doc, fh, ensure_ascii=False, separators=(",", ":"))
+        fh.write("\n")
+
     size_kb = os.path.getsize(fares_path) / 1024.0
+    st_count = sum(len(v) for v in ordered_tra.values())
     print(
         f"Done. Preserved {preserved_non_tra} non-TRA fares, "
-        f"wrote {tra_count} TRA fares (total {len(new_fares)} entries, {size_kb:.1f} KB)."
+        f"wrote {tra_count} TRA fares (total {len(new_fares)} entries, {size_kb:.1f} KB) "
+        f"and {st_count} stations across {len(ordered_tra)} counties."
     )
     return 0
 
