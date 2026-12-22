@@ -4212,6 +4212,43 @@
                             }
                         });
                     }
+                    // 同步更新 userRoutePlansData（畫面上「選擇車程方案」實際儲存的每一段）
+                    if (typeof userRoutePlansData === 'object' && userRoutePlansData) {
+                        if (Object.keys(userRoutePlansData).length === 0) {
+                            try {
+                                const rawPlans = localStorage.getItem("taitung_travel_route_plans_v121") || localStorage.getItem("taitung_travel_route_plans_v114");
+                                if (rawPlans) userRoutePlansData = JSON.parse(rawPlans) || {};
+                            } catch (e) {}
+                        }
+                        Object.keys(userRoutePlansData).forEach(function (rKey) {
+                            const rObj = userRoutePlansData[rKey];
+                            if (!rObj || !rObj.plans) return;
+                            Object.keys(rObj.plans).forEach(function (pId) {
+                                const plan = rObj.plans[pId];
+                                if (!plan || !Array.isArray(plan.segments)) return;
+                                plan.segments.forEach(function (s) {
+                                    let kA = s.keyA, kB = s.keyB;
+                                    if ((!kA || !kB) && s.name) {
+                                        const pts = s.name.split(/➔|->|至|-/);
+                                        if (pts.length >= 2) { kA = pts[0].trim(); kB = pts[1].trim(); }
+                                    }
+                                    const sA = (typeof normStation === 'function') ? normStation(kA || s.name) : (kA || s.name);
+                                    const sB = (typeof normStation === 'function') ? normStation(kB || s.name) : (kB || s.name);
+                                    if ((sA && sA === normA && sB && sB === normB) || (sA && sA === normB && sB && sB === normA)) {
+                                        const curP = (s.info && typeof s.info.price === 'number') ? s.info.price : (typeof s.price === 'number' ? s.price : null);
+                                        if (curP !== null && curP !== price) {
+                                            const msg = (s.name || segName) + '：$' + curP + ' ➔ $' + price;
+                                            if (changedList.indexOf(msg) === -1) changedList.push(msg);
+                                        }
+                                        s.price = price;
+                                        if (!s.info) s.info = {};
+                                        s.info.price = price;
+                                        s.info.statusHtml = '<span class="status-badge badge-checked">已自動校正 (' + updatedLabel + ')</span>';
+                                    }
+                                });
+                            });
+                        });
+                    }
                 } else {
                     userSavedFares[key] = { price: price, time: updatedLabel, name: segName };
                 }
@@ -4220,7 +4257,14 @@
 
             if (count > 0) {
                 saveFaresToStorage();
+                try {
+                    if (typeof userRoutePlansData === 'object' && userRoutePlansData && Object.keys(userRoutePlansData).length > 0) {
+                        localStorage.setItem("taitung_travel_route_plans_v121", JSON.stringify(userRoutePlansData));
+                    }
+                } catch (e) {}
                 if (typeof onFareStationChange === 'function') onFareStationChange();
+                if (typeof renderSegmentInputs === 'function') renderSegmentInputs();
+                if (typeof updateFareTotal === 'function') updateFareTotal();
 
                 // 同步刷新 Modal 上的試算金額顯示
                 const info = document.getElementById('fareLookupRouteInfo');
