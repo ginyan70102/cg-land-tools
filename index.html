@@ -7,7 +7,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>成功地政事務所｜整合工具平台</title>
+    <title>業務輔助工具平台｜個人自製</title>
     <style>
         :root {
             --nav-bg-1: #0f2957;
@@ -462,8 +462,8 @@
         <div class="brand" onclick="switchTab('home')" title="返回整合首頁">
             <div class="brand-icon">🏛️</div>
             <div class="brand-text">
-                <span class="brand-title">成功地政整合工具</span>
-                <span class="brand-sub">臺東縣成功地政事務所</span>
+                <span class="brand-title">業務輔助工具</span>
+                <span class="brand-sub">個人自製・僅供參考</span>
             </div>
         </div>
 
@@ -501,8 +501,8 @@
             <div class="home-inner">
                 <div class="hero">
                     <div>
-                        <h1>臺東縣成功地政事務所｜整合工具平台</h1>
-                        <p>將常用業務工具整合於單一網址，加入瀏覽器書籤即可隨時使用。系統更新時只需由管理者替換網站檔案，重新整理頁面就能取得最新版本。</p>
+                        <h1>業務輔助工具平台</h1>
+                        <p>個人自製之純前端輔助試算與表單排版工具（<strong>非機關官方系統</strong>）。所有輸入資料僅保留於您個人電腦的瀏覽器中，不會上傳至任何伺服器。</p>
                     </div>
                     <div class="hero-badges">
                         <span class="badge green" id="lastUpdatedBadge">● 版本：2026-12-21</span>
@@ -518,7 +518,7 @@
                             <span class="version-tag" id="ver-travel">V124</span>
                         </div>
                         <h2>台東差勤與車錢計算器</h2>
-                        <p class="desc">臺東縣政府員工出差天數、路程補休時數與各路段交通車錢自動計算工具。</p>
+                        <p class="desc">出差天數、路程補休時數與各路段交通車錢試算輔助工具。</p>
                         <ul>
                             <li>出差天數、路程時數與補休試算</li>
                             <li>支援政府行事曆匯入與本機記憶</li>
@@ -533,7 +533,7 @@
                             <span class="version-tag" id="ver-area">V101</span>
                         </div>
                         <h2>面積認定範圍紀錄表</h2>
-                        <p class="desc">臺東縣成功地政事務所更正編定案件之面積認定範圍紀錄表填寫與列印工具。</p>
+                        <p class="desc">更正編定案件之面積認定範圍紀錄表填寫與列印輔助工具。</p>
                         <ul>
                             <li>擬真 A4 直式公文表格與標楷體排版</li>
                             <li>內建圖面繪製與自由編輯模式</li>
@@ -562,7 +562,8 @@
                     <strong>💡 使用說明：</strong><br>
                     1. 建議將本頁加入瀏覽器書籤（Ctrl + D）；日後工具更新時，只要按重新整理（F5）即可使用最新版。<br>
                     2. 切換上方頁籤時，系統會保留各工具目前已填寫的內容（頁籤旁出現綠點代表開啟保留中）。<br>
-                    3. 所有輸入的案件與計算資料僅保留在<strong>您個人的瀏覽器</strong>中，不會上傳至伺服器，請安心使用。
+                    3. 所有輸入的案件與計算資料僅保留在<strong>您個人的瀏覽器</strong>中，不會上傳至伺服器，請安心使用。<br>
+                    4. <strong>非官方聲明：</strong>本平台為個人自製輔助試算工具，<strong>非機關官方網站</strong>；實際報支與案件作業仍請以機關正式系統與官方公告為準。
                 </div>
             </div>
         </section>
@@ -578,7 +579,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-22-r21';
+        const SITE_UPDATED = '2026-12-22-r22';
 
         const TOOLS = {
             travel: {
@@ -660,9 +661,9 @@
                 if (isTool) {
                     ensureLoaded(tabKey, false);
                     document.getElementById('btnOpenNewTab').href = getToolUrl(tabKey, false);
-                    document.title = TOOLS[tabKey].name + '｜成功地政整合工具';
+                    document.title = TOOLS[tabKey].name + '｜業務輔助工具';
                 } else {
-                    document.title = '成功地政事務所｜整合工具平台';
+                    document.title = '業務輔助工具平台｜個人自製';
                 }
 
                 // 讓同事可以直接把特定工具的網址（如 #travel）加入書籤
