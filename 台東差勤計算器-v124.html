@@ -1182,39 +1182,26 @@
     <!-- 📍 系統使用 4 步驟 SOP 橫向流程卡片 (v121: 置於頂部抬頭下、三大卡片上方) -->
     
     <!-- 📅 V121 年度辦公日曆狀態與匯入區塊 -->
-    <div id="calendarStatusCard" class="card" style="margin-bottom: 16px; border-left: 5px solid #2563eb;">
+    <div id="calendarStatusCard" class="card" style="margin-bottom: 16px; border-left: 5px solid #16a34a;">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
             <div>
-                <h3 style="margin:0; font-size:1.15rem; color:#1e293b; display:flex; align-items:center; gap:8px;">
-                    <span id="calendarStatusIcon">📅</span> 
+                <h3 style="margin:0; font-size:1.12rem; color:#1e293b; display:flex; align-items:center; gap:8px;">
+                    <span id="calendarStatusIcon">📅</span>
                     <span>年度行政辦公日曆狀態：</span>
-                    <span id="calendarStatusBadge" class="status-badge badge-unconfirmed">未匯入年度 CSV</span>
+                    <span id="calendarStatusBadge" class="status-badge badge-unconfirmed">同步中...</span>
                 </h3>
-                <p id="calendarStatusText" style="margin: 6px 0 0 0; color: #475569; font-size: 0.92rem;">
-                    ⚠️ 目前未匯入當年度日曆，系統將預設依萬年曆自動識別「週六、週日」為例假日。
+                <p id="calendarStatusText" style="margin: 6px 0 0 0; color: #475569; font-size: 0.9rem;">
+                    ⏳ 正在自動同步雲端政府行政機關辦公日曆表...
                 </p>
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <button type="button" class="btn-sm" style="background-color: #2563eb; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 4px;" onclick="triggerImportCalendar()">
-                    📥 匯入政府辦公日曆 (.csv)
+                <button type="button" class="btn-sm" style="background-color: #0284c7; color: white; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; display: flex; align-items: center; gap: 4px;" onclick="syncCloudCalendarJson({ silent: false })">
+                    🔄 重新同步日曆
                 </button>
-                <button type="button" id="btnClearCal" class="btn-sm" style="background-color: #ef4444; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; display: none;" onclick="clearCalendarData()">
-                    🗑️ 清除日曆
-                </button>
-                <input type="file" id="calendarFileInput" accept=".csv" style="display:none;" onchange="importCalendarCSVFile(event)">
             </div>
         </div>
-
-        <!-- 📥 下載與匯入說明指引卡片 -->
-        <div style="margin-top: 12px; background-color: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px; padding: 12px 16px; font-size: 0.88rem; color: #334155;">
-            <div style="font-weight: bold; color: #1e3a8a; margin-bottom: 6px; display:flex; align-items:center; gap:6px;">
-                💡 【去哪裡下載？如何匯入？】年度辦公日曆下載與使用指引：
-            </div>
-            <ol style="margin: 0; padding-left: 20px; line-height: 1.6;">
-                <li><strong>去哪裡下載：</strong> 請至 <strong><a href="https://data.gov.tw" target="_blank" style="color:#2563eb; text-decoration:underline;">政府資料開放平台 (data.gov.tw)</a></strong> 搜尋「<code>行政機關辦公日曆表</code>」，下載 CSV 格式檔案（例如：<code>2026政府行政機關辦公日曆表.csv</code>），亦可使用貴機關發布之官方日曆 CSV 檔。</li>
-                <li><strong>如何匯入：</strong> 點擊右上方「<strong>📥 匯入政府辦公日曆 (.csv)</strong>」按鈕，選擇下載好的 CSV 檔案，系統便會自動解析全年度國定假日、彈性放假日與補行上班日！</li>
-                <li><strong>永久免重複匯入：</strong> 匯入後系統會自動記憶於瀏覽器本機 (localStorage)，平時使用無需重複上傳；跨年或更新新年度日曆時，隨時再次點擊上傳新檔即可覆蓋更新！</li>
-            </ol>
+        <div style="margin-top: 8px; font-size: 0.82rem; color: #166534;">
+            ✅ 政府辦公日曆表已由系統自動同步維護，同仁無需自行下載或匯入。
         </div>
     </div>
 
@@ -3571,14 +3558,14 @@
         const card = document.getElementById('calendarStatusCard');
         
         if (userCalendarInfo && Object.keys(userCalendarData).length > 0) {
-            if (badge) { badge.className = "status-badge badge-checked"; badge.innerText = "已載入年度 CSV"; }
+            if (badge) { badge.className = "status-badge badge-checked"; badge.innerText = "已自動同步"; }
             if (text) { text.innerHTML = `✅ <strong>日曆載入成功：</strong>${userCalendarInfo}，系統將自動精準對照國定假日與補班日！`; }
             if (icon) { icon.innerText = "📅"; }
             if (btnClear) { btnClear.style.display = "inline-block"; }
             if (card) { card.style.borderLeft = "5px solid #16a34a"; }
         } else {
-            if (badge) { badge.className = "status-badge badge-unconfirmed"; badge.innerText = "未匯入年度 CSV"; }
-            if (text) { text.innerHTML = "⚠️ <strong>目前未匯入當年度日曆：</strong>系統預設依萬年曆自動識別「週六、週日」為例假日。如需精準判定「國定假日/連假/補班日」，請下載並匯入 CSV 檔。"; }
+            if (badge) { badge.className = "status-badge badge-unconfirmed"; badge.innerText = "同步中 / 未載入"; }
+            if (text) { text.innerHTML = "⚠️ <strong>尚未載入雲端日曆：</strong>系統目前暫依萬年曆自動識別「週六、週日」為例假日，您可點擊右側「重新同步日曆」。"; }
             if (icon) { icon.innerText = "🗓️"; }
             if (btnClear) { btnClear.style.display = "none"; }
             if (card) { card.style.borderLeft = "5px solid #d97706"; }
