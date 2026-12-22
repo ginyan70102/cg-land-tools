@@ -4153,17 +4153,16 @@
                 }
 
                 if (parts.length === 2) {
-                    const normA = (typeof normStation === 'function') ? normStation(parts[0]) : parts[0];
-                    const normB = (typeof normStation === 'function') ? normStation(parts[1]) : parts[1];
-                    const k1 = normA + '_' + normB;
-                    const k2 = normB + '_' + normA;
+                    // fares.json 的 key 已是精確官方站名（如 台東站、台中站、台中港站、新竹站、北新竹站）
+                    // 直接使用精確 key，避免「台中港」覆蓋「台中」、「北新竹」覆蓋「新竹」等模糊比對衝突！
+                    const k1 = parts[0] + '_' + parts[1];
+                    const k2 = parts[1] + '_' + parts[0];
 
-                    userSavedFares[key] = { price: price, time: updatedLabel, name: segName };
                     userSavedFares[k1] = { price: price, time: updatedLabel, name: segName };
-                    userSavedFares[k2] = { price: price, time: updatedLabel, name: (parts[1] + ' ➔ ' + parts[0]) };
+                    userSavedFares[k2] = { price: price, time: updatedLabel, name: (parts[1].replace(/站$/, '') + ' ➔ ' + parts[0].replace(/站$/, '')) };
 
                     cloudPairLookup[k1] = { price: price, name: segName };
-                    cloudPairLookup[k2] = { price: price, name: (parts[1] + ' ➔ ' + parts[0]) };
+                    cloudPairLookup[k2] = { price: price, name: (parts[1].replace(/站$/, '') + ' ➔ ' + parts[0].replace(/站$/, '')) };
                 } else {
                     userSavedFares[key] = { price: price, time: updatedLabel, name: segName };
                 }
