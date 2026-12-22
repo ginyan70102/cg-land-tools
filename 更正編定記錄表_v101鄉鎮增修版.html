@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow, noarchive">
-    <title>臺東縣成功地政事務所面積認定範圍紀錄表</title>
+    <title>臺東縣○○地政事務所面積認定範圍紀錄表</title>
     <style>
         /* 全局基礎樣式 */
         * {
@@ -424,6 +424,7 @@
 
         /* 列印樣式 (@media print) */
         @media print {
+            #editable-office-name { border-bottom: none !important; }
             @page {
                 size: A4 portrait;
                 margin: 5mm 8mm;
@@ -499,7 +500,7 @@
     <div class="no-print-bar">
         <div class="title-group">
             <span class="badge">【版本 v101】土地/房屋「鄉鎮」下拉選單支援增修刪（方便各地所使用）</span>
-            <strong style="font-size: 14px; color: #1e293b;">臺東縣成功地政事務所 面積認定範圍紀錄表</strong>
+            <strong style="font-size: 14px; color: #1e293b;">臺東縣○○地政事務所 面積認定範圍紀錄表</strong>
         </div>
         <div class="btn-group">
             <button type="button" id="btn-toggle-inline-edit" class="btn" onclick="toggleInlineEdit()" title="點一下即可直接修改畫面上任何文字內容">🚀🔥💥 開啟全地圖修改模式 💥🔥🚀</button>
@@ -522,7 +523,7 @@
     <!-- 紙張頁面主體 (純文字 100% 紙張渲染畫面) -->
     <div class="paper-page">
         <div class="header-title-container">
-            <div class="header-title-line1">臺東縣 成功 地政事務所受理更正編定</div>
+            <div class="header-title-line1">臺東縣 <span id="editable-office-name" contenteditable="true" title="點擊即可直接修改事務所名稱（列印時自動隱藏底線）" style="border-bottom:1px dashed #94a3b8; padding:0 4px; cursor:text; min-width:2em; display:inline-block;">○○</span> 地政事務所受理更正編定</div>
             <div class="header-title-line2">合法建物(土地分割)及面積認定範圍(含法定空地)紀錄表</div>
         </div>
 
@@ -3470,7 +3471,7 @@
             clone.querySelectorAll('*').forEach(function(el) { el.removeAttribute('contenteditable'); });
 
             var header = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>" +
-                "<head><meta charset='utf-8'><title>臺東縣成功地政事務所面積認定範圍紀錄表</title>" +
+                "<head><meta charset='utf-8'><title>臺東縣" + ((document.getElementById('editable-office-name') ? document.getElementById('editable-office-name').textContent.trim() : '') || '○○') + "地政事務所面積認定範圍紀錄表</title>" +
                 "<style>" +
                 "@page WordSection1 { size: 595.3pt 841.9pt; margin: 28.3pt 34.0pt 28.3pt 34.0pt; }" +
                 "div.WordSection1 { page: WordSection1; }" +
