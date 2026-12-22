@@ -4129,7 +4129,9 @@
             const updatedLabel = (data && data.updatedAt) ? data.updatedAt : new Date().toLocaleDateString('zh-TW');
             let count = 0;
             const changedList = [];
+            const cloudPairLookup = {};
 
+            // 第一遍：先更新 userSavedFares 並建立快速雙向查詢表（1,500+ 筆也能瞬間完成）
             Object.keys(faresMap || {}).forEach(function (key) {
                 const val = faresMap[key];
                 const price = typeof val === 'number' ? val : (val && typeof val.price === 'number' ? val.price : null);
@@ -4155,75 +4157,65 @@
                     userSavedFares[k1] = { price: price, time: updatedLabel, name: segName };
                     userSavedFares[k2] = { price: price, time: updatedLabel, name: (parts[1] + ' ➔ ' + parts[0]) };
 
-                    if (userCustomRouteSegments && typeof userCustomRouteSegments === 'object') {
-                        Object.keys(userCustomRouteSegments).forEach(function (rKey) {
-                            const segs = userCustomRouteSegments[rKey];
-                            if (Array.isArray(segs)) {
-                                segs.forEach(function (s) {
-                                    let kA = s.keyA, kB = s.keyB;
-                                    if ((!kA || !kB) && s.name) {
-                                        const pts = s.name.split(/➔|->|至|-/);
-                                        if (pts.length >= 2) { kA = pts[0].trim(); kB = pts[1].trim(); }
-                                    }
-                                    const sA = (typeof normStation === 'function') ? normStation(kA || s.name) : (kA || s.name);
-                                    const sB = (typeof normStation === 'function') ? normStation(kB || s.name) : (kB || s.name);
-                                    if ((sA && sA === normA && sB && sB === normB) || (sA && sA === normB && sB && sB === normA)) {
-                                        if (typeof s.price === 'number' && s.price !== price) {
-                                            const msg = (s.name || segName) + '：$' + s.price + ' ➔ $' + price;
-                                            if (changedList.indexOf(msg) === -1) changedList.push(msg);
-                                        }
-                                        s.price = price;
-                                        if (s.info) {
-                                            s.info.price = price;
-                                            s.info.statusHtml = '<span class="status-badge badge-checked">已自動校正 (' + updatedLabel + ')</span>';
-                                        }
-                                    }
-                                });
-                            }
-                        });
-                    }
-                    // 同步更新 userRoutePlansData（畫面上「選擇車程方案」實際儲存的每一段）
-                    if (typeof userRoutePlansData === 'object' && userRoutePlansData) {
-                        if (Object.keys(userRoutePlansData).length === 0) {
-                            try {
-                                const rawPlans = localStorage.getItem("taitung_travel_route_plans_v121") || localStorage.getItem("taitung_travel_route_plans_v114");
-                                if (rawPlans) userRoutePlansData = JSON.parse(rawPlans) || {};
-                            } catch (e) {}
-                        }
-                        Object.keys(userRoutePlansData).forEach(function (rKey) {
-                            const rObj = userRoutePlansData[rKey];
-                            if (!rObj || !rObj.plans) return;
-                            Object.keys(rObj.plans).forEach(function (pId) {
-                                const plan = rObj.plans[pId];
-                                if (!plan || !Array.isArray(plan.segments)) return;
-                                plan.segments.forEach(function (s) {
-                                    let kA = s.keyA, kB = s.keyB;
-                                    if ((!kA || !kB) && s.name) {
-                                        const pts = s.name.split(/➔|->|至|-/);
-                                        if (pts.length >= 2) { kA = pts[0].trim(); kB = pts[1].trim(); }
-                                    }
-                                    const sA = (typeof normStation === 'function') ? normStation(kA || s.name) : (kA || s.name);
-                                    const sB = (typeof normStation === 'function') ? normStation(kB || s.name) : (kB || s.name);
-                                    if ((sA && sA === normA && sB && sB === normB) || (sA && sA === normB && sB && sB === normA)) {
-                                        const curP = (s.info && typeof s.info.price === 'number') ? s.info.price : (typeof s.price === 'number' ? s.price : null);
-                                        if (curP !== null && curP !== price) {
-                                            const msg = (s.name || segName) + '：$' + curP + ' ➔ $' + price;
-                                            if (changedList.indexOf(msg) === -1) changedList.push(msg);
-                                        }
-                                        s.price = price;
-                                        if (!s.info) s.info = {};
-                                        s.info.price = price;
-                                        s.info.statusHtml = '<span class="status-badge badge-checked">已自動校正 (' + updatedLabel + ')</span>';
-                                    }
-                                });
-                            });
-                        });
-                    }
+                    cloudPairLookup[k1] = { price: price, name: segName };
+                    cloudPairLookup[k2] = { price: price, name: (parts[1] + ' ➔ ' + parts[0]) };
                 } else {
                     userSavedFares[key] = { price: price, time: updatedLabel, name: segName };
                 }
                 count++;
             });
+
+            // 單次掃描輔助函式：立即更新任一分段陣列中匹配的票價
+            function applyCloudLookupToSegments(segs) {
+                if (!Array.isArray(segs)) return;
+                segs.forEach(function (s) {
+                    let kA = s.keyA, kB = s.keyB;
+                    if ((!kA || !kB) && s.name) {
+                        const pts = s.name.split(/➔|->|至|-/);
+                        if (pts.length >= 2) { kA = pts[0].trim(); kB = pts[1].trim(); }
+                    }
+                    const sA = (typeof normStation === 'function') ? normStation(kA || s.name) : (kA || s.name);
+                    const sB = (typeof normStation === 'function') ? normStation(kB || s.name) : (kB || s.name);
+                    if (!sA || !sB) return;
+                    const hit = cloudPairLookup[sA + '_' + sB] || cloudPairLookup[sB + '_' + sA];
+                    if (!hit) return;
+
+                    const curP = (s.info && typeof s.info.price === 'number') ? s.info.price : (typeof s.price === 'number' ? s.price : null);
+                    if (curP !== null && curP !== hit.price) {
+                        const msg = (s.name || hit.name) + '：$' + curP + ' ➔ $' + hit.price;
+                        if (changedList.indexOf(msg) === -1) changedList.push(msg);
+                    }
+                    s.price = hit.price;
+                    if (!s.info) s.info = {};
+                    s.info.price = hit.price;
+                    s.info.statusHtml = '<span class="status-badge badge-checked">已自動校正 (' + updatedLabel + ')</span>';
+                });
+            }
+
+            // 第二遍：各掃描一次 userCustomRouteSegments 與 userRoutePlansData
+            if (userCustomRouteSegments && typeof userCustomRouteSegments === 'object') {
+                Object.keys(userCustomRouteSegments).forEach(function (rKey) {
+                    applyCloudLookupToSegments(userCustomRouteSegments[rKey]);
+                });
+            }
+            if (typeof userRoutePlansData === 'object' && userRoutePlansData) {
+                if (Object.keys(userRoutePlansData).length === 0) {
+                    try {
+                        const rawPlans = localStorage.getItem("taitung_travel_route_plans_v121") || localStorage.getItem("taitung_travel_route_plans_v114");
+                        if (rawPlans) userRoutePlansData = JSON.parse(rawPlans) || {};
+                    } catch (e) {}
+                }
+                Object.keys(userRoutePlansData).forEach(function (rKey) {
+                    const rObj = userRoutePlansData[rKey];
+                    if (!rObj || !rObj.plans) return;
+                    Object.keys(rObj.plans).forEach(function (pId) {
+                        const plan = rObj.plans[pId];
+                        if (plan && Array.isArray(plan.segments)) {
+                            applyCloudLookupToSegments(plan.segments);
+                        }
+                    });
+                });
+            }
 
             if (count > 0) {
                 saveFaresToStorage();
