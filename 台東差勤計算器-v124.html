@@ -4303,7 +4303,48 @@
         }
     }
 
-    // 頁面加載時自動抓取電腦當日日期，並自動與雲端 fares.json 校正錯誤票價
+    // 自動同步 GitHub 雲端年度辦公日曆 (calendar.json)，每年只需更新一次即可同步給所有同事
+    async function syncCloudCalendarJson(options) {
+        const silent = options && options.silent;
+        try {
+            const res = await fetch('./calendar.json?t=' + Date.now(), { cache: 'no-store' });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (!data || !data.days || typeof data.days !== 'object') return;
+
+            const days = data.days;
+            const yearsArr = Array.isArray(data.years) ? data.years.map(String) : [];
+            const updatedAt = data.updatedAt || '';
+
+            // 合併雲端年度日曆到 userCalendarData（保留其他年份若使用者有手動匯入）
+            Object.keys(days).forEach(function (k) {
+                const d = days[k];
+                if (!d) return;
+                const entry = {
+                    isHoliday: !!d.isHoliday,
+                    category: d.category || '',
+                    name: d.name || ''
+                };
+                userCalendarData[k] = entry;
+                if (k.length === 8 && /^\d{8}$/.test(k)) {
+                    const fmt = k.slice(0, 4) + '-' + k.slice(4, 6) + '-' + k.slice(6, 8);
+                    userCalendarData[fmt] = entry;
+                }
+            });
+
+            yearsArr.forEach(function (y) { userCalendarYears.add(y); });
+            const yearsStr = Array.from(userCalendarYears).sort().join('／');
+            userCalendarInfo = '雲端自動同步 ' + yearsStr + ' 年政府辦公日曆表' + (updatedAt ? '（更新日期：' + updatedAt + '）' : '') + '，共 ' + Object.keys(days).length + ' 筆假日紀錄';
+
+            saveCalendarToStorage();
+            updateCalendarStatusUI();
+            if (typeof calculate === 'function') calculate();
+        } catch (e) {
+            if (!silent) console.warn('無法讀取雲端 calendar.json', e);
+        }
+    }
+
+    // 頁面加載時自動抓取電腦當日日期，並自動與雲端 fares.json / calendar.json 同步
     document.addEventListener("DOMContentLoaded", function() {
         const today = new Date();
         const yyyy = today.getFullYear();
@@ -4315,10 +4356,13 @@
         if (s) s.value = todayStr;
         if (e) e.value = todayStr;
 
-        // 延遲一小段時間待初始畫面建置完成後，自動背景校正雲端票價
+        // 延遲一小段時間待初始畫面建置完成後，自動背景校正雲端票價與辦公日曆
         setTimeout(function () {
             if (typeof syncCloudFaresJson === 'function') {
                 syncCloudFaresJson({ silent: true });
+            }
+            if (typeof syncCloudCalendarJson === 'function') {
+                syncCloudCalendarJson({ silent: true });
             }
         }, 300);
     });
