@@ -1,5 +1,7 @@
 """Fetch latest Taiwan Railway (TRA) fares from TDX and update fares.json.
 
+Option B: Full coverage from 6 eastern hubs (台東/玉里/花蓮/池上/關山/知本)
+to ALL ~245 TRA stations in Taiwan, plus all pairs among the 21 dropdown stations.
 Only uses Python standard library so no pip install is needed in GitHub Actions.
 Preserves all non-TRA entries (bus, ferry, flight) in fares.json.
 """
@@ -21,33 +23,30 @@ TOKEN_URL = (
 TRA_STATION_URL = "https://tdx.transportdata.tw/api/basic/v3/Rail/TRA/Station?$format=JSON"
 TRA_ODFARE_URL = "https://tdx.transportdata.tw/api/basic/v3/Rail/TRA/ODFare?$format=JSON"
 
-STATION_NAME_MAP = {
-    "台東站": "臺東",
-    "關山站": "關山",
-    "池上站": "池上",
-    "玉里站": "玉里",
-    "花蓮站": "花蓮",
-    "宜蘭站": "宜蘭",
-    "基隆站": "基隆",
-    "台北站": "臺北",
-    "桃園站": "桃園",
-    "新竹站": "新竹",
-    "苗栗站": "苗栗",
-    "台中站": "臺中",
-    "彰化站": "彰化",
-    "雲林站": "斗六",
-    "嘉義站": "嘉義",
-    "台南站": "臺南",
-    "新左營站": "新左營",
-    "高雄站": "高雄",
-    "屏東站": "屏東",
-    "枋寮站": "枋寮",
-    "知本站": "知本",
+EASTERN_HUBS = ["臺東", "玉里", "花蓮", "池上", "關山", "知本"]
+
+MAJOR_STATIONS = [
+    "臺東", "關山", "池上", "玉里", "花蓮", "宜蘭", "基隆", "臺北",
+    "桃園", "新竹", "苗栗", "臺中", "彰化", "斗六", "嘉義", "臺南",
+    "新左營", "高雄", "屏東", "枋寮", "知本",
+]
+
+ALIASES = {
+    "斗六": ["雲林站"],
 }
 
 
-def norm(name: str) -> str:
+def norm_tdx(name: str) -> str:
     return (name or "").strip().replace("台", "臺")
+
+
+def to_app_label(name: str) -> str:
+    return (name or "").strip().replace("臺", "台")
+
+
+def to_app_key(name: str) -> str:
+    lbl = to_app_label(name)
+    return lbl if lbl.endswith("站") else lbl + "站"
 
 
 def get_token(client_id: str, client_secret: str) -> str:
@@ -82,7 +81,7 @@ def fetch_json(url: str, token: str) -> dict:
         },
         method="GET",
     )
-    with urllib.request.urlopen(req, timeout=60) as resp:
+    with urllib.request.urlopen(req, timeout=90) as resp:
         raw = resp.read()
         encoding = (resp.headers.get("Content-Encoding") or "").lower()
         if "gzip" in encoding or raw[:2] == b"\x1f\x8b":
@@ -122,7 +121,12 @@ def main() -> int:
     with open(fares_path, "r", encoding="utf-8") as fh:
         fares_doc = json.load(fh)
 
-    fares_map = fares_doc.setdefault("fares", {})
+    old_fares = fares_doc.get("fares", {})
+    new_fares: dict[str, dict] = {
+        k: v for k, v in old_fares.items() if v.get("type") != "火車"
+    }
+    preserved_non_tra = len(new_fares)
+
     print("Authenticating with TDX...")
     token = get_token(client_id, client_secret)
 
@@ -133,7 +137,7 @@ def main() -> int:
         st_id = st.get("StationID")
         zh = (st.get("StationName") or {}).get("Zh_tw") or ""
         if st_id and zh:
-            name_to_id[norm(zh)] = st_id
+            name_to_id[norm_tdx(zh)] = st_id
 
     print(f"Loaded {len(name_to_id)} TRA stations.")
 
@@ -160,50 +164,98 @@ def main() -> int:
         if key not in od_index or (dist, price) < od_index[key]:
             od_index[key] = (dist, price)
 
-    updated_count = 0
-    for route_key, info in fares_map.items():
-        if info.get("type") != "火車":
-            continue
-        parts = route_key.split("_")
-        if len(parts) != 2:
-            continue
-        k_a, k_b = parts
-        name_a = STATION_NAME_MAP.get(k_a)
-        name_b = STATION_NAME_MAP.get(k_b)
-        if not name_a or not name_b:
-            continue
-        id_a = name_to_id.get(norm(name_a))
-        id_b = name_to_id.get(norm(name_b))
-        if not id_a or not id_b:
-            continue
+    all_names = sorted(name_to_id.keys())
 
-        cand_list = []
+    def get_shortest_price(n_a: str, n_b: str) -> int | None:
+        id_a = name_to_id.get(n_a)
+        id_b = name_to_id.get(n_b)
+        if not id_a or not id_b or id_a == id_b:
+            return None
+        cands = []
         if (id_a, id_b) in od_index:
-            cand_list.append(od_index[(id_a, id_b)])
+            cands.append(od_index[(id_a, id_b)])
         if (id_b, id_a) in od_index:
-            cand_list.append(od_index[(id_b, id_a)])
-        if not cand_list:
+            cands.append(od_index[(id_b, id_a)])
+        if not cands:
+            return None
+        _, p = min(cands)
+        return p
+
+    seen_pairs: set[tuple[str, str]] = set()
+    tra_count = 0
+
+    def add_pair(n_a: str, n_b: str) -> None:
+        nonlocal tra_count
+        if n_a == n_b:
+            return
+        canon = tuple(sorted((n_a, n_b)))
+        if canon in seen_pairs:
+            return
+        price = get_shortest_price(n_a, n_b)
+        if price is None:
+            return
+        seen_pairs.add(canon)
+
+        lbl_a = to_app_label(n_a)
+        lbl_b = to_app_label(n_b)
+        key_a = to_app_key(n_a)
+        key_b = to_app_key(n_b)
+        new_fares[f"{key_a}_{key_b}"] = {
+            "name": f"{lbl_a} ➔ {lbl_b}",
+            "price": price,
+            "type": "火車",
+        }
+        tra_count += 1
+
+        for alias_b in ALIASES.get(n_b, []):
+            alias_lbl = alias_b.replace("站", "")
+            new_fares[f"{key_a}_{alias_b}"] = {
+                "name": f"{lbl_a} ➔ {lbl_b}({alias_lbl})",
+                "price": price,
+                "type": "火車",
+            }
+            tra_count += 1
+        for alias_a in ALIASES.get(n_a, []):
+            alias_lbl = alias_a.replace("站", "")
+            new_fares[f"{alias_a}_{key_b}"] = {
+                "name": f"{lbl_a}({alias_lbl}) ➔ {lbl_b}",
+                "price": price,
+                "type": "火車",
+            }
+            tra_count += 1
+
+    for hub in EASTERN_HUBS:
+        n_hub = norm_tdx(hub)
+        if n_hub not in name_to_id:
             continue
+        for dest in all_names:
+            add_pair(n_hub, dest)
 
-        _, new_price = min(cand_list)
-
-        old_price = info.get("price")
-        if old_price != new_price:
-            print(f"UPDATE {route_key}: {old_price} -> {new_price}")
-            info["price"] = new_price
-            updated_count += 1
+    major_list = [m for m in MAJOR_STATIONS if norm_tdx(m) in name_to_id]
+    for i, st_a in enumerate(major_list):
+        for st_b in major_list[i + 1 :]:
+            add_pair(norm_tdx(st_a), norm_tdx(st_b))
 
     tz_tw = datetime.timezone(datetime.timedelta(hours=8))
     today_tw = datetime.datetime.now(tz_tw).strftime("%Y-%m-%d")
+
+    fares_doc["updatedAt"] = today_tw
     fares_doc["tdxLastChecked"] = today_tw
-    if updated_count > 0:
-        fares_doc["updatedAt"] = today_tw
+    fares_doc["note"] = (
+        "含 TDX 官方每日自動更新之臺鐵自強號全票（6 大東部樞紐 ⇄ 全台 245 站＋21 大站兩兩互查），"
+        "以及興東客運、總達客運(台中⇄南投6333)、德安航空與離島船班。"
+    )
+    fares_doc["fares"] = new_fares
 
     with open(fares_path, "w", encoding="utf-8") as fh:
-        json.dump(fares_doc, fh, ensure_ascii=False, indent=2)
+        json.dump(fares_doc, fh, ensure_ascii=False, separators=(",", ":"))
         fh.write("\n")
 
-    print(f"Done. Updated {updated_count} TRA fares. tdxLastChecked={today_tw}")
+    size_kb = os.path.getsize(fares_path) / 1024.0
+    print(
+        f"Done. Preserved {preserved_non_tra} non-TRA fares, "
+        f"wrote {tra_count} TRA fares (total {len(new_fares)} entries, {size_kb:.1f} KB)."
+    )
     return 0
 
 
