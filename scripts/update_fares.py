@@ -23,6 +23,34 @@ TOKEN_URL = (
 )
 TRA_STATION_URL = "https://tdx.transportdata.tw/api/basic/v3/Rail/TRA/Station?$format=JSON"
 TRA_ODFARE_URL = "https://tdx.transportdata.tw/api/basic/v3/Rail/TRA/ODFare?$format=JSON"
+BUS_ROUTEFARE_URL = "https://tdx.transportdata.tw/api/basic/v2/Bus/RouteFare/InterCity/{route}?$format=JSON"
+
+BUS_TARGETS = [
+    {
+        "fare_key": "成功鎮_台東站",
+        "route": "8103",
+        "from_kw": ["成功"],
+        "to_kw": ["台東轉運站", "臺東轉運站", "台東"],
+    },
+    {
+        "fare_key": "成功鎮_富岡漁港",
+        "route": "8103",
+        "from_kw": ["成功"],
+        "to_kw": ["富岡"],
+    },
+    {
+        "fare_key": "成功鎮_玉里站",
+        "route": "8181",
+        "from_kw": ["成功"],
+        "to_kw": ["玉里火車站", "玉里"],
+    },
+    {
+        "fare_key": "台中站_南投",
+        "route": "6333",
+        "from_kw": ["台中車站", "臺中車站", "台中火車站", "臺中火車站", "干城"],
+        "to_kw": ["南投", "中興", "省府", "光明"],
+    },
+]
 
 EASTERN_HUBS = ["臺東", "玉里", "花蓮", "池上", "關山", "知本"]
 
@@ -261,6 +289,74 @@ def main() -> int:
     for i, st_a in enumerate(major_list):
         for st_b in major_list[i + 1 :]:
             add_pair(norm_tdx(st_a), norm_tdx(st_b))
+
+    bus_cache: dict[str, list] = {}
+    bus_updated = 0
+
+    def match_kw(stop_name: str, keywords: list[str]) -> bool:
+        n = norm_tdx(stop_name)
+        for kw in keywords:
+            if norm_tdx(kw) in n:
+                return True
+        return False
+
+    def extract_adult_bus_fare(fares_list: list) -> int | None:
+        cands = []
+        for f in fares_list or []:
+            t_type = f.get("TicketType")
+            f_class = f.get("FareClass")
+            price = f.get("Price")
+            if price is None:
+                continue
+            if t_type not in (1, None) or f_class not in (1, None):
+                continue
+            try:
+                p_int = int(round(float(price)))
+            except (TypeError, ValueError):
+                continue
+            if p_int > 0:
+                cands.append(p_int)
+        return min(cands) if cands else None
+
+    for tgt in BUS_TARGETS:
+        f_key = tgt["fare_key"]
+        route = tgt["route"]
+        if f_key not in new_fares:
+            continue
+        if route not in bus_cache:
+            try:
+                url = BUS_ROUTEFARE_URL.format(route=urllib.parse.quote(route))
+                data = fetch_json(url, token)
+                bus_cache[route] = data if isinstance(data, list) else []
+                print(f"Loaded {len(bus_cache[route])} RouteFare records for bus {route}.")
+            except Exception as exc:
+                print(f"WARN: Failed to fetch bus {route} fares: {exc}")
+                bus_cache[route] = []
+
+        found_price = None
+        found_label = ""
+        for rec in bus_cache[route]:
+            if str(rec.get("RouteName", {}).get("Zh_tw", "")) != route:
+                continue
+            for od in rec.get("ODFares", []):
+                o_name = (od.get("OriginStop") or {}).get("StopName", {}).get("Zh_tw", "")
+                d_name = (od.get("DestinationStop") or {}).get("StopName", {}).get("Zh_tw", "")
+                hit_fwd = match_kw(o_name, tgt["from_kw"]) and match_kw(d_name, tgt["to_kw"])
+                hit_rev = match_kw(o_name, tgt["to_kw"]) and match_kw(d_name, tgt["from_kw"])
+                if not (hit_fwd or hit_rev):
+                    continue
+                p = extract_adult_bus_fare(od.get("Fares", []))
+                if p is not None:
+                    if found_price is None or p < found_price:
+                        found_price = p
+                        found_label = f"{o_name} -> {d_name}"
+        if found_price is not None:
+            old_p = new_fares[f_key].get("price")
+            print(f"BUS {route} {f_key}: {old_p} -> {found_price} ({found_label})")
+            new_fares[f_key]["price"] = found_price
+            bus_updated += 1
+        else:
+            print(f"BUS {route} {f_key}: kept existing ${new_fares[f_key].get('price')} (no exact TDX match)")
 
     tz_tw = datetime.timezone(datetime.timedelta(hours=8))
     today_tw = datetime.datetime.now(tz_tw).strftime("%Y-%m-%d")
