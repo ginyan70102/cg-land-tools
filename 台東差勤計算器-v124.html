@@ -4138,6 +4138,8 @@
                              '<div style="margin-top:4px;"><strong>系統目前試算：</strong>' + sumText + '</div>';
         }
         if (modal) modal.style.display = 'flex';
+        // 開啟視窗時自動向雲端核對並更正錯誤票價
+        if (typeof syncCloudFaresJson === 'function') syncCloudFaresJson();
     }
 
     function closeFareLookupModal() {
@@ -4145,9 +4147,10 @@
         if (modal) modal.style.display = 'none';
     }
 
-    async function syncCloudFaresJson() {
+    async function syncCloudFaresJson(options) {
+        const silent = options && options.silent;
         const statusEl = document.getElementById('cloudFareStatus');
-        if (statusEl) statusEl.textContent = '⏳ 正在檢查雲端 fares.json ...';
+        if (!silent && statusEl) statusEl.textContent = '⏳ 正在檢查雲端 fares.json ...';
         try {
             const res = await fetch('./fares.json?t=' + Date.now(), { cache: 'no-store' });
             if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -4173,7 +4176,6 @@
                 }
 
                 if (parts.length === 2) {
-                    // 同步更新 userSavedFares（含反向）與所有 userCustomRouteSegments（修正使用者誤輸入的金額）
                     const normA = (typeof normStation === 'function') ? normStation(parts[0]) : parts[0];
                     const normB = (typeof normStation === 'function') ? normStation(parts[1]) : parts[1];
                     const k1 = normA + '_' + normB;
@@ -4203,7 +4205,7 @@
                                         s.price = price;
                                         if (s.info) {
                                             s.info.price = price;
-                                            s.info.statusHtml = '<span class="status-badge badge-checked">已同步 (' + updatedLabel + ')</span>';
+                                            s.info.statusHtml = '<span class="status-badge badge-checked">已自動校正 (' + updatedLabel + ')</span>';
                                         }
                                     }
                                 });
@@ -4234,27 +4236,27 @@
                 }
 
                 if (statusEl) {
-                    let msg = '<span style="color:#15803d; font-weight:bold;">✅ 已同步 ' + count + ' 條雲端票價（更新日期：' + updatedLabel + '）！</span>';
+                    let msg = '<span style="color:#15803d; font-weight:bold;">✅ 已自動同步 ' + count + ' 條雲端票價（更新日期：' + updatedLabel + '）！</span>';
                     if (changedList.length > 0) {
-                        const preview = changedList.slice(0, 6).join('<br>• ');
-                        const more = changedList.length > 6 ? '<br>• ...等共 ' + changedList.length + ' 處已修正' : '';
-                        msg += '<div style="margin-top:6px; padding:6px 10px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; color:#166534;"><strong>已自動修正以下金額：</strong><br>• ' + preview + more + '</div>';
+                        const preview = changedList.slice(0, 8).join('<br>• ');
+                        const more = changedList.length > 8 ? '<br>• ...等共 ' + changedList.length + ' 處已修正' : '';
+                        msg += '<div style="margin-top:6px; padding:6px 10px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:6px; color:#166534;"><strong>已自動更正以下金額：</strong><br>• ' + preview + more + '</div>';
                     } else {
                         msg += '<div style="margin-top:4px; color:#475569;">所有票價皆已與雲端 <code>fares.json</code> 一致。</div>';
                     }
                     statusEl.innerHTML = msg;
                 }
-            } else {
-                if (statusEl) statusEl.innerHTML = '<span style="color:#b45309;">⚠️ 已讀取到 fares.json，但未發現可套用的票價資料。</span>';
+            } else if (!silent && statusEl) {
+                statusEl.innerHTML = '<span style="color:#b45309;">⚠️ 已讀取到 fares.json，但未發現可套用的票價資料。</span>';
             }
         } catch (err) {
-            if (statusEl) {
+            if (!silent && statusEl) {
                 statusEl.innerHTML = '<span style="color:#64748b;">ℹ️ 目前網站尚未建立 <code>fares.json</code>（或為本機離線開啟），暫不影響使用；您可先點選下方官方網站查詢最新票價。</span>';
             }
         }
     }
 
-    // 頁面加載時自動抓取電腦當日日期作為預設公務開始與結束日期
+    // 頁面加載時自動抓取電腦當日日期，並自動與雲端 fares.json 校正錯誤票價
     document.addEventListener("DOMContentLoaded", function() {
         const today = new Date();
         const yyyy = today.getFullYear();
@@ -4265,6 +4267,13 @@
         const e = document.getElementById('endDate');
         if (s) s.value = todayStr;
         if (e) e.value = todayStr;
+
+        // 延遲一小段時間待初始畫面建置完成後，自動背景校正雲端票價
+        setTimeout(function () {
+            if (typeof syncCloudFaresJson === 'function') {
+                syncCloudFaresJson({ silent: true });
+            }
+        }, 300);
     });
 </script>
 </body>
