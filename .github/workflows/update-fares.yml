@@ -26,14 +26,14 @@ jobs:
           TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
         run: python scripts/update_fares.py
 
-      - name: Commit updated fares.json
+      - name: Commit updated fares.json and stations.json
         run: |
-          if git diff --quiet fares.json; then
-            echo "No changes in fares.json."
+          if git diff --quiet fares.json stations.json 2>/dev/null && [ -z "$(git status --porcelain fares.json stations.json)" ]; then
+            echo "No changes in fares.json or stations.json."
           else
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add fares.json
-            git commit -m "chore: daily TDX fare sync"
+            git add fares.json stations.json
+            git commit -m "chore: daily TDX fare and station sync"
             git push
           fi
