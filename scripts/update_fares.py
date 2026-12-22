@@ -92,7 +92,7 @@ def fetch_json(url: str, token: str) -> dict:
 
 def pick_tzechiang_adult_fare(od_entry: dict) -> int | None:
     fares = od_entry.get("Fares") or []
-    best = None
+    candidates: list[int] = []
     for f in fares:
         ticket_type = f.get("TicketType")
         fare_class = f.get("FareClass")
@@ -100,17 +100,15 @@ def pick_tzechiang_adult_fare(od_entry: dict) -> int | None:
         price = f.get("Price")
         if price is None:
             continue
-        if ticket_type not in (1, None) or fare_class not in (1, None):
-            continue
-        if cabin_class not in (1, None):
+        if ticket_type != 1 or fare_class != 1 or cabin_class != 1:
             continue
         try:
             p_int = int(round(float(price)))
         except (TypeError, ValueError):
             continue
-        if p_int > 0 and (best is None or p_int > best):
-            best = p_int
-    return best
+        if p_int > 0:
+            candidates.append(p_int)
+    return min(candidates) if candidates else None
 
 
 def main() -> int:
@@ -144,16 +142,23 @@ def main() -> int:
     od_list = od_data.get("ODFares", []) if isinstance(od_data, dict) else od_data
     print(f"Loaded {len(od_list)} ODFare entries.")
 
-    od_index: dict[tuple[str, str], dict] = {}
+    od_index: dict[tuple[str, str], tuple[float, int]] = {}
     for item in od_list:
         o_id = item.get("OriginStationID")
         d_id = item.get("DestinationStationID")
         t_type = item.get("TrainType")
-        if not o_id or not d_id:
+        if not o_id or not d_id or t_type != 3:
             continue
+        price = pick_tzechiang_adult_fare(item)
+        if price is None:
+            continue
+        try:
+            dist = float(item.get("TravelDistance") or 999999)
+        except (TypeError, ValueError):
+            dist = 999999
         key = (o_id, d_id)
-        if key not in od_index or t_type == 3:
-            od_index[key] = item
+        if key not in od_index or (dist, price) < od_index[key]:
+            od_index[key] = (dist, price)
 
     updated_count = 0
     for route_key, info in fares_map.items():
@@ -172,13 +177,15 @@ def main() -> int:
         if not id_a or not id_b:
             continue
 
-        od_entry = od_index.get((id_a, id_b)) or od_index.get((id_b, id_a))
-        if not od_entry:
+        cand_list = []
+        if (id_a, id_b) in od_index:
+            cand_list.append(od_index[(id_a, id_b)])
+        if (id_b, id_a) in od_index:
+            cand_list.append(od_index[(id_b, id_a)])
+        if not cand_list:
             continue
 
-        new_price = pick_tzechiang_adult_fare(od_entry)
-        if new_price is None:
-            continue
+        _, new_price = min(cand_list)
 
         old_price = info.get("price")
         if old_price != new_price:
