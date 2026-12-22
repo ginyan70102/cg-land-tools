@@ -31,6 +31,8 @@ MAJOR_STATIONS = [
     "新左營", "高雄", "屏東", "枋寮", "知本",
 ]
 
+EXCLUDE_TRA_STATIONS = {"成功"}
+
 ALIASES = {
     "斗六": ["雲林站"],
 }
@@ -164,7 +166,7 @@ def main() -> int:
         if key not in od_index or (dist, price) < od_index[key]:
             od_index[key] = (dist, price)
 
-    all_names = sorted(name_to_id.keys())
+    all_names = sorted(n for n in name_to_id.keys() if n not in EXCLUDE_TRA_STATIONS)
 
     def get_shortest_price(n_a: str, n_b: str) -> int | None:
         id_a = name_to_id.get(n_a)
