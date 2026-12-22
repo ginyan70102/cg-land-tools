@@ -1554,16 +1554,16 @@
 
             <!-- 試算內容（可打字編修分段車價與自動顯示查核狀態） -->
             <div class="form-group" style="margin-top:15px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
-                    <label style="font-size:0.92rem; color:#1e3a8a; margin:0;">📝 試算內容與分段金額 (可修改儲存)：</label>
-                    <button type="button" id="btnCheckCurrentFare" onclick="openFareLookupModal()" class="btn-config" style="background:linear-gradient(135deg,#0284c7,#0369a1); font-size:0.82rem; padding:6px 12px; border-radius:6px; box-shadow:0 2px 4px rgba(2,132,199,0.25);" title="確認交通工具與起訖站後，點擊核對並自動更正最新票價">
-                        🔎 查詢當前票價
-                    </button>
-                </div>
+                <label style="font-size:0.92rem; color:#1e3a8a; margin-bottom:6px; display:block;">📝 試算內容與分段金額 (可修改儲存)：</label>
                 <div style="background-color:#fffbeb; border:1px solid #fde68a; border-left:4px solid #f59e0b; border-radius:6px; padding:8px 12px; font-size:0.8rem; color:#92400e; line-height:1.5; margin-bottom:8px;">
-                    ⚠️ <strong>填寫提醒：</strong>請先確認各分段的<strong>交通工具類別</strong>（公車／火車／高鐵／飛機／船）與<strong>起訖點</strong>是否正確，並留意<strong>轉乘站是否前後相接</strong>，避免漏寫或寫錯站名。確認輸入無誤後，再點擊右上方「<strong>🔎 查詢當前票價</strong>」核對並自動更正金額！
+                    ⚠️ <strong>填寫提醒：</strong>請先確認各分段的<strong>交通工具類別</strong>（公車／火車／高鐵／飛機／船）與<strong>起訖點</strong>是否正確，並留意<strong>轉乘站是否前後相接</strong>，避免漏寫或寫錯站名。確認輸入無誤後，再點擊下方「<strong>🔎 確認當前票價</strong>」核對並自動更正金額！
                 </div>
                 <div id="segmentsContainer"></div>
+                <div style="margin-top:10px;">
+                    <button type="button" id="btnCheckCurrentFare" onclick="openFareLookupModal()" class="btn-config" style="width:100%; background:linear-gradient(135deg,#0284c7,#0369a1); font-size:0.9rem; padding:10px 14px; border-radius:8px; box-shadow:0 2px 6px rgba(2,132,199,0.28); display:flex; justify-content:center; align-items:center; gap:6px;" title="確認交通工具與起訖站後，點擊核對並自動更正最新票價">
+                        🔎 確認當前票價
+                    </button>
+                </div>
             </div>
 
             <!-- 最終試算金額（唯讀總加總，無法直接改寫） -->
