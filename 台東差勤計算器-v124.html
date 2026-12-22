@@ -1225,6 +1225,7 @@
         <div style="margin-top: 8px; font-size: 0.82rem; color: #166534;">
             ✅ 政府辦公日曆表已由系統自動同步維護，同仁無需自行下載或匯入。
         </div>
+        <div id="calendarYearAlert" style="display:none; margin-top: 10px; padding: 10px 14px; border-radius: 8px; font-size: 0.9rem; font-weight: bold; line-height: 1.55;"></div>
     </div>
 
     <div class="sop-horizontal-card">
@@ -3642,6 +3643,33 @@
             if (icon) { icon.innerText = "🗓️"; }
             if (btnClear) { btnClear.style.display = "none"; }
             if (card) { card.style.borderLeft = "5px solid #d97706"; }
+        }
+
+        // 🔔 自動年度更新提醒：每年 7 月起自動檢查隔年（例如 2027/07 起檢查 2028 年）是否已更新；更新後自動隱藏！
+        const alertBox = document.getElementById('calendarYearAlert');
+        if (alertBox) {
+            const now = new Date();
+            const curYr = String(now.getFullYear());
+            const nextYr = String(now.getFullYear() + 1);
+            const month = now.getMonth() + 1;
+            const hasCur = userCalendarYears && userCalendarYears.has(curYr);
+            const hasNext = userCalendarYears && userCalendarYears.has(nextYr);
+
+            if (!hasCur && userCalendarYears && userCalendarYears.size > 0) {
+                alertBox.style.display = 'block';
+                alertBox.style.background = '#fee2e2';
+                alertBox.style.border = '2px solid #dc2626';
+                alertBox.style.color = '#991b1b';
+                alertBox.innerHTML = `🚨 重要提醒：<strong>${curYr} 年</strong>政府行政機關辦公日曆表尚未更新！請通知管理者更新 <code>calendar.json</code>（更新完成後本提醒會自動消失）。`;
+            } else if (month >= 7 && !hasNext && userCalendarYears && userCalendarYears.size > 0) {
+                alertBox.style.display = 'block';
+                alertBox.style.background = '#fef3c7';
+                alertBox.style.border = '2px solid #f59e0b';
+                alertBox.style.color = '#92400e';
+                alertBox.innerHTML = `📢 年度更新提醒：<strong>${nextYr} 年</strong>政府行政機關辦公日曆表尚未更新！若人事行政總處已公布，請通知管理者更新 <code>calendar.json</code>（更新完成後本提醒會自動消失）。`;
+            } else {
+                alertBox.style.display = 'none';
+            }
         }
     }
 
