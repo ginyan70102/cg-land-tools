@@ -3109,6 +3109,15 @@
         saveCurrentCustomSegmentsList(segs);
     }
 
+    function saveCurrentRouteSegments(segs) {
+        const routeKey = getActiveRouteKey();
+        const planData = getRoutePlansData(routeKey);
+        if (planData && planData.plans && planData.plans[planData.activePlanId]) {
+            planData.plans[planData.activePlanId].segments = segs;
+            saveRoutePlansData(routeKey, planData);
+        }
+    }
+
     function updateSegmentDetails(idx, field, val) {
         let segs = getCurrentRouteSegmentsList();
         if (!segs[idx]) return;
@@ -3148,6 +3157,10 @@
             }
         } else if (field === 'type') {
             segs[idx].type = val;
+            saveCurrentRouteSegments(segs);
+            renderSegmentInputs();
+            updateFareTotal();
+            return;
         } else if (field === 'from') {
             let fVal = val.trim();
             segs[idx].from = fVal;
@@ -3270,11 +3283,25 @@
                 }
             }
 
-            div.innerHTML = `
-                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:6px;">
-                    <select class="form-control" style="width:115px; font-size:0.82rem; padding:4px;" onchange="updateSegmentDetails(${idx}, 'type', this.value)">
-                        ${typeOpts}
-                    </select>
+            const catKind = getSegmentCatalogKind(currentType);
+            let routeInputsHtml = '';
+            if (catKind) {
+                // 火車 / 高鐵 / 飛機：使用「縣市 ＋ 站名」雙層連動下拉式選單，徹底避免打錯字或模糊比對撞車！
+                routeInputsHtml = `
+                    <div style="display:flex; flex-direction:column; gap:5px; width:100%; margin-top:4px;">
+                        <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+                            <span style="font-size:0.75rem; font-weight:bold; color:#0369a1; width:28px;">起</span>
+                            ${buildCascadingStationSelects(idx, 'from', catKind, fromVal)}
+                        </div>
+                        <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+                            <span style="font-size:0.75rem; font-weight:bold; color:#0d9488; width:28px;">訖</span>
+                            ${buildCascadingStationSelects(idx, 'to', catKind, toVal)}
+                        </div>
+                    </div>
+                `;
+            } else {
+                // 公車 / 客運 / 交通船 / 計程車：保留自由打字輸入框
+                routeInputsHtml = `
                     <div style="display:inline-flex; align-items:center; gap:4px; flex:1; min-width:210px;">
                         <input type="text" class="form-control" style="flex:1; min-width:85px; font-size:0.88rem; font-weight:bold; padding:4px 6px; border:1.5px solid #0284c7; background:#f0f9ff; border-radius:6px;" 
                                value="${fromVal}" placeholder="起點地名" title="可直接打字修改起點地名" 
@@ -3284,8 +3311,18 @@
                                value="${toVal}" placeholder="訖站 (如: 台東)" 
                                oninput="updateSegmentDetails(${idx}, 'to', this.value)">
                     </div>
+                `;
+            }
+
+            div.innerHTML = `
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:6px; justify-content:space-between;">
+                    <select class="form-control" style="width:120px; font-size:0.82rem; padding:4px;" onchange="updateSegmentDetails(${idx}, 'type', this.value)">
+                        ${typeOpts}
+                    </select>
+                    ${catKind ? '' : routeInputsHtml}
                     <button type="button" onclick="deleteSegmentRow(${idx})" style="border:none; background:#fee2e2; color:#ef4444; border-radius:6px; padding:4px 8px; font-size:0.8rem; cursor:pointer; font-weight:bold;" title="刪除此段路程">🗑️ 刪除</button>
                 </div>
+                ${catKind ? routeInputsHtml : ''}
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
                     <div style="font-size:0.78rem; color:#64748b;">狀態：${statusText}</div>
                     <div class="segment-input-group" style="display:inline-flex; align-items:center; gap:4px;">
@@ -4307,7 +4344,179 @@
         }
     }
 
-    // 頁面加載時自動抓取電腦當日日期，並自動與雲端 fares.json / calendar.json 同步
+    // =========================================================================
+    // 縣市＋站名 雙層連動下拉式選單（火車 / 高鐵 / 飛機專用，徹底杜絕模糊比對）
+    // =========================================================================
+    const STATION_CATALOGS = {
+        tra: {
+            "台東縣": ["台東", "知本", "太麻里", "關山", "池上", "鹿野"],
+            "花蓮縣": ["花蓮", "玉里", "瑞穗", "富里", "鳳林", "光復"],
+            "宜蘭縣": ["宜蘭", "羅東", "礁溪", "頭城", "蘇澳新"],
+            "基隆市": ["基隆", "七堵", "八堵"],
+            "台北市": ["台北", "松山", "南港", "萬華"],
+            "新北市": ["板橋", "樹林", "汐止", "瑞芳"],
+            "桃園市": ["桃園", "中壢"],
+            "新竹市": ["新竹"],
+            "苗栗縣": ["苗栗", "竹南", "苑裡"],
+            "台中市": ["台中", "豐原", "新烏日", "大甲", "台中港"],
+            "彰化縣": ["彰化", "員林", "田中"],
+            "雲林縣": ["斗六", "斗南"],
+            "嘉義市": ["嘉義"],
+            "台南市": ["台南", "新營", "善化"],
+            "高雄市": ["高雄", "新左營", "岡山", "鳳山"],
+            "屏東縣": ["屏東", "潮州", "枋寮"]
+        },
+        hsr: {
+            "台北市": ["南港", "台北"],
+            "新北市": ["板橋"],
+            "桃園市": ["桃園"],
+            "新竹縣": ["新竹"],
+            "苗栗縣": ["苗栗"],
+            "台中市": ["台中"],
+            "彰化縣": ["彰化"],
+            "雲林縣": ["雲林"],
+            "嘉義縣": ["嘉義"],
+            "台南市": ["台南"],
+            "高雄市": ["左營"]
+        },
+        air: {
+            "台東縣": ["台東", "綠島", "蘭嶼"],
+            "台北市": ["松山"],
+            "台中市": ["台中"],
+            "嘉義縣": ["嘉義"],
+            "台南市": ["台南"],
+            "高雄市": ["高雄"],
+            "花蓮縣": ["花蓮"],
+            "澎湖縣": ["澎湖"],
+            "金門縣": ["金門"],
+            "連江縣": ["南竿", "北竿"]
+        }
+    };
+
+    function getSegmentCatalogKind(typeStr) {
+        const t = String(typeStr || '');
+        if (t.includes('高鐵')) return 'hsr';
+        if (t.includes('火車')) return 'tra';
+        if (t.includes('飛機')) return 'air';
+        return null;
+    }
+
+    function cleanStationLabel(raw) {
+        return String(raw || '')
+            .replace(/\(.*?\)/g, '')
+            .replace(/臺/g, '台')
+            .replace(/站$/, '')
+            .replace(/機場$/, '')
+            .trim();
+    }
+
+    function findCountyForStation(kind, rawName) {
+        const catalog = STATION_CATALOGS[kind];
+        if (!catalog) return { county: '', station: '' };
+        const clean = cleanStationLabel(rawName);
+        const counties = Object.keys(catalog);
+
+        // 先做 100% 精確比對
+        for (let i = 0; i < counties.length; i++) {
+            const c = counties[i];
+            if (catalog[c].indexOf(clean) !== -1) {
+                return { county: c, station: clean };
+            }
+        }
+        // 特例：雲林 ➔ 斗六（臺鐵）
+        if (kind === 'tra' && clean === '雲林' && catalog['雲林縣'] && catalog['雲林縣'].indexOf('斗六') !== -1) {
+            return { county: '雲林縣', station: '斗六' };
+        }
+        return { county: counties[0] || '', station: '' };
+    }
+
+    function buildCascadingStationSelects(idx, side, kind, currentVal) {
+        const catalog = STATION_CATALOGS[kind] || {};
+        const counties = Object.keys(catalog);
+        const matched = findCountyForStation(kind, currentVal);
+        const selectedCounty = matched.county || counties[0] || '';
+        const stations = catalog[selectedCounty] || [];
+        const selectedStation = matched.station || '';
+
+        const countyOpts = counties.map(function (c) {
+            return '<option value="' + c + '" ' + (c === selectedCounty ? 'selected' : '') + '>' + c + '</option>';
+        }).join('');
+
+        const stationOpts = (selectedStation ? '' : '<option value="">-- 選擇站名 --</option>') +
+            stations.map(function (st) {
+                return '<option value="' + st + '" ' + (st === selectedStation ? 'selected' : '') + '>' + st + '</option>';
+            }).join('');
+
+        return (
+            '<select class="form-control" style="width:92px; font-size:0.84rem; padding:4px 3px; border:1.5px solid #94a3b8; border-radius:6px; background:#f8fafc;" ' +
+            'onchange="onSegmentCountyChange(' + idx + ', \'' + side + '\', \'' + kind + '\', this.value)">' + countyOpts + '</select>' +
+            '<select id="seg-' + idx + '-' + side + '-station" class="form-control" style="flex:1; min-width:95px; font-size:0.86rem; font-weight:bold; padding:4px 5px; border:1.5px solid #0284c7; border-radius:6px; background:#f0f9ff;" ' +
+            'onchange="onSegmentStationSelect(' + idx + ', \'' + side + '\', \'' + kind + '\', this.value)">' + stationOpts + '</select>'
+        );
+    }
+
+    function onSegmentCountyChange(idx, side, kind, county) {
+        const catalog = STATION_CATALOGS[kind] || {};
+        const stations = catalog[county] || [];
+        if (stations.length === 0) return;
+        const firstStation = stations[0];
+        onSegmentStationSelect(idx, side, kind, firstStation);
+    }
+
+    function onSegmentStationSelect(idx, side, kind, stationName) {
+        if (!stationName) return;
+        const segs = getCurrentRouteSegmentsList();
+        if (!segs[idx]) return;
+
+        const cleanName = cleanStationLabel(stationName);
+        const keyName = (kind === 'tra') ? (cleanName + '站') : cleanName;
+
+        if (side === 'from') {
+            segs[idx].from = cleanName;
+            segs[idx].keyA = keyName;
+        } else {
+            segs[idx].to = cleanName;
+            segs[idx].keyB = keyName;
+        }
+
+        const fDisp = cleanStationLabel(segs[idx].from || segs[idx].keyA || '');
+        const tDisp = cleanStationLabel(segs[idx].to || segs[idx].keyB || '');
+        segs[idx].name = fDisp + ' ➔ ' + tDisp;
+
+        // 精確查詢 userSavedFares（不做模糊比對！）
+        if (kind === 'tra' && fDisp && tDisp) {
+            const k1 = fDisp + '站_' + tDisp + '站';
+            const k2 = tDisp + '站_' + fDisp + '站';
+            const exact = userSavedFares[k1] || userSavedFares[k2];
+            if (exact && typeof exact.price === 'number') {
+                segs[idx].price = exact.price;
+                if (!segs[idx].info) segs[idx].info = {};
+                segs[idx].info.price = exact.price;
+                segs[idx].info.statusHtml = '<span class="status-badge badge-checked">已自動帶入 (' + (exact.time || '官方') + ')</span>';
+            }
+        }
+
+        saveCurrentRouteSegments(segs);
+        renderSegmentInputs();
+        updateFareTotal();
+    }
+
+    // 自動載入雲端全台臺鐵車站清單 (stations.json)
+    async function syncCloudStationsJson() {
+        try {
+            const res = await fetch('./stations.json?t=' + Date.now(), { cache: 'no-store' });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data && data.tra && Object.keys(data.tra).length > 0) {
+                STATION_CATALOGS.tra = data.tra;
+                if (typeof renderSegmentInputs === 'function') renderSegmentInputs();
+            }
+        } catch (e) {
+            // 載入失敗時保留內建主要車站清單
+        }
+    }
+
+    // 頁面加載時自動抓取電腦當日日期，並自動與雲端 fares.json / calendar.json / stations.json 同步
     document.addEventListener("DOMContentLoaded", function() {
         const today = new Date();
         const yyyy = today.getFullYear();
@@ -4319,8 +4528,11 @@
         if (s) s.value = todayStr;
         if (e) e.value = todayStr;
 
-        // 延遲一小段時間待初始畫面建置完成後，自動背景校正雲端票價與辦公日曆
+        // 延遲一小段時間待初始畫面建置完成後，自動背景校正雲端票價、辦公日曆與車站選單
         setTimeout(function () {
+            if (typeof syncCloudStationsJson === 'function') {
+                syncCloudStationsJson();
+            }
             if (typeof syncCloudFaresJson === 'function') {
                 syncCloudFaresJson({ silent: true });
             }
