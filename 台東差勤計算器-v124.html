@@ -4139,6 +4139,11 @@
 
                 const parts = key.split('_');
                 const segName = (val && val.name) ? val.name : key.replace('_', ' ➔ ');
+                const isBusRoute = val && val.type === '公車';
+                // 防止任何火車站名（如臺中「成功」站）誤覆蓋「臺東成功鎮」公車票價
+                if (val && val.type === '火車' && (parts[0] === '成功鎮' || parts[0] === '成功站' || parts[1] === '成功鎮' || parts[1] === '成功站')) {
+                    return;
+                }
                 const oldPrice = (userSavedFares[key] && typeof userSavedFares[key].price === 'number')
                     ? userSavedFares[key].price
                     : null;
