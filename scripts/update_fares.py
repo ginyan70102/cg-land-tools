@@ -1,9 +1,12 @@
-"""Fetch latest Taiwan Railway (TRA) fares from TDX and update fares.json.
+"""Fetch latest Taiwan Railway (TRA) and Eastbus (興東客運) fares from TDX.
 
-Option B: Full coverage from 6 eastern hubs (台東/玉里/花蓮/池上/關山/知本)
-to ALL ~245 TRA stations in Taiwan, plus all pairs among the 21 dropdown stations.
+Outputs:
+  - fares.json     : 6 eastern TRA hubs <-> all 244 TRA stations + 21 major pairs
+                     + core bus/ferry/flight fares
+  - stations.json  : all 244 TRA stations grouped by county/city for dropdowns
+  - bus_fares.json : all 興東客運 stops <-> 成功 adult full fares (from TDX)
+
 Only uses Python standard library so no pip install is needed in GitHub Actions.
-Preserves all non-TRA entries (bus, ferry, flight) in fares.json.
 """
 
 from __future__ import annotations
@@ -25,6 +28,28 @@ TRA_STATION_URL = "https://tdx.transportdata.tw/api/basic/v3/Rail/TRA/Station?$f
 TRA_ODFARE_URL = "https://tdx.transportdata.tw/api/basic/v3/Rail/TRA/ODFare?$format=JSON"
 BUS_ROUTEFARE_URL = "https://tdx.transportdata.tw/api/basic/v2/Bus/RouteFare/InterCity/{route}?$format=JSON"
 
+EASTERN_HUBS = ["臺東", "玉里", "花蓮", "池上", "關山", "知本"]
+
+MAJOR_STATIONS = [
+    "臺東", "關山", "池上", "玉里", "花蓮", "宜蘭", "基隆", "臺北",
+    "桃園", "新竹", "苗栗", "臺中", "彰化", "斗六", "嘉義", "臺南",
+    "新左營", "高雄", "屏東", "枋寮", "知本",
+]
+
+# 排除易與「臺東成功鎮」混淆的臺鐵車站（臺中烏日「成功」站）
+EXCLUDE_TRA_STATIONS = {"成功"}
+
+ALIASES = {
+    "斗六": ["雲林站"],
+}
+
+# 興東客運（原鼎東客運海線）行經成功鎮之主要公路客運路線
+EASTBUS_ROUTES = [
+    "8101", "8102", "8103", "8105", "8106", "8107",
+    "8119", "8120", "8122", "8125", "8127", "8128", "8181",
+]
+
+# 核心公路客運票價同步目標（對應 fares.json 內 key）
 BUS_TARGETS = [
     {
         "fare_key": "成功鎮_台東站",
@@ -48,29 +73,8 @@ BUS_TARGETS = [
         "fare_key": "台中站_南投",
         "route": "6333",
         "from_kw": ["台中車站", "臺中車站", "台中火車站", "臺中火車站", "干城"],
-        "to_kw": ["南投", "中興", "省府", "光明"],
+        "to_kw": ["省府", "光明", "中興", "南投"],
     },
-]
-
-EASTERN_HUBS = ["臺東", "玉里", "花蓮", "池上", "關山", "知本"]
-
-MAJOR_STATIONS = [
-    "臺東", "關山", "池上", "玉里", "花蓮", "宜蘭", "基隆", "臺北",
-    "桃園", "新竹", "苗栗", "臺中", "彰化", "斗六", "嘉義", "臺南",
-    "新左營", "高雄", "屏東", "枋寮", "知本",
-]
-
-EXCLUDE_TRA_STATIONS = {"成功"}
-
-ALIASES = {
-    "斗六": ["雲林站"],
-}
-
-COUNTY_ORDER = [
-    "台東縣", "花蓮縣", "宜蘭縣", "基隆市", "新北市", "台北市",
-    "桃園市", "新竹市", "新竹縣", "苗栗縣", "台中市", "彰化縣",
-    "南投縣", "雲林縣", "嘉義市", "嘉義縣", "台南市", "高雄市",
-    "屏東縣", "澎湖縣", "金門縣", "連江縣",
 ]
 
 
@@ -85,6 +89,11 @@ def to_app_label(name: str) -> str:
 def to_app_key(name: str) -> str:
     lbl = to_app_label(name)
     return lbl if lbl.endswith("站") else lbl + "站"
+
+
+def is_chenggong_stop(stop_name: str) -> bool:
+    s = to_app_label(stop_name)
+    return s in ("成功", "成功站", "成功鎮")
 
 
 def get_token(client_id: str, client_secret: str) -> str:
@@ -109,7 +118,7 @@ def get_token(client_id: str, client_secret: str) -> str:
     return token
 
 
-def fetch_json(url: str, token: str) -> dict:
+def fetch_json(url: str, token: str):
     req = urllib.request.Request(
         url,
         headers={
@@ -148,6 +157,40 @@ def pick_tzechiang_adult_fare(od_entry: dict) -> int | None:
     return min(candidates) if candidates else None
 
 
+def extract_adult_bus_fare(fares_list: list) -> int | None:
+    cands: list[int] = []
+    for f in fares_list or []:
+        t_type = f.get("TicketType")
+        f_class = f.get("FareClass")
+        price = f.get("Price")
+        if price is None:
+            continue
+        if t_type not in (1, None) or f_class not in (1, None):
+            continue
+        try:
+            p_int = int(round(float(price)))
+        except (TypeError, ValueError):
+            continue
+        if p_int > 0:
+            cands.append(p_int)
+    return min(cands) if cands else None
+
+
+def get_stop_name(obj: dict) -> str:
+    raw = (obj or {}).get("StopName")
+    if isinstance(raw, dict):
+        return str(raw.get("Zh_tw", "")).strip()
+    return str(raw or "").strip()
+
+
+def match_kw(stop_name: str, keywords: list[str]) -> bool:
+    n = norm_tdx(stop_name)
+    for kw in keywords:
+        if norm_tdx(kw) in n:
+            return True
+    return False
+
+
 def main() -> int:
     client_id = os.environ.get("TDX_CLIENT_ID", "").strip()
     client_secret = os.environ.get("TDX_CLIENT_SECRET", "").strip()
@@ -168,6 +211,9 @@ def main() -> int:
     print("Authenticating with TDX...")
     token = get_token(client_id, client_secret)
 
+    # ------------------------------------------------------------------
+    # 1) 臺鐵車站與票價同步
+    # ------------------------------------------------------------------
     print("Fetching TRA stations...")
     st_data = fetch_json(TRA_STATION_URL, token)
     name_to_id: dict[str, str] = {}
@@ -175,25 +221,23 @@ def main() -> int:
     for st in st_data.get("Stations", []):
         st_id = st.get("StationID")
         zh = (st.get("StationName") or {}).get("Zh_tw") or ""
+        city_raw = (st.get("LocationCity") or "").strip()
+        if not city_raw:
+            addr = (st.get("StationAddress") or "").strip()
+            m = re.search(r"([\u4e00-\u9fff]{2}[縣市])", addr)
+            if m:
+                city_raw = m.group(1)
         if st_id and zh:
             n_zh = norm_tdx(zh)
             name_to_id[n_zh] = st_id
-            if n_zh in EXCLUDE_TRA_STATIONS:
-                continue
-            city_raw = (st.get("LocationCity") or "").strip()
-            if not city_raw:
-                addr = (st.get("StationAddress") or "").strip()
-                m = re.search(r"([\u4e00-\u9fff]{2}[縣市])", addr)
-                if m:
-                    city_raw = m.group(1)
-            if city_raw:
-                city_lbl = to_app_label(city_raw)
-                st_lbl = to_app_label(n_zh)
-                lst = city_to_stations.setdefault(city_lbl, [])
-                if st_lbl not in lst:
-                    lst.append(st_lbl)
+            if n_zh not in EXCLUDE_TRA_STATIONS:
+                lbl_zh = to_app_label(n_zh)
+                lbl_city = to_app_label(city_raw) or "其他"
+                city_list = city_to_stations.setdefault(lbl_city, [])
+                if lbl_zh not in city_list:
+                    city_list.append(lbl_zh)
 
-    print(f"Loaded {len(name_to_id)} TRA stations.")
+    print(f"Loaded {len(name_to_id)} TRA stations across {len(city_to_stations)} counties.")
 
     print("Fetching TRA ODFares (bulk)...")
     od_data = fetch_json(TRA_ODFARE_URL, token)
@@ -290,52 +334,29 @@ def main() -> int:
         for st_b in major_list[i + 1 :]:
             add_pair(norm_tdx(st_a), norm_tdx(st_b))
 
+    # ------------------------------------------------------------------
+    # 2) 興東客運「成功 ⇄ 各站」完整票價同步 + 核心公路客運 (8103/8181/6333)
+    # ------------------------------------------------------------------
     bus_cache: dict[str, list] = {}
-    bus_updated = 0
+    all_bus_routes = list(dict.fromkeys(EASTBUS_ROUTES + [t["route"] for t in BUS_TARGETS]))
 
-    def match_kw(stop_name: str, keywords: list[str]) -> bool:
-        n = norm_tdx(stop_name)
-        for kw in keywords:
-            if norm_tdx(kw) in n:
-                return True
-        return False
+    for route in all_bus_routes:
+        try:
+            url = BUS_ROUTEFARE_URL.format(route=urllib.parse.quote(route))
+            data = fetch_json(url, token)
+            bus_cache[route] = data if isinstance(data, list) else []
+            print(f"Loaded {len(bus_cache[route])} RouteFare records for bus {route}.")
+        except Exception as exc:
+            print(f"WARN: Failed to fetch bus {route} fares: {exc}")
+            bus_cache[route] = []
 
-    def extract_adult_bus_fare(fares_list: list) -> int | None:
-        cands = []
-        for f in fares_list or []:
-            t_type = f.get("TicketType")
-            f_class = f.get("FareClass")
-            price = f.get("Price")
-            if price is None:
-                continue
-            if t_type not in (1, None) or f_class not in (1, None):
-                continue
-            try:
-                p_int = int(round(float(price)))
-            except (TypeError, ValueError):
-                continue
-            if p_int > 0:
-                cands.append(p_int)
-        return min(cands) if cands else None
+    # 彙整所有興東客運路線「成功 ⇄ 各站」全票票價
+    eastbus_from_cg: dict[str, int] = {}
+    eastbus_by_route: dict[str, dict[str, int]] = {}
 
-    for tgt in BUS_TARGETS:
-        f_key = tgt["fare_key"]
-        route = tgt["route"]
-        if f_key not in new_fares:
-            continue
-        if route not in bus_cache:
-            try:
-                url = BUS_ROUTEFARE_URL.format(route=urllib.parse.quote(route))
-                data = fetch_json(url, token)
-                bus_cache[route] = data if isinstance(data, list) else []
-                print(f"Loaded {len(bus_cache[route])} RouteFare records for bus {route}.")
-            except Exception as exc:
-                print(f"WARN: Failed to fetch bus {route} fares: {exc}")
-                bus_cache[route] = []
-
-        found_price = None
-        found_label = ""
-        for rec in bus_cache[route]:
+    for route in EASTBUS_ROUTES:
+        route_map: dict[str, int] = {}
+        for rec in bus_cache.get(route, []):
             rn_raw = rec.get("RouteName")
             rn_str = rn_raw.get("Zh_tw", "") if isinstance(rn_raw, dict) else str(rn_raw or "")
             if rn_str != route:
@@ -343,65 +364,119 @@ def main() -> int:
             for od in (rec.get("StageFares") or rec.get("ODFares") or []):
                 o_obj = od.get("OriginStage") or od.get("OriginStop") or {}
                 d_obj = od.get("DestinationStage") or od.get("DestinationStop") or {}
-                o_raw = o_obj.get("StopName")
-                d_raw = d_obj.get("StopName")
-                o_name = o_raw.get("Zh_tw", "") if isinstance(o_raw, dict) else str(o_raw or "")
-                d_name = d_raw.get("Zh_tw", "") if isinstance(d_raw, dict) else str(d_raw or "")
+                o_name = get_stop_name(o_obj)
+                d_name = get_stop_name(d_obj)
+                if not o_name or not d_name:
+                    continue
+
+                if is_chenggong_stop(o_name) and not is_chenggong_stop(d_name):
+                    other = to_app_label(d_name)
+                elif is_chenggong_stop(d_name) and not is_chenggong_stop(o_name):
+                    other = to_app_label(o_name)
+                else:
+                    continue
+
+                p = extract_adult_bus_fare(od.get("Fares", []))
+                if p is None:
+                    continue
+                if other not in route_map or p < route_map[other]:
+                    route_map[other] = p
+                if other not in eastbus_from_cg or p < eastbus_from_cg[other]:
+                    eastbus_from_cg[other] = p
+
+        if route_map:
+            eastbus_by_route[route] = dict(sorted(route_map.items(), key=lambda x: (x[1], x[0])))
+            print(f"EASTBUS {route}: collected {len(route_map)} stops <-> 成功")
+
+    # 更新核心 fares.json 條目
+    for tgt in BUS_TARGETS:
+        f_key = tgt["fare_key"]
+        route = tgt["route"]
+        if f_key not in new_fares:
+            continue
+        found_price = None
+        found_label = ""
+        for rec in bus_cache.get(route, []):
+            rn_raw = rec.get("RouteName")
+            rn_str = rn_raw.get("Zh_tw", "") if isinstance(rn_raw, dict) else str(rn_raw or "")
+            if rn_str != route:
+                continue
+            for od in (rec.get("StageFares") or rec.get("ODFares") or []):
+                o_obj = od.get("OriginStage") or od.get("OriginStop") or {}
+                d_obj = od.get("DestinationStage") or od.get("DestinationStop") or {}
+                o_name = get_stop_name(o_obj)
+                d_name = get_stop_name(d_obj)
                 hit_fwd = match_kw(o_name, tgt["from_kw"]) and match_kw(d_name, tgt["to_kw"])
                 hit_rev = match_kw(o_name, tgt["to_kw"]) and match_kw(d_name, tgt["from_kw"])
                 if not (hit_fwd or hit_rev):
                     continue
                 p = extract_adult_bus_fare(od.get("Fares", []))
-                if p is not None:
-                    if found_price is None or p < found_price:
-                        found_price = p
-                        found_label = f"{o_name} -> {d_name}"
+                if p is not None and (found_price is None or p < found_price):
+                    found_price = p
+                    found_label = f"{o_name} -> {d_name}"
         if found_price is not None:
             old_p = new_fares[f_key].get("price")
             print(f"BUS {route} {f_key}: {old_p} -> {found_price} ({found_label})")
             new_fares[f_key]["price"] = found_price
-            bus_updated += 1
         else:
             print(f"BUS {route} {f_key}: kept existing ${new_fares[f_key].get('price')} (no exact TDX match)")
 
+    # 若興東客運完整清單有抓到台東／富岡／玉里，也可在缺失時補齊
     tz_tw = datetime.timezone(datetime.timedelta(hours=8))
     today_tw = datetime.datetime.now(tz_tw).strftime("%Y-%m-%d")
 
+    # 寫出 fares.json
     fares_doc["updatedAt"] = today_tw
     fares_doc["tdxLastChecked"] = today_tw
     fares_doc["note"] = (
-        "含 TDX 官方每日自動更新之臺鐵自強號全票（6 大東部樞紐 ⇄ 全台 245 站＋21 大站兩兩互查），"
-        "以及興東客運、總達客運(台中⇄南投6333)、德安航空與離島船班。"
+        "含 TDX 官方每日自動更新之臺鐵自強號全票（6 大東部樞紐 ⇄ 全台 244 站＋21 大站兩兩互查）、"
+        "興東客運成功出發各站（詳見 bus_fares.json）、總達客運 6333（干城⇄省府前）、德安航空與離島船班。"
     )
     fares_doc["fares"] = new_fares
-
     with open(fares_path, "w", encoding="utf-8") as fh:
         json.dump(fares_doc, fh, ensure_ascii=False, separators=(",", ":"))
         fh.write("\n")
 
+    # 寫出 stations.json
+    city_order = [
+        "台東縣", "花蓮縣", "宜蘭縣", "基隆市", "台北市", "新北市",
+        "桃園市", "新竹市", "新竹縣", "苗栗縣", "台中市", "彰化縣",
+        "南投縣", "雲林縣", "嘉義市", "嘉義縣", "台南市", "高雄市", "屏東縣",
+    ]
     ordered_tra: dict[str, list[str]] = {}
-    for c in COUNTY_ORDER:
+    for c in city_order:
         if c in city_to_stations:
-            ordered_tra[c] = city_to_stations[c]
+            ordered_tra[c] = sorted(city_to_stations[c])
     for c in sorted(city_to_stations.keys()):
         if c not in ordered_tra:
-            ordered_tra[c] = city_to_stations[c]
-
-    stations_path = "stations.json"
-    stations_doc = {
-        "updatedAt": today_tw,
-        "tra": ordered_tra,
-    }
-    with open(stations_path, "w", encoding="utf-8") as fh:
-        json.dump(stations_doc, fh, ensure_ascii=False, separators=(",", ":"))
+            ordered_tra[c] = sorted(city_to_stations[c])
+    with open("stations.json", "w", encoding="utf-8") as fh:
+        json.dump({"updatedAt": today_tw, "tra": ordered_tra}, fh, ensure_ascii=False, separators=(",", ":"))
         fh.write("\n")
 
+    # 寫出 bus_fares.json（僅在成功抓到至少 1 站時覆蓋，避免 TDX 暫時異常清空資料）
+    if eastbus_from_cg:
+        bus_doc = {
+            "updatedAt": today_tw,
+            "operator": "興東客運",
+            "origin": "成功",
+            "fromChenggong": dict(sorted(eastbus_from_cg.items(), key=lambda x: (x[1], x[0]))),
+            "byRoute": eastbus_by_route,
+        }
+        with open("bus_fares.json", "w", encoding="utf-8") as fh:
+            json.dump(bus_doc, fh, ensure_ascii=False, separators=(",", ":"))
+            fh.write("\n")
+        bus_kb = os.path.getsize("bus_fares.json") / 1024.0
+        print(f"Wrote bus_fares.json: {len(eastbus_from_cg)} unique stops across {len(eastbus_by_route)} routes ({bus_kb:.1f} KB).")
+    else:
+        print("WARN: No Eastbus stops matched 成功; kept existing bus_fares.json if present.")
+
     size_kb = os.path.getsize(fares_path) / 1024.0
-    st_count = sum(len(v) for v in ordered_tra.values())
+    st_kb = os.path.getsize("stations.json") / 1024.0
     print(
         f"Done. Preserved {preserved_non_tra} non-TRA fares, "
-        f"wrote {tra_count} TRA fares (total {len(new_fares)} entries, {size_kb:.1f} KB) "
-        f"and {st_count} stations across {len(ordered_tra)} counties."
+        f"wrote {tra_count} TRA fares (total {len(new_fares)} entries, {size_kb:.1f} KB), "
+        f"stations.json ({sum(len(v) for v in ordered_tra.values())} stations, {st_kb:.1f} KB)."
     )
     return 0
 
