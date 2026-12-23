@@ -17,6 +17,8 @@ import json
 import os
 import re
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -340,15 +342,28 @@ def main() -> int:
     bus_cache: dict[str, list] = {}
     all_bus_routes = list(dict.fromkeys(EASTBUS_ROUTES + [t["route"] for t in BUS_TARGETS]))
 
-    for route in all_bus_routes:
-        try:
-            url = BUS_ROUTEFARE_URL.format(route=urllib.parse.quote(route))
-            data = fetch_json(url, token)
-            bus_cache[route] = data if isinstance(data, list) else []
-            print(f"Loaded {len(bus_cache[route])} RouteFare records for bus {route}.")
-        except Exception as exc:
-            print(f"WARN: Failed to fetch bus {route} fares: {exc}")
-            bus_cache[route] = []
+    for idx, route in enumerate(all_bus_routes):
+        if idx > 0:
+            time.sleep(1.6)
+        data = None
+        for attempt in range(3):
+            try:
+                url = BUS_ROUTEFARE_URL.format(route=urllib.parse.quote(route))
+                data = fetch_json(url, token)
+                break
+            except urllib.error.HTTPError as exc:
+                if exc.code == 429 and attempt < 2:
+                    wait_s = 3.5 * (attempt + 1)
+                    print(f"RATE LIMIT on bus {route}; retrying in {wait_s:.1f}s...")
+                    time.sleep(wait_s)
+                    continue
+                print(f"WARN: Failed to fetch bus {route} fares: {exc}")
+                break
+            except Exception as exc:
+                print(f"WARN: Failed to fetch bus {route} fares: {exc}")
+                break
+        bus_cache[route] = data if isinstance(data, list) else []
+        print(f"Loaded {len(bus_cache[route])} RouteFare records for bus {route}.")
 
     # 彙整所有興東客運路線「成功 ⇄ 各站」全票票價
     eastbus_from_cg: dict[str, int] = {}
