@@ -1604,7 +1604,7 @@
                         ✨🔎 確認當前票價 ✨
                     </button>
                     <div style="margin-top:6px; text-align:center; font-size:0.78rem; color:#64748b;">
-                        ⏰ 臺鐵官方票價於<strong>每日凌晨 05:00</strong> 自動更新（同步 TDX）
+                        ⏰ 臺鐵與興東客運官方票價於<strong>每日凌晨 05:00</strong> 自動更新（同步 TDX）
                     </div>
                 </div>
             </div>
@@ -3220,7 +3220,8 @@
             segs[idx].name = `${fVal} ➔ ${currentTo}`;
             
             if (fVal && currentTo) {
-                const info = getSegmentInfo(fVal, currentTo);
+                const eastbusHit = lookupEastbusFare(fVal, currentTo);
+                const info = eastbusHit || getSegmentInfo(fVal, currentTo);
                 if (info && typeof info.price === 'number') {
                     segs[idx].price = info.price;
                     if (!segs[idx].info) segs[idx].info = {};
@@ -3249,7 +3250,8 @@
             segs[idx].name = `${currentFrom} ➔ ${tVal}`;
             
             if (currentFrom && tVal) {
-                const info = getSegmentInfo(currentFrom, tVal);
+                const eastbusHit = lookupEastbusFare(currentFrom, tVal);
+                const info = eastbusHit || getSegmentInfo(currentFrom, tVal);
                 if (info && typeof info.price === 'number') {
                     segs[idx].price = info.price;
                     if (!segs[idx].info) segs[idx].info = {};
@@ -3357,15 +3359,17 @@
                     </div>
                 `;
             } else {
-                // 公車 / 客運 / 交通船 / 計程車：保留自由打字輸入框
+                // 公車 / 客運 / 交通船 / 計程車：保留自由打字輸入框，公車並提供興東客運「成功」各站自動建議清單
+                const isBusInput = currentType.includes("公車") || currentType.includes("客運");
+                const listAttr = isBusInput ? 'list="eastbus-stops-datalist"' : '';
                 routeInputsHtml = `
                     <div style="display:inline-flex; align-items:center; gap:4px; flex:1; min-width:210px;">
-                        <input type="text" class="form-control" style="flex:1; min-width:85px; font-size:0.88rem; font-weight:bold; padding:4px 6px; border:1.5px solid #0284c7; background:#f0f9ff; border-radius:6px;" 
-                               value="${fromVal}" placeholder="起點地名" title="可直接打字修改起點地名" 
+                        <input type="text" ${listAttr} class="form-control" style="flex:1; min-width:85px; font-size:0.88rem; font-weight:bold; padding:4px 6px; border:1.5px solid #0284c7; background:#f0f9ff; border-radius:6px;" 
+                               value="${fromVal}" placeholder="起點地名" title="可直接打字或從興東客運清單選擇" 
                                oninput="updateSegmentDetails(${idx}, 'from', this.value)">
                         <span style="font-weight:bold; color:#0284c7;">➔</span>
-                        <input type="text" class="form-control" style="flex:1; min-width:85px; font-size:0.88rem; font-weight:bold; padding:4px 6px; border:1.5px solid #0284c7; background:#f0f9ff; border-radius:6px;" 
-                               value="${toVal}" placeholder="訖站 (如: 台東)" 
+                        <input type="text" ${listAttr} class="form-control" style="flex:1; min-width:85px; font-size:0.88rem; font-weight:bold; padding:4px 6px; border:1.5px solid #0284c7; background:#f0f9ff; border-radius:6px;" 
+                               value="${toVal}" placeholder="訖站 (如: 台東)" title="可直接打字或從興東客運清單選擇"
                                oninput="updateSegmentDetails(${idx}, 'to', this.value)">
                     </div>
                 `;
@@ -4207,6 +4211,14 @@
                 <a href="https://tour.taitung.gov.tw/" target="_blank" rel="noopener" style="display:block; text-align:center; padding:9px 10px; border-radius:8px; background:#ccfbf1; color:#115e59; font-weight:bold; text-decoration:none; border:1px solid #5eead4;">🚢 綠島/蘭嶼船班</a>
             </div>
 
+            <div id="eastbusFareTableWrap" style="margin-bottom:14px; display:none; background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:10px 12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                    <strong style="font-size:0.86rem; color:#0f172a;">🚌 興東客運「成功」出發各站全票一覽（每日 05:00 更新）</strong>
+                    <input type="text" id="eastbusFilterInput" oninput="renderEastbusFareTable(this.value)" placeholder="搜尋站名..." style="padding:3px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.8rem; width:130px;">
+                </div>
+                <div id="eastbusFareTableBox" style="max-height:210px; overflow-y:auto; font-size:0.82rem;"></div>
+            </div>
+
             <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:10px 12px; font-size:0.82rem; color:#92400e;">
                 💡 若官方票價有調整，可直接回到上方「試算內容與分段金額」欄位修改並自動儲存於本機。
             </div>
@@ -4585,6 +4597,86 @@
         updateFareTotal();
     }
 
+    // 自動載入雲端興東客運「成功 ⇄ 各站」完整票價 (bus_fares.json)
+    let EASTBUS_FARES_FROM_CG = {};
+    let EASTBUS_UPDATED_AT = '';
+
+    function lookupEastbusFare(fromStr, toStr) {
+        if (!EASTBUS_FARES_FROM_CG || Object.keys(EASTBUS_FARES_FROM_CG).length === 0) return null;
+        const f = String(fromStr || '').replace(/臺/g, '台').trim();
+        const t = String(toStr || '').replace(/臺/g, '台').trim();
+        const isCG = s => (s === '成功' || s === '成功鎮' || s === '成功站');
+        let other = '';
+        if (isCG(f) && !isCG(t)) other = t;
+        else if (isCG(t) && !isCG(f)) other = f;
+        else return null;
+
+        if (Object.prototype.hasOwnProperty.call(EASTBUS_FARES_FROM_CG, other)) {
+            const p = EASTBUS_FARES_FROM_CG[other];
+            return {
+                price: p,
+                statusHtml: '<span class="status-badge badge-checked">興東客運 (' + (EASTBUS_UPDATED_AT || 'TDX') + ')</span>',
+                isEdited: false
+            };
+        }
+        return null;
+    }
+
+    function ensureEastbusDatalist() {
+        let dl = document.getElementById('eastbus-stops-datalist');
+        if (!dl) {
+            dl = document.createElement('datalist');
+            dl.id = 'eastbus-stops-datalist';
+            document.body.appendChild(dl);
+        }
+        const stops = Object.keys(EASTBUS_FARES_FROM_CG || {});
+        const opts = ['<option value="成功">'].concat(stops.map(function (st) {
+            return '<option value="' + st + '" label="成功 ⇄ ' + st + '：$' + EASTBUS_FARES_FROM_CG[st] + '">';
+        }));
+        dl.innerHTML = opts.join('');
+    }
+
+    function renderEastbusFareTable(keyword) {
+        const wrap = document.getElementById('eastbusFareTableWrap');
+        const box = document.getElementById('eastbusFareTableBox');
+        if (!wrap || !box) return;
+        const stops = Object.keys(EASTBUS_FARES_FROM_CG || {});
+        if (stops.length === 0) {
+            wrap.style.display = 'none';
+            return;
+        }
+        wrap.style.display = 'block';
+        const kw = String(keyword || '').replace(/臺/g, '台').trim();
+        const filtered = kw ? stops.filter(s => s.indexOf(kw) !== -1) : stops;
+        if (filtered.length === 0) {
+            box.innerHTML = '<div style="color:#64748b; padding:6px;">找不到符合「' + kw + '」的站點</div>';
+            return;
+        }
+        const rows = filtered.map(function (st) {
+            return '<div style="display:flex; justify-content:space-between; padding:4px 8px; border-bottom:1px solid #e2e8f0;">' +
+                   '<span>成功 ⇄ <strong>' + st + '</strong></span>' +
+                   '<span style="color:#0369a1; font-weight:bold;">$' + EASTBUS_FARES_FROM_CG[st] + ' 元</span>' +
+                   '</div>';
+        }).join('');
+        box.innerHTML = rows + '<div style="padding:4px 8px; color:#64748b; font-size:0.75rem;">共 ' + filtered.length + ' 站' + (EASTBUS_UPDATED_AT ? '（更新日期：' + EASTBUS_UPDATED_AT + '）' : '') + '</div>';
+    }
+
+    async function syncCloudBusFaresJson() {
+        try {
+            const res = await fetch('./bus_fares.json?t=' + Date.now(), { cache: 'no-store' });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (data && data.fromChenggong && Object.keys(data.fromChenggong).length > 0) {
+                EASTBUS_FARES_FROM_CG = data.fromChenggong;
+                EASTBUS_UPDATED_AT = data.updatedAt || '';
+                ensureEastbusDatalist();
+                renderEastbusFareTable('');
+            }
+        } catch (e) {
+            // 尚未產生 bus_fares.json 時安靜略過
+        }
+    }
+
     // 自動載入雲端全台臺鐵車站清單 (stations.json)
     async function syncCloudStationsJson() {
         try {
@@ -4600,7 +4692,7 @@
         }
     }
 
-    // 頁面加載時自動抓取電腦當日日期，並自動與雲端 fares.json / calendar.json / stations.json 同步
+    // 頁面加載時自動抓取電腦當日日期，並自動與雲端 fares.json / calendar.json / stations.json / bus_fares.json 同步
     document.addEventListener("DOMContentLoaded", function() {
         const today = new Date();
         const yyyy = today.getFullYear();
@@ -4616,6 +4708,9 @@
         setTimeout(function () {
             if (typeof syncCloudStationsJson === 'function') {
                 syncCloudStationsJson();
+            }
+            if (typeof syncCloudBusFaresJson === 'function') {
+                syncCloudBusFaresJson();
             }
             if (typeof syncCloudFaresJson === 'function') {
                 syncCloudFaresJson({ silent: true });
