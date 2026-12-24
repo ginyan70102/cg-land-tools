@@ -1496,13 +1496,21 @@
                             📋 一鍵複製
                         </button>
                     </div>
-                    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:6px;">
-                        <select id="memoLeaveType" class="form-control" style="font-size:0.8rem; padding:4px 6px;" onchange="updateMemoDraft()">
-                            <option value="公假" selected>公假</option>
+                    <div style="display:grid; grid-template-columns:1.1fr 0.9fr 1fr; gap:6px; margin-bottom:6px;">
+                        <select id="memoLeaveType" class="form-control" style="font-size:0.8rem; padding:4px 6px;" onchange="onMemoLeaveTypeChange()">
+                            <option value="公假/公差" selected>請選擇假別...</option>
                             <option value="公差">公差</option>
+                            <option value="公假">公假</option>
+                            <option value="公差（含路程）">公差（含路程）</option>
+                            <option value="公假（含路程）">公假（含路程）</option>
+                            <option value="公出">公出</option>
+                            <option value="自訂">✏️ 自訂假別...</option>
                         </select>
                         <input type="text" id="memoTitle" class="form-control" style="font-size:0.8rem; padding:4px 6px;" value="課員" placeholder="職稱" oninput="updateMemoDraft()">
                         <input type="text" id="memoName" class="form-control" style="font-size:0.8rem; padding:4px 6px;" value="" placeholder="姓名 (選填)" oninput="updateMemoDraft()">
+                    </div>
+                    <div id="memoLeaveCustomWrap" style="display:none; margin-bottom:6px;">
+                        <input type="text" id="memoLeaveCustom" class="form-control" style="font-size:0.8rem; padding:4px 6px;" placeholder="輸入自訂假別（如：研習公假）" oninput="updateMemoDraft()">
                     </div>
                     <div style="margin-bottom:6px;">
                         <input type="text" id="memoEvent" class="form-control" style="font-size:0.8rem; padding:4px 6px;" value="" placeholder="活動/場次名稱（留空自動帶入地點，如：臺東場次）" oninput="updateMemoDraft()">
@@ -4903,6 +4911,13 @@
         return m === 0 ? `${h}點` : `${h}點${m}分`;
     }
 
+    function onMemoLeaveTypeChange() {
+        const sel = document.getElementById('memoLeaveType');
+        const wrap = document.getElementById('memoLeaveCustomWrap');
+        if (wrap) wrap.style.display = (sel && sel.value === '自訂') ? 'block' : 'none';
+        updateMemoDraft();
+    }
+
     function updateMemoDraft(compHoursOverride) {
         const draftEl = document.getElementById('memoDraftText');
         if (!draftEl) return;
@@ -4911,38 +4926,53 @@
             lastCalculatedCompHours = compHoursOverride;
         }
 
-        const leaveType = (document.getElementById('memoLeaveType')?.value || '公假').trim();
+        const leaveSel = document.getElementById('memoLeaveType');
+        let leaveType = (leaveSel?.value || '公假/公差').trim();
+        if (leaveType === '自訂') {
+            leaveType = (document.getElementById('memoLeaveCustom')?.value || '公假/公差').trim();
+        }
         const title = (document.getElementById('memoTitle')?.value || '').trim();
         const name = (document.getElementById('memoName')?.value || '').trim();
         const who = (title + name) || '○○○';
 
         const startDateStr = document.getElementById('startDate')?.value || '';
         const endDateStr = document.getElementById('endDate')?.value || startDateStr;
+        const startYearRoc = startDateStr ? (Number(startDateStr.split('-')[0]) - 1911) : '';
         const rocStart = formatRocDate(startDateStr);
         const rocEnd = formatRocDate(endDateStr);
 
-        // 嘗試從 #timeResult 解析應申請之起訖時間（若尚未試算則退回輸入時間）
+        // 優先從 #timeResult 解析完整的實際申報跨日起訖（例如 12/23 13:00 至 12/25 12:00）
         const timeResText = (document.getElementById('timeResult')?.innerText || '').trim();
-        const timeMatches = timeResText.match(/(\d{1,2}:\d{2})/g);
-        let startHHMM = (timeMatches && timeMatches[0]) ? timeMatches[0] : (document.getElementById('startTime')?.value || '');
-        let endHHMM = (timeMatches && timeMatches[1]) ? timeMatches[1] : (document.getElementById('endTime')?.value || '');
+        const fullMatches = timeResText.match(/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}:\d{2})/g);
         let applyRangeText = '';
-
-        const sTxt = formatChineseTime(startHHMM);
-        const eTxt = formatChineseTime(endHHMM);
-        if (rocStart && rocEnd && rocStart === rocEnd) {
-            applyRangeText = `${rocStart}${sTxt}至${eTxt}`;
-        } else if (rocStart && rocEnd) {
-            applyRangeText = `${rocStart}${sTxt}至${rocEnd}${eTxt}`;
+        if (fullMatches && fullMatches.length >= 2 && startYearRoc) {
+            const p1 = fullMatches[0].match(/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}:\d{2})/);
+            const p2 = fullMatches[1].match(/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}:\d{2})/);
+            const d1 = `${startYearRoc}年${Number(p1[1])}月${Number(p1[2])}日`;
+            const d2 = `${startYearRoc}年${Number(p2[1])}月${Number(p2[2])}日`;
+            const t1 = formatChineseTime(p1[3]);
+            const t2 = formatChineseTime(p2[3]);
+            applyRangeText = (d1 === d2) ? `${d1}${t1}至${t2}` : `${d1}${t1}至${d2}${t2}`;
         } else {
-            applyRangeText = timeResText !== '-' ? timeResText : '（請先設定日期與時間）';
+            const timeMatches = timeResText.match(/(\d{1,2}:\d{2})/g);
+            const startHHMM = (timeMatches && timeMatches[0]) ? timeMatches[0] : (document.getElementById('startTime')?.value || '');
+            const endHHMM = (timeMatches && timeMatches[1]) ? timeMatches[1] : (document.getElementById('endTime')?.value || '');
+            const sTxt = formatChineseTime(startHHMM);
+            const eTxt = formatChineseTime(endHHMM);
+            if (rocStart && rocEnd && rocStart === rocEnd) {
+                applyRangeText = `${rocStart}${sTxt}至${eTxt}`;
+            } else if (rocStart && rocEnd) {
+                applyRangeText = `${rocStart}${sTxt}至${rocEnd}${eTxt}`;
+            } else {
+                applyRangeText = timeResText !== '-' ? timeResText : '（請先設定日期與時間）';
+            }
         }
 
-        // 活動場次：若使用者未填，則自動依目的地帶出「○○場次」
+        // 活動場次：修正 ID 為 #destination，未填時自動帶出「台北場次」等
         let eventTxt = (document.getElementById('memoEvent')?.value || '').trim();
         if (!eventTxt) {
-            const destSel = document.getElementById('dest');
-            const rawDest = destSel && destSel.selectedOptions[0] ? destSel.selectedOptions[0].text : '';
+            const destSel = document.getElementById('destination');
+            const rawDest = destSel && destSel.selectedOptions[0] ? destSel.selectedOptions[0].text : (destSel ? destSel.value : '');
             const shortLoc = rawDest.replace(/地區|縣市|市區|政府|\(.*?\)/g, '').trim() || '○○';
             eventTxt = `${shortLoc}場次`;
         }
