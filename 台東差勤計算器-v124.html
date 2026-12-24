@@ -1425,11 +1425,18 @@
                 </div>
             </div>
 
-            <div class="form-group" style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:9px 12px; margin-top:4px;">
-                <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; margin:0; font-size:0.86rem; color:#92400e; font-weight:bold;">
-                    <input type="checkbox" id="overnightReturn" onchange="calculate()" style="margin-top:3px; width:16px; height:16px; cursor:pointer;">
+            <div class="form-group" style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:10px 12px; margin-top:4px; display:flex; flex-direction:column; gap:8px;">
+                <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; margin:0; font-size:0.84rem; color:#92400e; font-weight:bold;">
+                    <input type="checkbox" id="overnightOutbound" checked onchange="calculate()" style="margin-top:2px; width:16px; height:16px; cursor:pointer;">
+                    <span>🌙 去程是否前一日出發留宿？<br>
+                        <span style="font-weight:normal; font-size:0.76rem; color:#a16207;">勾選＝提前一日出發（如週一公務、週日出發）並計入前一日路程；未勾選＝當日出發，不提前跨日。</span>
+                    </span>
+                </label>
+                <div style="border-top:1px dashed #fcd34d;"></div>
+                <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; margin:0; font-size:0.84rem; color:#92400e; font-weight:bold;">
+                    <input type="checkbox" id="overnightReturn" onchange="calculate()" style="margin-top:2px; width:16px; height:16px; cursor:pointer;">
                     <span>🌙 回程是否留宿過夜（改於隔日返程）？<br>
-                        <span style="font-weight:normal; font-size:0.78rem; color:#a16207;">未勾選＝當日直接返程（次日遇假日不跨日，僅計 17:00 後補休）；勾選＝留宿過夜、隔日返程並依規定計算。</span>
+                        <span style="font-weight:normal; font-size:0.76rem; color:#a16207;">未勾選＝當日直接返程（次日遇假日不跨日，僅計 17:00 後補休）；勾選＝留宿過夜、隔日返程並依規定計算。</span>
                     </span>
                 </label>
             </div>
@@ -2162,7 +2169,24 @@
         } else {
             
                         
-            if (preAlloc === 1.0) {
+            const isOvernightOutbound = !(document.getElementById('overnightOutbound') && !document.getElementById('overnightOutbound').checked);
+            if (!isOvernightOutbound) {
+                const [stH, stM] = startTimeStr.split(":").map(Number);
+                const depMins = (stH * 60) + stM - Math.round(travelHours * 60);
+                const depFloor = Math.max(0, depMins);
+                const depH = Math.floor(depFloor / 60);
+                const depM = depFloor % 60;
+                const depStr = `${String(depH).padStart(2,'0')}:${String(depM).padStart(2,'0')}`;
+                sysStart = `${stDateStr} ${depStr}`;
+                if (depFloor < 480) {
+                    const preOffMins = 480 - depFloor;
+                    const preOffH = Math.ceil(preOffMins / 60);
+                    compHours += preOffH;
+                    itinerary.push(`去程 (當日 ${stDateStr} ${depStr} 起程 ➔ ${startTimeStr} 抵達)：未勾選「前一日出發留宿」，差勤不提前跨至前一日；08:00 前非辦公搭車時間無條件進位手動申請 ${preOffH} 小時路程補休。`);
+                } else {
+                    itinerary.push(`去程 (當日 ${stDateStr} ${depStr} 起程 ➔ ${startTimeStr} 抵達)：未勾選「前一日出發留宿」，於正常上班時間內出發 (0 補休)。`);
+                }
+            } else if (preAlloc === 1.0) {
                 sysStart = `${pDisp} 08:00`;
                 if (prevDayOff.isDayOff) {
                     compHours += 8.0;
