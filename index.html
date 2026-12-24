@@ -109,39 +109,117 @@
         }
 
         .nav-tab {
+            position: relative;
             appearance: none;
-            border: 1px solid transparent;
-            background: rgba(255, 255, 255, 0.1);
+            border: 1.5px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.08);
             color: #e2e8f0;
             font-family: inherit;
             font-size: 13.5px;
-            font-weight: 600;
-            padding: 8px 14px;
-            border-radius: 8px;
+            font-weight: 700;
+            padding: 8px 15px;
+            border-radius: 10px;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 7px;
             white-space: nowrap;
-            transition: all 0.18s ease;
+            transition: all 0.22s ease;
+            overflow: hidden;
+        }
+
+        .nav-tab > span:first-child {
+            font-size: 15px;
+            transition: transform 0.22s ease;
         }
 
         .nav-tab:hover {
-            background: rgba(255, 255, 255, 0.2);
             color: #ffffff;
+            transform: translateY(-1px);
         }
 
-        .nav-tab.active {
-            background: #ffffff;
-            color: var(--nav-bg-1);
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+        .nav-tab:hover > span:first-child {
+            transform: scale(1.15);
+        }
+
+        /* 🏠 總覽首頁 — 暖金琥珀主題 */
+        .nav-tab[data-tab="home"] {
+            border-color: rgba(251, 191, 36, 0.35);
+        }
+        .nav-tab[data-tab="home"]:hover {
+            background: rgba(245, 158, 11, 0.22);
+            border-color: rgba(251, 191, 36, 0.7);
+        }
+        .nav-tab[data-tab="home"].active {
+            background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 55%, #f59e0b 100%);
+            color: #451a03;
+            border-color: #fef08a;
+            box-shadow: 0 4px 14px rgba(245, 158, 11, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+            transform: translateY(-1.5px);
+        }
+
+        /* 🚗 差勤車錢計算器 — 極速寶藍主題 */
+        .nav-tab[data-tab="travel"] {
+            border-color: rgba(96, 165, 250, 0.35);
+        }
+        .nav-tab[data-tab="travel"]:hover {
+            background: rgba(59, 130, 246, 0.25);
+            border-color: rgba(125, 211, 252, 0.75);
+        }
+        .nav-tab[data-tab="travel"].active {
+            background: linear-gradient(135deg, #2563eb 0%, #0284c7 55%, #38bdf8 100%);
+            color: #ffffff;
+            border-color: #bae6fd;
+            text-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+            box-shadow: 0 4px 14px rgba(56, 189, 248, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+            transform: translateY(-1.5px);
+        }
+
+        /* 📐 面積認定紀錄表 — 製圖青綠主題 */
+        .nav-tab[data-tab="area"] {
+            border-color: rgba(45, 212, 191, 0.35);
+        }
+        .nav-tab[data-tab="area"]:hover {
+            background: rgba(20, 184, 166, 0.24);
+            border-color: rgba(94, 234, 212, 0.75);
+        }
+        .nav-tab[data-tab="area"].active {
+            background: linear-gradient(135deg, #0f766e 0%, #0d9488 50%, #14b8a6 100%);
+            color: #ffffff;
+            border-color: #99f6e4;
+            text-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+            box-shadow: 0 4px 14px rgba(20, 184, 166, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+            transform: translateY(-1.5px);
+        }
+
+        /* 📋 農建地查詢聯繫單 — 農地翠綠主題 */
+        .nav-tab[data-tab="farm"] {
+            border-color: rgba(74, 222, 128, 0.35);
+        }
+        .nav-tab[data-tab="farm"]:hover {
+            background: rgba(34, 197, 94, 0.24);
+            border-color: rgba(134, 239, 172, 0.75);
+        }
+        .nav-tab[data-tab="farm"].active {
+            background: linear-gradient(135deg, #15803d 0%, #16a34a 52%, #22c55e 100%);
+            color: #ffffff;
+            border-color: #bbf7d0;
+            text-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+            box-shadow: 0 4px 14px rgba(34, 197, 94, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+            transform: translateY(-1.5px);
+        }
+
+        .nav-tab.active > span:first-child {
+            transform: scale(1.18);
         }
 
         .nav-tab .tab-dot {
-            width: 7px;
-            height: 7px;
+            width: 8px;
+            height: 8px;
             border-radius: 50%;
-            background: #22c55e;
+            background: #4ade80;
+            border: 1.5px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 0 6px rgba(74, 222, 128, 0.8);
             display: none;
         }
 
@@ -579,7 +657,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-24-r2';
+        const SITE_UPDATED = '2026-12-24-r3';
 
         const TOOLS = {
             travel: {
