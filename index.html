@@ -484,6 +484,159 @@
 
         .info-panel strong { color: #075985; }
 
+        .info-panel strong { color: #075985; }
+
+        /* 即時雲端資料狀態條 */
+        .sync-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+        .sync-pill {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 15px;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+        .sync-pill .sp-icon {
+            font-size: 20px;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f1f5f9;
+            flex-shrink: 0;
+        }
+        .sync-pill .sp-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #64748b;
+        }
+        .sync-pill .sp-val {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #0f2957;
+            margin-top: 1px;
+        }
+        .sync-pill.warn {
+            background: #fffbeb;
+            border-color: #f59e0b;
+        }
+        .sync-pill.warn .sp-val {
+            color: #b45309;
+        }
+
+        /* 卡片底部按鈕列（開啟 + 新分頁） */
+        .card-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .card-actions .open-btn {
+            flex: 1;
+        }
+        .card-newtab {
+            appearance: none;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            border-radius: 8px;
+            padding: 10px 11px;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: all 0.16s ease;
+        }
+        .card-newtab:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        /* 交通快速捷徑列 */
+        .shortcuts-panel {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 18px;
+            margin-bottom: 18px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+        .shortcuts-title {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #0f2957;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .shortcuts-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .shortcut-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-decoration: none;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #1e293b;
+            transition: all 0.16s ease;
+        }
+        .shortcut-chip:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px rgba(15, 41, 87, 0.1);
+            border-color: #93c5fd;
+            background: #eff6ff;
+            color: #1e3a8a;
+        }
+
+        /* 更新紀錄摺疊面板 */
+        .changelog-box {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 12px 18px;
+            margin-top: 16px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        }
+        .changelog-box summary {
+            cursor: pointer;
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #334155;
+            user-select: none;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .changelog-box summary::-webkit-details-marker { display: none; }
+        .changelog-list {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #e2e8f0;
+            font-size: 12.8px;
+            color: #475569;
+            line-height: 1.75;
+            list-style: none;
+        }
+        .changelog-list li strong { color: #0f2957; }
+
         /* 工具 iframe 容器 */
         .tool-frame {
             width: 100%;
@@ -589,35 +742,66 @@
                     </div>
                 </div>
 
+                <!-- 即時雲端資料狀態列 -->
+                <div class="sync-strip" id="syncStatusStrip">
+                    <div class="sync-pill" id="pill-tra">
+                        <div class="sp-icon">🚆</div>
+                        <div>
+                            <div class="sp-title">臺鐵／客運票價（TDX 每日 05:00）</div>
+                            <div class="sp-val" id="status-tra">讀取中...</div>
+                        </div>
+                    </div>
+                    <div class="sync-pill" id="pill-bus">
+                        <div class="sp-icon">🚌</div>
+                        <div>
+                            <div class="sp-title">興東客運（成功出發各站）</div>
+                            <div class="sp-val" id="status-bus">讀取中...</div>
+                        </div>
+                    </div>
+                    <div class="sync-pill" id="pill-cal">
+                        <div class="sp-icon">📅</div>
+                        <div>
+                            <div class="sp-title">政府行政機關辦公日曆表</div>
+                            <div class="sp-val" id="status-cal">讀取中...</div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="tool-grid" id="toolCards">
                     <article class="tool-card card-travel" onclick="switchTab('travel')">
                         <div class="card-header">
                             <div class="card-icon">🚗</div>
-                            <span class="version-tag" id="ver-travel">V124</span>
+                            <span class="version-tag" id="ver-travel">V126.0</span>
                         </div>
                         <h2>台東差勤與車錢計算器</h2>
-                        <p class="desc">出差天數、路程補休時數與各路段交通車錢試算輔助工具。</p>
+                        <p class="desc">出差天數、路程補休時數與各路段交通車錢試算，並附簽辦意見一鍵複製。</p>
                         <ul>
-                            <li>出差天數、路程時數與補休試算</li>
-                            <li>支援政府行事曆匯入與本機記憶</li>
-                            <li>自訂路段、票價與時數群組管理</li>
+                            <li>TDX 每日自動更新臺鐵與興東客運票價</li>
+                            <li>自動同步 2026–2027 年辦公日曆表</li>
+                            <li>支援去回程留宿判定與簽辦意見範本</li>
                         </ul>
-                        <button type="button" class="open-btn" onclick="event.stopPropagation(); switchTab('travel')">開啟差勤計算器 →</button>
+                        <div class="card-actions">
+                            <button type="button" class="open-btn" onclick="event.stopPropagation(); switchTab('travel')">開啟差勤計算器 →</button>
+                            <a class="card-newtab" id="newtab-travel" href="./台東差勤計算器-v124.html" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="在新分頁單獨開啟">↗ 新分頁</a>
+                        </div>
                     </article>
 
                     <article class="tool-card card-area" onclick="switchTab('area')">
                         <div class="card-header">
                             <div class="card-icon">📐</div>
-                            <span class="version-tag" id="ver-area">V101</span>
+                            <span class="version-tag" id="ver-area">V101.2</span>
                         </div>
                         <h2>面積認定範圍紀錄表</h2>
-                        <p class="desc">更正編定案件之面積認定範圍紀錄表填寫與列印輔助工具。</p>
+                        <p class="desc">更正編定案件之面積認定範圍紀錄表填寫與列印工具（範例已去識別化）。</p>
                         <ul>
                             <li>擬真 A4 直式公文表格與標楷體排版</li>
-                            <li>內建圖面繪製與自由編輯模式</li>
-                            <li>一鍵列印或匯出清晰 PDF</li>
+                            <li>抬頭機關名稱可點擊修改、支援全地圖編輯</li>
+                            <li>地號連動與面積自動計算，一鍵列印 PDF</li>
                         </ul>
-                        <button type="button" class="open-btn" onclick="event.stopPropagation(); switchTab('area')">開啟面積認定紀錄表 →</button>
+                        <div class="card-actions">
+                            <button type="button" class="open-btn" onclick="event.stopPropagation(); switchTab('area')">開啟面積認定紀錄表 →</button>
+                            <a class="card-newtab" id="newtab-area" href="./更正編定記錄表_v101鄉鎮增修版.html" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="在新分頁單獨開啟">↗ 新分頁</a>
+                        </div>
                     </article>
 
                     <article class="tool-card card-farm" onclick="switchTab('farm')">
@@ -632,8 +816,24 @@
                             <li>自訂地段資料庫本機持久化保存</li>
                             <li>支援直接列印或另存 PDF</li>
                         </ul>
-                        <button type="button" class="open-btn" onclick="event.stopPropagation(); switchTab('farm')">開啟查詢聯繫單 →</button>
+                        <div class="card-actions">
+                            <button type="button" class="open-btn" onclick="event.stopPropagation(); switchTab('farm')">開啟查詢聯繫單 →</button>
+                            <a class="card-newtab" id="newtab-farm" href="./農建地查詢連繫單-v64.html" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="在新分頁單獨開啟">↗ 新分頁</a>
+                        </div>
                     </article>
+                </div>
+
+                <!-- 交通查詢快速捷徑 -->
+                <div class="shortcuts-panel">
+                    <div class="shortcuts-title">🌐 交通票價與時刻快速捷徑（皆已實測可連線）</div>
+                    <div class="shortcuts-grid">
+                        <a class="shortcut-chip" href="https://www.railway.gov.tw/tra-tip-web/tip/tip001/tip112/gobytime" target="_blank" rel="noopener">🚆 臺鐵票價與時刻</a>
+                        <a class="shortcut-chip" href="https://www.thsrc.com.tw/" target="_blank" rel="noopener">🚄 台灣高鐵官網</a>
+                        <a class="shortcut-chip" href="https://sdbus.com.tw/" target="_blank" rel="noopener">🚌 興東客運官網</a>
+                        <a class="shortcut-chip" href="https://www.taiwanbus.tw/" target="_blank" rel="noopener">🚌 公路客運 iBus</a>
+                        <a class="shortcut-chip" href="https://www.dailyair.com.tw/" target="_blank" rel="noopener">✈️ 德安航空 (離島)</a>
+                        <a class="shortcut-chip" href="https://tour.taitung.gov.tw/" target="_blank" rel="noopener">🚢 台東觀光旅遊網</a>
+                    </div>
                 </div>
 
                 <div class="info-panel">
@@ -643,6 +843,19 @@
                     3. 所有輸入的案件與計算資料僅保留在<strong>您個人的瀏覽器</strong>中，不會上傳至伺服器，請安心使用。<br>
                     4. <strong>非官方聲明：</strong>本平台為個人自製輔助試算工具，<strong>非機關官方網站</strong>；實際報支與案件作業仍請以機關正式系統與官方公告為準。
                 </div>
+
+                <!-- 最近更新紀錄（預設收合） -->
+                <details class="changelog-box">
+                    <summary>
+                        <span>🕘 最近更新紀錄</span>
+                        <span style="font-size:12px; color:#64748b; font-weight:600;">點擊展開 ▾</span>
+                    </summary>
+                    <ul class="changelog-list">
+                        <li><strong>2026-12-24</strong>｜首頁升級（即時雲端狀態條、交通捷徑、更新紀錄）；差勤計算器新增<strong>簽辦意見範本一鍵複製</strong>、<strong>去回程留宿選項</strong>、修正<strong>假日不計入公差上班天數</strong>與<strong>中彰投雲嘉 2/3 日標準規定</strong>；導覽列升級為四色主題頁籤。</li>
+                        <li><strong>2026-12-23</strong>｜新增<strong>興東客運「成功出發」各站全票每日自動同步</strong>（<code>bus_fares.json</code>）與搜尋一覽表、公車即時帶價。</li>
+                        <li><strong>2026-12-22</strong>｜接通 <strong>TDX 官方每日 05:00 自動更新</strong>（全台 244 個臺鐵站、1,552 條票價）；新增 <strong>2026–2027 年自動辦公日曆表</strong>與隔年缺失提醒；完成全站去識別化與搜尋引擎封鎖。</li>
+                    </ul>
+                </details>
             </div>
         </section>
 
@@ -657,7 +870,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-24-r11';
+        const SITE_UPDATED = '2026-12-24-r12';
 
         const TOOLS = {
             travel: {
@@ -684,13 +897,65 @@
             const loadedTabs = {};
             let currentTab = 'home';
 
-            // 同步版本標籤到首頁卡片
+            // 同步版本標籤到首頁卡片 & 新分頁連結（含快取版本參數）
             const updatedBadge = document.getElementById('lastUpdatedBadge');
             if (updatedBadge) updatedBadge.textContent = '● 更新日期：' + SITE_UPDATED;
             Object.keys(TOOLS).forEach(function (key) {
                 const verEl = document.getElementById('ver-' + key);
                 if (verEl) verEl.textContent = TOOLS[key].version;
+                const ntEl = document.getElementById('newtab-' + key);
+                if (ntEl) ntEl.href = './' + encodeURIComponent(TOOLS[key].file) + '?v=' + encodeURIComponent(SITE_UPDATED + '-' + TOOLS[key].version);
             });
+
+            // 自動讀取並顯示三個雲端資料檔的即時同步狀態
+            (async function loadPortalSyncStatus() {
+                const t = Date.now();
+                try {
+                    const r1 = await fetch('./fares.json?t=' + t, { cache: 'no-store' });
+                    if (r1.ok) {
+                        const d1 = await r1.json();
+                        const cnt1 = d1 && d1.fares ? Object.keys(d1.fares).length : 0;
+                        const dt1 = (d1 && (d1.tdxLastChecked || d1.updatedAt)) || '已同步';
+                        document.getElementById('status-tra').textContent = cnt1 + ' 條｜' + dt1;
+                    }
+                } catch (e) {
+                    document.getElementById('status-tra').textContent = '暫無法讀取';
+                }
+                try {
+                    const r2 = await fetch('./bus_fares.json?t=' + t, { cache: 'no-store' });
+                    if (r2.ok) {
+                        const d2 = await r2.json();
+                        const cnt2 = d2 && d2.fromChenggong ? Object.keys(d2.fromChenggong).length : 0;
+                        const dt2 = (d2 && d2.updatedAt) || '已同步';
+                        document.getElementById('status-bus').textContent = cnt2 + ' 站｜' + dt2;
+                    }
+                } catch (e) {
+                    document.getElementById('status-bus').textContent = '暫無法讀取';
+                }
+                try {
+                    const r3 = await fetch('./calendar.json?t=' + t, { cache: 'no-store' });
+                    if (r3.ok) {
+                        const d3 = await r3.json();
+                        const yrs = (d3 && Array.isArray(d3.years)) ? d3.years.map(String) : [];
+                        const now = new Date();
+                        const curYr = String(now.getFullYear());
+                        const nextYr = String(now.getFullYear() + 1);
+                        const calEl = document.getElementById('status-cal');
+                        const calPill = document.getElementById('pill-cal');
+                        if (!yrs.includes(curYr)) {
+                            calEl.textContent = '⚠️ 尚未更新 ' + curYr + ' 年';
+                            calPill.classList.add('warn');
+                        } else if ((now.getMonth() + 1) >= 7 && !yrs.includes(nextYr)) {
+                            calEl.textContent = yrs.join('／') + ' 年（待補 ' + nextYr + '）';
+                            calPill.classList.add('warn');
+                        } else {
+                            calEl.textContent = yrs.join('／') + ' 年｜正常';
+                        }
+                    }
+                } catch (e) {
+                    document.getElementById('status-cal').textContent = '暫無法讀取';
+                }
+            })();
 
             function getToolUrl(tabKey, extraBust) {
                 const meta = TOOLS[tabKey];
