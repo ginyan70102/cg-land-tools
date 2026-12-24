@@ -686,6 +686,101 @@
                 height: 100vh !important;
             }
         }
+        /* 首頁興東客運時刻表面板 */
+        .home-bus-panel {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-top: 4px solid #0284c7;
+            border-radius: 14px;
+            padding: 16px 20px;
+            margin-bottom: 18px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        }
+        .home-bus-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .home-bus-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: #0c4a6e;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .home-bus-updated {
+            font-size: 12px;
+            color: #64748b;
+            background: #f1f5f9;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+        .home-bus-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .home-bus-tab {
+            flex: 1;
+            min-width: 130px;
+            padding: 8px 12px;
+            border-radius: 9px;
+            border: 1.5px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .home-bus-tab:hover {
+            border-color: #0284c7;
+            color: #0369a1;
+        }
+        .home-bus-tab.active-td {
+            background: #0284c7;
+            border-color: #0284c7;
+            color: #ffffff;
+        }
+        .home-bus-tab.active-yl {
+            background: #0d9488;
+            border-color: #0d9488;
+            color: #ffffff;
+        }
+        .home-bus-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 8px;
+            max-height: 240px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        .home-bus-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 11px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 9px;
+            font-size: 13px;
+        }
+        .home-bus-footer {
+            margin-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: 12px;
+            color: #64748b;
+        }
     </style>
 </head>
 <body>
@@ -823,6 +918,27 @@
                     </article>
                 </div>
 
+                <!-- 興東客運公車時刻表（每日凌晨 05:00 自動同步 TDX） -->
+                <div class="home-bus-panel">
+                    <div class="home-bus-header">
+                        <div class="home-bus-title">🕒 興東客運公車時刻表（成功 ⇄ 台東／玉里）</div>
+                        <div class="home-bus-updated" id="homeBusUpdated">每日凌晨 05:00 自動同步 TDX</div>
+                    </div>
+                    <div class="home-bus-tabs">
+                        <button type="button" class="home-bus-tab active-td" id="hbTab_cg_to_td" onclick="switchHomeBusTab('cg_to_td')">成功 ➔ 台東</button>
+                        <button type="button" class="home-bus-tab" id="hbTab_td_to_cg" onclick="switchHomeBusTab('td_to_cg')">台東 ➔ 成功</button>
+                        <button type="button" class="home-bus-tab" id="hbTab_cg_to_yl" onclick="switchHomeBusTab('cg_to_yl')">成功 ➔ 玉里 (8181)</button>
+                        <button type="button" class="home-bus-tab" id="hbTab_yl_to_cg" onclick="switchHomeBusTab('yl_to_cg')">玉里 ➔ 成功 (8181)</button>
+                    </div>
+                    <div class="home-bus-grid" id="homeBusGrid">
+                        <div style="grid-column:1/-1; text-align:center; padding:16px; color:#64748b; font-size:13px;">⏳ 正在讀取最新公車時刻表...</div>
+                    </div>
+                    <div class="home-bus-footer">
+                        <span id="homeBusCount"></span>
+                        <span>※ 實際發車與動態時刻仍請以 <a href="https://sdbus.com.tw/" target="_blank" rel="noopener noreferrer" style="color:#0284c7; font-weight:700;">興東客運官網</a> 為準</span>
+                    </div>
+                </div>
+
                 <!-- 交通查詢快速捷徑 -->
                 <div class="shortcuts-panel">
                     <div class="shortcuts-title">🌐 交通票價與時刻快速捷徑（皆已實測可連線）</div>
@@ -870,7 +986,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-24-r33';
+        const SITE_UPDATED = '2026-12-24-r34';
 
         const TOOLS = {
             travel: {
@@ -1046,6 +1162,64 @@
             // 支援直接用 #travel / #area / #farm 網址直達該工具
             const initHash = (location.hash || '').replace('#', '');
             window.switchTab(TOOLS[initHash] ? initHash : 'home', true);
+
+            // 首頁興東客運公車時刻表
+            let homeBusData = null;
+            let homeBusTab = 'cg_to_td';
+
+            function renderHomeBusSchedule() {
+                const grid = document.getElementById('homeBusGrid');
+                const cnt = document.getElementById('homeBusCount');
+                const upd = document.getElementById('homeBusUpdated');
+                if (!grid) return;
+                if (!homeBusData) {
+                    grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:16px; color:#64748b; font-size:13px;">尚未載入時刻表資料，請稍後再試或點右下角興東客運官網查詢。</div>';
+                    if (cnt) cnt.textContent = '';
+                    return;
+                }
+                if (upd && homeBusData.updatedAt) {
+                    upd.textContent = '● 時刻表更新：' + homeBusData.updatedAt + '（每日 05:00 同步）';
+                }
+                const rows = homeBusData[homeBusTab] || [];
+                if (rows.length === 0) {
+                    grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:16px; color:#64748b; font-size:13px;">此方向本次暫無資料（將於每日凌晨 05:00 自動補抓）</div>';
+                    if (cnt) cnt.textContent = '共 0 班';
+                    return;
+                }
+                grid.innerHTML = rows.map(function (r) {
+                    const is8181 = r.route === '8181';
+                    const bBg = is8181 ? '#ccfbf1' : '#e0f2fe';
+                    const bCol = is8181 ? '#0f766e' : '#0369a1';
+                    const dTag = r.days || '每日';
+                    const dBg = dTag === '每日' ? '#dcfce7' : (dTag === '假日' ? '#fef3c7' : '#dbeafe');
+                    const dCol = dTag === '每日' ? '#15803d' : (dTag === '假日' ? '#b45309' : '#1d4ed8');
+                    const arrHtml = r.arr ? (' ➔ <span style="color:#475569;">' + r.arr + '</span>') : '';
+                    return '<div class="home-bus-item">' +
+                        '<div style="display:flex; align-items:center; gap:7px;">' +
+                            '<span style="background:' + bBg + '; color:' + bCol + '; font-weight:800; font-size:11px; padding:2px 6px; border-radius:5px;">' + r.route + '</span>' +
+                            '<span style="font-weight:700; color:#0f172a; font-variant-numeric:tabular-nums;">' + r.dep + arrHtml + '</span>' +
+                        '</div>' +
+                        '<span style="background:' + dBg + '; color:' + dCol + '; font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px;">' + dTag + '</span>' +
+                    '</div>';
+                }).join('');
+                if (cnt) cnt.textContent = '此方向共 ' + rows.length + ' 班';
+            }
+
+            window.switchHomeBusTab = function (tab) {
+                homeBusTab = tab;
+                ['cg_to_td', 'td_to_cg', 'cg_to_yl', 'yl_to_cg'].forEach(function (k) {
+                    const el = document.getElementById('hbTab_' + k);
+                    if (!el) return;
+                    el.classList.remove('active-td', 'active-yl');
+                    if (k === tab) el.classList.add(k.indexOf('yl') !== -1 ? 'active-yl' : 'active-td');
+                });
+                renderHomeBusSchedule();
+            };
+
+            fetch('./bus_schedules.json?t=' + Date.now(), { cache: 'no-store' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (d) { homeBusData = d; renderHomeBusSchedule(); })
+                .catch(function () { homeBusData = null; renderHomeBusSchedule(); });
         })();
     </script>
 </body>
