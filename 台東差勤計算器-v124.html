@@ -3317,8 +3317,8 @@
         toEl.setAttribute('list', targetList);
         if (hintEl) {
             hintEl.textContent = isTc
-                ? '💡 小提醒：將「訖站」清空後，點擊即可下拉選取總達客運 6333（台中 ⇄ 南投）站名與票價'
-                : '💡 小提醒：將「訖站」清空後，點擊即可下拉選取興東客運站名與票價';
+                ? '💡 點「▾ 選站」可直接挑總達客運 6333 站名（也可直接打台中市區 8km 內地名）'
+                : '💡 點「▾ 選站」可直接挑興東客運全部站名，也可直接打字輸入';
         }
     }
 
@@ -3543,18 +3543,19 @@
                 const isTc6333Bus = isBusInput && (normFromBus.includes('台中') || normFromBus.includes('干城') || normToBus.includes('台中') || normToBus.includes('干城'));
                 const listAttr = isBusInput ? (isTc6333Bus ? 'list="taichung6333-stops-datalist"' : 'list="eastbus-stops-datalist"') : '';
                 const busHint = isTc6333Bus
-                    ? '💡 小提醒：將「訖站」清空後，點擊即可下拉選取總達客運 6333（台中 ⇄ 南投）站名與票價'
-                    : '💡 小提醒：將「訖站」清空後，點擊即可下拉選取興東客運站名與票價';
+                    ? '💡 點「▾ 選站」可直接挑總達客運 6333 站名（也可直接打台中市區 8km 內地名）'
+                    : '💡 點「▾ 選站」可直接挑興東客運全部站名，也可直接打字輸入';
                 routeInputsHtml = `
                     <div style="display:flex; flex-direction:column; gap:3px; flex:1; min-width:210px;">
                         <div style="display:inline-flex; align-items:center; gap:4px; width:100%;">
-                            <input id="seg-from-${idx}" type="text" ${listAttr} class="form-control" style="flex:1; min-width:85px; font-size:0.88rem; font-weight:bold; padding:4px 6px; border:1.5px solid #0284c7; background:#f0f9ff; border-radius:6px;" 
-                                   value="${fromVal}" placeholder="起點地名" title="可直接打字或從客運清單選擇" 
+                            <input id="seg-from-${idx}" type="text" ${listAttr} class="form-control" style="flex:1; min-width:80px; font-size:0.88rem; font-weight:bold; padding:4px 6px; border:1.5px solid #0284c7; background:#f0f9ff; border-radius:6px;" 
+                                   value="${fromVal}" placeholder="起點地名" title="可直接打字或點右側「▾ 選站」" 
                                    oninput="updateSegmentDetails(${idx}, 'from', this.value)">
                             <span style="font-weight:bold; color:#0284c7;">➔</span>
-                            <input id="seg-to-${idx}" type="text" ${listAttr} class="form-control" style="flex:1; min-width:85px; font-size:0.88rem; font-weight:bold; padding:4px 6px; border:1.5px solid #0284c7; background:#f0f9ff; border-radius:6px;" 
-                                   value="${toVal}" placeholder="訖站 (清空可下拉選)" title="清空後即可點擊下拉選取客運站名"
+                            <input id="seg-to-${idx}" type="text" ${listAttr} class="form-control" style="flex:1; min-width:80px; font-size:0.88rem; font-weight:bold; padding:4px 6px; border:1.5px solid #0284c7; background:#f0f9ff; border-radius:6px;" 
+                                   value="${toVal}" placeholder="訖站" title="可直接打字或點右側「▾ 選站」"
                                    oninput="updateSegmentDetails(${idx}, 'to', this.value)">
+                            ${isBusInput ? `<button type="button" onclick="openBusStopPicker(${idx})" style="padding:4px 8px; font-size:0.78rem; font-weight:bold; background:#e0f2fe; color:#0369a1; border:1.5px solid #0284c7; border-radius:6px; cursor:pointer; white-space:nowrap;" title="不用清空即可開啟完整站名清單">▾ 選站</button>` : ''}
                         </div>
                         ${isBusInput ? `<div id="seg-bus-hint-${idx}" style="font-size:0.73rem; color:#0369a1;">${busHint}</div>` : ''}
                     </div>
@@ -5060,6 +5061,126 @@
         }
         html += '<div style="padding:4px 8px; color:#64748b; font-size:0.75rem;">興東 ' + filtered.length + ' 站 / 總達6333 ' + filteredTc.length + ' 站' + (EASTBUS_UPDATED_AT ? '（更新日期：' + EASTBUS_UPDATED_AT + '）' : '') + '</div>';
         box.innerHTML = html;
+    }
+
+    // 互動式客運選站視窗（不用清空欄位即可點「▾ 選站」快速更換）
+    let busPickerSegIdx = -1;
+    let busPickerTab = 'eastbus';
+
+    function ensureBusStopPickerModal() {
+        if (document.getElementById('busStopPickerModal')) return;
+        const overlay = document.createElement('div');
+        overlay.id = 'busStopPickerModal';
+        overlay.style.cssText = 'display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10050; align-items:center; justify-content:center; padding:16px;';
+        overlay.onclick = function (e) { if (e.target === overlay) closeBusStopPicker(); };
+        overlay.innerHTML =
+            '<div style="background:#fff; border-radius:12px; width:460px; max-width:95vw; max-height:82vh; display:flex; flex-direction:column; box-shadow:0 20px 40px rgba(0,0,0,0.28); overflow:hidden;">' +
+                '<div style="padding:12px 16px; background:#f8fafc; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">' +
+                    '<div style="font-weight:bold; color:#0f172a; font-size:0.98rem;">🚌 選擇客運訖站（免清空直接換站）</div>' +
+                    '<button type="button" onclick="closeBusStopPicker()" style="border:none; background:transparent; font-size:18px; cursor:pointer; color:#64748b; padding:2px 6px;">✕</button>' +
+                '</div>' +
+                '<div style="padding:10px 14px; border-bottom:1px solid #e2e8f0; display:flex; flex-direction:column; gap:8px;">' +
+                    '<div style="display:flex; gap:6px;">' +
+                        '<button type="button" id="bpTabEastbus" onclick="switchBusPickerTab(\'eastbus\')" style="flex:1; padding:6px 8px; border-radius:8px; font-size:0.82rem; font-weight:bold; border:1.5px solid #0284c7; cursor:pointer;">興東客運 (成功⇄各站)</button>' +
+                        '<button type="button" id="bpTabTc6333" onclick="switchBusPickerTab(\'tc6333\')" style="flex:1; padding:6px 8px; border-radius:8px; font-size:0.82rem; font-weight:bold; border:1.5px solid #cbd5e1; cursor:pointer;">總達 6333 + 台中市區</button>' +
+                    '</div>' +
+                    '<input id="busStopPickerSearch" type="text" class="form-control" placeholder="🔍 輸入關鍵字篩選站名..." oninput="renderBusStopPickerList(this.value)" style="font-size:0.88rem; padding:6px 10px;">' +
+                '</div>' +
+                '<div id="busStopPickerList" style="overflow-y:auto; padding:6px 10px; flex:1; max-height:52vh;"></div>' +
+            '</div>';
+        document.body.appendChild(overlay);
+    }
+
+    function openBusStopPicker(idx) {
+        ensureBusStopPickerModal();
+        busPickerSegIdx = idx;
+        const fromEl = document.getElementById('seg-from-' + idx);
+        const toEl = document.getElementById('seg-to-' + idx);
+        const fVal = String((fromEl && fromEl.value) || '').replace(/臺/g, '台');
+        const tVal = String((toEl && toEl.value) || '').replace(/臺/g, '台');
+        const isTc = fVal.includes('台中') || fVal.includes('干城') || tVal.includes('台中') || tVal.includes('干城');
+        busPickerTab = isTc ? 'tc6333' : 'eastbus';
+        const searchEl = document.getElementById('busStopPickerSearch');
+        if (searchEl) searchEl.value = '';
+        updateBusPickerTabStyle();
+        renderBusStopPickerList('');
+        const modal = document.getElementById('busStopPickerModal');
+        if (modal) modal.style.display = 'flex';
+        if (searchEl) setTimeout(() => searchEl.focus(), 40);
+    }
+
+    function closeBusStopPicker() {
+        const modal = document.getElementById('busStopPickerModal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    function updateBusPickerTabStyle() {
+        const bE = document.getElementById('bpTabEastbus');
+        const bT = document.getElementById('bpTabTc6333');
+        if (bE) {
+            const act = busPickerTab === 'eastbus';
+            bE.style.background = act ? '#0284c7' : '#ffffff';
+            bE.style.color = act ? '#ffffff' : '#334155';
+            bE.style.borderColor = act ? '#0284c7' : '#cbd5e1';
+        }
+        if (bT) {
+            const act = busPickerTab === 'tc6333';
+            bT.style.background = act ? '#d97706' : '#ffffff';
+            bT.style.color = act ? '#ffffff' : '#334155';
+            bT.style.borderColor = act ? '#d97706' : '#cbd5e1';
+        }
+    }
+
+    function switchBusPickerTab(tab) {
+        busPickerTab = tab;
+        updateBusPickerTabStyle();
+        const searchEl = document.getElementById('busStopPickerSearch');
+        renderBusStopPickerList(searchEl ? searchEl.value : '');
+    }
+
+    function renderBusStopPickerList(keyword) {
+        const box = document.getElementById('busStopPickerList');
+        if (!box) return;
+        const kw = String(keyword || '').replace(/臺/g, '台').trim();
+        let items = [];
+        if (busPickerTab === 'eastbus') {
+            Object.keys(EASTBUS_FARES_FROM_CG || {}).forEach(function (st) {
+                items.push({ name: st, label: '成功 ⇄ ' + st, price: EASTBUS_FARES_FROM_CG[st], color: '#0369a1' });
+            });
+        } else {
+            items.push({ name: '台中市區(刷卡8km內)', label: '台中市區公車（電子票證/非市民8km內）', price: 15, color: '#6d28d9' });
+            items.push({ name: '台中市區(投現8km內)', label: '台中市區公車（現金投現/非市民8km內）', price: 20, color: '#6d28d9' });
+            Object.keys(TAICHUNG_6333_FARES || {}).forEach(function (st) {
+                items.push({ name: st, label: '台中 ⇄ ' + st, price: TAICHUNG_6333_FARES[st], color: '#b45309' });
+            });
+        }
+        const filtered = kw ? items.filter(it => it.name.indexOf(kw) !== -1 || it.label.indexOf(kw) !== -1) : items;
+        if (filtered.length === 0) {
+            box.innerHTML = '<div style="padding:16px; text-align:center; color:#64748b; font-size:0.86rem;">找不到符合「' + kw + '」的站點</div>';
+            return;
+        }
+        box.innerHTML = filtered.map(function (it) {
+            const safeName = it.name.replace(/'/g, "\\'");
+            return '<button type="button" onclick="selectBusStopFromPicker(\'' + safeName + '\')" style="width:100%; display:flex; justify-content:space-between; align-items:center; padding:8px 10px; margin-bottom:4px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; cursor:pointer; font-size:0.88rem; text-align:left;" onmouseover="this.style.background=\'#e0f2fe\'" onmouseout="this.style.background=\'#f8fafc\'">' +
+                '<span style="color:#0f172a; font-weight:500;">' + it.label + '</span>' +
+                '<span style="color:' + it.color + '; font-weight:bold; white-space:nowrap; margin-left:8px;">$' + it.price + '</span>' +
+                '</button>';
+        }).join('');
+    }
+
+    function selectBusStopFromPicker(stopName) {
+        const idx = busPickerSegIdx;
+        if (idx >= 0) {
+            const fromEl = document.getElementById('seg-from-' + idx);
+            const toEl = document.getElementById('seg-to-' + idx);
+            if (fromEl && (!fromEl.value.trim() || fromEl.value.trim() === '自訂起點')) {
+                fromEl.value = (busPickerTab === 'tc6333') ? '台中' : '成功';
+                updateSegmentDetails(idx, 'from', fromEl.value);
+            }
+            if (toEl) toEl.value = stopName;
+            updateSegmentDetails(idx, 'to', stopName);
+        }
+        closeBusStopPicker();
     }
 
     async function syncCloudBusFaresJson() {
