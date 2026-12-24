@@ -2005,18 +2005,19 @@
             originalImageData: null
         };
 
+        function syncSketchToolButtons() {
+            var curTool = sketchState.tool || 'line';
+            document.querySelectorAll('.sketch-tool-btn').forEach(function(b) {
+                var isAct = b.getAttribute('data-tool') === curTool;
+                b.style.background = isAct ? '#2563eb' : '#ffffff';
+                b.style.color = isAct ? '#ffffff' : '#1e293b';
+                b.style.borderColor = isAct ? '#2563eb' : '#cbd5e1';
+            });
+        }
+
         function setSketchTool(toolName, btnEl) {
             sketchState.tool = toolName;
-            document.querySelectorAll('.sketch-tool-btn').forEach(function(b) {
-                b.style.background = '#ffffff';
-                b.style.color = '#1e293b';
-                b.style.borderColor = '#cbd5e1';
-            });
-            if (btnEl) {
-                btnEl.style.background = '#2563eb';
-                btnEl.style.color = '#ffffff';
-                btnEl.style.borderColor = '#2563eb';
-            }
+            syncSketchToolButtons();
         }
 
         function setSketchColor(colorHex) {
@@ -2112,11 +2113,11 @@
                     '</div>' +
 
                     '<div class="form-row" style="gap:6px; margin-bottom:8px; align-items:center; flex-wrap:wrap;">' +
-                        '<button type="button" class="btn sketch-tool-btn" style="background:#2563eb; color:#fff; border-color:#2563eb;" onclick="setSketchTool(\'line\', this)">➖ 直線 (推薦相接)</button>' +
-                        '<button type="button" class="btn sketch-tool-btn" onclick="setSketchTool(\'rect\', this)">🔴 矩形框線</button>' +
-                        '<button type="button" class="btn sketch-tool-btn" onclick="setSketchTool(\'arrow\', this)">➔ 劃箭頭</button>' +
-                        '<button type="button" class="btn sketch-tool-btn" onclick="setSketchTool(\'pen\', this)">✏️ 畫筆</button>' +
-                        '<button type="button" class="btn sketch-tool-btn" onclick="setSketchTool(\'text\', this)">🔤 文字</button>' +
+                        '<button type="button" class="btn sketch-tool-btn" data-tool="line" style="background:' + (sketchState.tool === 'line' ? '#2563eb; color:#fff; border-color:#2563eb;' : '#fff; color:#1e293b; border-color:#cbd5e1;') + '" onclick="setSketchTool(\'line\', this)">➖ 直線 (推薦相接)</button>' +
+                        '<button type="button" class="btn sketch-tool-btn" data-tool="rect" style="background:' + (sketchState.tool === 'rect' ? '#2563eb; color:#fff; border-color:#2563eb;' : '#fff; color:#1e293b; border-color:#cbd5e1;') + '" onclick="setSketchTool(\'rect\', this)">🔴 矩形框線</button>' +
+                        '<button type="button" class="btn sketch-tool-btn" data-tool="arrow" style="background:' + (sketchState.tool === 'arrow' ? '#2563eb; color:#fff; border-color:#2563eb;' : '#fff; color:#1e293b; border-color:#cbd5e1;') + '" onclick="setSketchTool(\'arrow\', this)">➔ 劃箭頭</button>' +
+                        '<button type="button" class="btn sketch-tool-btn" data-tool="pen" style="background:' + (sketchState.tool === 'pen' ? '#2563eb; color:#fff; border-color:#2563eb;' : '#fff; color:#1e293b; border-color:#cbd5e1;') + '" onclick="setSketchTool(\'pen\', this)">✏️ 畫筆</button>' +
+                        '<button type="button" class="btn sketch-tool-btn" data-tool="text" style="background:' + (sketchState.tool === 'text' ? '#2563eb; color:#fff; border-color:#2563eb;' : '#fff; color:#1e293b; border-color:#cbd5e1;') + '" onclick="setSketchTool(\'text\', this)">🔤 文字</button>' +
                     '</div>' +
 
                     '<div class="form-row" style="gap:12px; align-items:center; flex-wrap:wrap;">' +
@@ -2293,6 +2294,7 @@
         }
 
         function initSketchCanvasEditor() {
+            sketchState.isDrawing = false;
             if (!formData.sketchImage) {
                 var tb = document.getElementById('sketch-editor-toolbar');
                 var cw = document.getElementById('sketch-canvas-wrapper');
@@ -2322,6 +2324,7 @@
                 ctx.drawImage(img, 0, 0);
                 oCtx.clearRect(0, 0, overlay.width, overlay.height);
 
+                sketchState.isDrawing = false;
                 sketchState.baseImageObj = img;
                 sketchState.originalImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
                 sketchState.history = [ctx.getImageData(0, 0, canvas.width, canvas.height)];
@@ -2330,6 +2333,7 @@
                 sketchState.zoom = 1.0;
 
                 applyCanvasZoom();
+                syncSketchToolButtons();
                 bindCanvasEvents(canvas, overlay);
             };
             img.src = formData.sketchImage;
@@ -2460,7 +2464,7 @@
                 sketchState.isDrawing = false;
 
                 var rawPos = getCanvasCoords(e);
-                var snap = findSnapPoint(rawPos);
+                var snap = (e && e.altKey) ? null : findSnapPoint(rawPos, e);
                 var pos = snap ? { x: snap.x, y: snap.y } : rawPos;
 
                 var curX = pos.x;
