@@ -499,12 +499,12 @@
     <!-- 頂部功能按鈕列 -->
     <div class="no-print-bar">
         <div class="title-group">
-            <span class="badge">【版本 v101】土地/房屋「鄉鎮」下拉選單支援增修刪（方便各地所使用）</span>
+            <span class="badge">v101.3</span>
             <strong style="font-size: 14px; color: #1e293b;">臺東縣○○地政事務所 面積認定範圍紀錄表</strong>
         </div>
         <div class="btn-group">
             <button type="button" id="btn-toggle-inline-edit" class="btn" onclick="toggleInlineEdit()" title="點一下即可直接修改畫面上任何文字內容">🚀🔥💥 開啟全地圖修改模式 💥🔥🚀</button>
-            <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ 列印 / 匯出 PDF</button>
+            <button type="button" class="btn btn-primary" onclick="safePrintRecord()">🖨️ 列印 / 匯出 PDF</button>
             <button type="button" class="btn" onclick="exportDOCX()">📥 匯出 DOCX</button>
             <button type="button" class="btn" onclick="exportJSON()">💾 匯出 JSON</button>
             <button type="button" class="btn" onclick="triggerImportJSON()">📂 匯入 JSON</button>
@@ -518,6 +518,10 @@
         <strong>⚡🟢 已開啟【全地圖修改模式】：</strong>
         您現在可以直接點擊紙面上<strong>任何標題、固定字詞或文字內容</strong>直接打字修訂、增刪（如使用 Word 一樣）。修改完成後可直接點擊「🖨️ 列印」或「📥 匯出 DOCX」！
         <span style="color:#b45309; font-size:12px; margin-left:8px;">（💡 若要重新還原為系統自動生成內容，只需開啟彈窗重新按確定儲存即可覆蓋更新）</span>
+    </div>
+
+    <div class="no-print-bar" style="margin-top:-6px; margin-bottom:10px; padding:7px 14px; background:#f8fafc; border:1px dashed #cbd5e1; box-shadow:none; font-size:12px; color:#475569; justify-content:center;">
+        💡 預設欄位為去識別化範例（<code>○○</code> / <code>XXXX</code>）；點擊各區「編輯」或上方「開啟全地圖修改模式」即可修改，<strong>抬頭機關名稱會自動記住於個人瀏覽器</strong>。
     </div>
 
     <!-- 紙張頁面主體 (純文字 100% 紙張渲染畫面) -->
@@ -3464,6 +3468,7 @@
 
             var pageEl = document.querySelector('.paper-page');
             if (!pageEl) return;
+            if (!checkPlaceholdersBeforeExport('匯出 DOCX')) return;
             var clone = pageEl.cloneNode(true);
             var noPrints = clone.querySelectorAll('.no-print-btn, .btn-edit-section, .sketch-zoom-toolbar');
             noPrints.forEach(function(el) { el.remove(); });
@@ -3495,6 +3500,40 @@
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
         }
+
+        function checkPlaceholdersBeforeExport(actionLabel) {
+            var pageEl = document.querySelector('.paper-page');
+            if (!pageEl) return true;
+            var text = pageEl.innerText || '';
+            var hasMasked = /○○|XXXX|XXXXXX/.test(text);
+            if (hasMasked) {
+                return confirm('⚠️ 防呆提醒：\n偵測到表單內容中尚有未修改的範例佔位字（如「○○」或「XXXX」）。\n\n確定仍要繼續「' + actionLabel + '」嗎？');
+            }
+            return true;
+        }
+
+        function safePrintRecord() {
+            if (!checkPlaceholdersBeforeExport('列印 / 匯出 PDF')) return;
+            window.print();
+        }
+
+        // 自動記住抬頭機關名稱（本機 localStorage）
+        (function initOfficeNameMemory() {
+            var el = document.getElementById('editable-office-name');
+            if (!el) return;
+            var KEY = 'area_record_office_name_v1';
+            try {
+                var saved = localStorage.getItem(KEY);
+                if (saved && saved.trim()) {
+                    el.textContent = saved.trim();
+                }
+            } catch (e) {}
+            el.addEventListener('input', function () {
+                try {
+                    localStorage.setItem(KEY, el.textContent.trim());
+                } catch (e) {}
+            });
+        })();
 
         function exportJSON() {
             var landTxt = (typeof getFormattedLandText === "function") ? getFormattedLandText() : "紀錄表";
