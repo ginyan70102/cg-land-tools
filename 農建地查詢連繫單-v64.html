@@ -31,7 +31,10 @@
         /* 頂部操作工具列（列印時自動隱藏） */
         .top-toolbar {
             width: 185mm;
+            max-width: 98%;
             display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
             justify-content: space-between;
             align-items: center;
             background: #ffffff;
@@ -431,7 +434,7 @@
     <!-- 頂部功能列 -->
     <div class="top-toolbar">
         <div class="toolbar-info">
-            📋 查詢建築管理或地籍圖資資料聯繫單【第 64 版 (V64)】
+            📋 查詢建築管理或地籍圖資資料聯繫單 <span style="background:#15803d; color:#fff; font-size:11px; padding:2px 7px; border-radius:4px; margin-left:4px; vertical-align:middle;">V64.1</span>
         </div>
         <div class="toolbar-btns">
             <button class="btn-tb btn-print" onclick="window.print()">🖨️ 列印 / 導出 PDF</button>
