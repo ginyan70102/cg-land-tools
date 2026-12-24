@@ -3304,6 +3304,24 @@
         }
     }
 
+    function syncBusDatalistForSegment(idx, fromStr, toStr) {
+        const fromEl = document.getElementById('seg-from-' + idx);
+        const toEl = document.getElementById('seg-to-' + idx);
+        const hintEl = document.getElementById('seg-bus-hint-' + idx);
+        if (!fromEl || !toEl) return;
+        const normF = String(fromStr || '').replace(/臺/g, '台');
+        const normT = String(toStr || '').replace(/臺/g, '台');
+        const isTc = normF.includes('台中') || normF.includes('干城') || normT.includes('台中') || normT.includes('干城');
+        const targetList = isTc ? 'taichung6333-stops-datalist' : 'eastbus-stops-datalist';
+        fromEl.setAttribute('list', targetList);
+        toEl.setAttribute('list', targetList);
+        if (hintEl) {
+            hintEl.textContent = isTc
+                ? '💡 小提醒：將「訖站」清空後，點擊即可下拉選取總達客運 6333（台中 ⇄ 南投）站名與票價'
+                : '💡 小提醒：將「訖站」清空後，點擊即可下拉選取興東客運站名與票價';
+        }
+    }
+
     function updateSegmentDetails(idx, field, val) {
         let segs = getCurrentRouteSegmentsList();
         if (!segs[idx]) return;
@@ -3361,6 +3379,7 @@
             }
             segs[idx].to = currentTo;
             segs[idx].name = `${fVal} ➔ ${currentTo}`;
+            syncBusDatalistForSegment(idx, fVal, currentTo);
             
             if (fVal && currentTo) {
                 const eastbusHit = lookupEastbusFare(fVal, currentTo);
@@ -3398,6 +3417,7 @@
             }
             segs[idx].from = currentFrom;
             segs[idx].name = `${currentFrom} ➔ ${tVal}`;
+            syncBusDatalistForSegment(idx, currentFrom, tVal);
             
             if (currentFrom && tVal) {
                 const eastbusHit = lookupEastbusFare(currentFrom, tVal);
@@ -3519,7 +3539,8 @@
                 // 公車 / 客運 / 交通船 / 計程車：保留自由打字輸入框，依起點自動切換興東客運（成功）或總達客運 6333（台中⇄南投）清單
                 const isBusInput = currentType.includes("公車") || currentType.includes("客運");
                 const normFromBus = String(fromVal || '').replace(/臺/g, '台');
-                const isTc6333Bus = isBusInput && (normFromBus.includes('台中') || normFromBus.includes('干城'));
+                const normToBus = String(toVal || '').replace(/臺/g, '台');
+                const isTc6333Bus = isBusInput && (normFromBus.includes('台中') || normFromBus.includes('干城') || normToBus.includes('台中') || normToBus.includes('干城'));
                 const listAttr = isBusInput ? (isTc6333Bus ? 'list="taichung6333-stops-datalist"' : 'list="eastbus-stops-datalist"') : '';
                 const busHint = isTc6333Bus
                     ? '💡 小提醒：將「訖站」清空後，點擊即可下拉選取總達客運 6333（台中 ⇄ 南投）站名與票價'
@@ -3527,15 +3548,15 @@
                 routeInputsHtml = `
                     <div style="display:flex; flex-direction:column; gap:3px; flex:1; min-width:210px;">
                         <div style="display:inline-flex; align-items:center; gap:4px; width:100%;">
-                            <input type="text" ${listAttr} class="form-control" style="flex:1; min-width:85px; font-size:0.88rem; font-weight:bold; padding:4px 6px; border:1.5px solid #0284c7; background:#f0f9ff; border-radius:6px;" 
+                            <input id="seg-from-${idx}" type="text" ${listAttr} class="form-control" style="flex:1; min-width:85px; font-size:0.88rem; font-weight:bold; padding:4px 6px; border:1.5px solid #0284c7; background:#f0f9ff; border-radius:6px;" 
                                    value="${fromVal}" placeholder="起點地名" title="可直接打字或從客運清單選擇" 
                                    oninput="updateSegmentDetails(${idx}, 'from', this.value)">
                             <span style="font-weight:bold; color:#0284c7;">➔</span>
-                            <input type="text" ${listAttr} class="form-control" style="flex:1; min-width:85px; font-size:0.88rem; font-weight:bold; padding:4px 6px; border:1.5px solid #0284c7; background:#f0f9ff; border-radius:6px;" 
+                            <input id="seg-to-${idx}" type="text" ${listAttr} class="form-control" style="flex:1; min-width:85px; font-size:0.88rem; font-weight:bold; padding:4px 6px; border:1.5px solid #0284c7; background:#f0f9ff; border-radius:6px;" 
                                    value="${toVal}" placeholder="訖站 (清空可下拉選)" title="清空後即可點擊下拉選取客運站名"
                                    oninput="updateSegmentDetails(${idx}, 'to', this.value)">
                         </div>
-                        ${isBusInput ? `<div style="font-size:0.73rem; color:#0369a1;">${busHint}</div>` : ''}
+                        ${isBusInput ? `<div id="seg-bus-hint-${idx}" style="font-size:0.73rem; color:#0369a1;">${busHint}</div>` : ''}
                     </div>
                 `;
             }
