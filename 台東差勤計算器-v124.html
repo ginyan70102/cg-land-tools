@@ -2212,11 +2212,16 @@
             itinerary.push(`執行公務 (${stDateStr} ${startTimeStr} 至 ${enDateStr} ${endTimeStr})：辦理公務，屬於公差範圍。`);
 
             // 依人事處實務規定與「是否留宿過夜」選項判定：
-            // 1) 未勾選留宿過夜且次日為例假日/休息日時，差勤不得跨至假日；
-            // 2) 若公務於中午 (retMorning, ≤13:00) 即結束，當日下午已有充裕時間返程，即使誤勾留宿過夜亦鎖定當日返程並顯示提醒！
+            // 1) 臺中、南投、彰化、雲林、嘉義地區（車程較長）不適用「中午結束鎖定當日返程」限制；
+            // 2) 其餘地區若為「中午結束 (retMorning) 且核給半日回程路程 (postAlloc === 0.5)」，
+            //    不管次日為上班日或例假日，當日下午均須直接返程，不得留宿跨至隔日；
+            // 3) 若未勾選「留宿過夜」且次日為例假日/休息日，亦不得延伸至假日。
+            const CENTRAL_LONG_REGIONS = ["台中地區", "南投地區", "彰化地區", "雲林地區", "嘉義地區"];
+            const isCentralLongRegion = CENTRAL_LONG_REGIONS.includes(dest);
             const isOvernightReturn = !!(document.getElementById('overnightReturn') && document.getElementById('overnightReturn').checked);
-            const forceNoOvernightAtNoon = (retMorning && nextDayOff.isDayOff && isOvernightReturn);
-            const blockHolidayPostExtend = (nextDayOff.isDayOff && postAlloc > 0 && (!isOvernightReturn || retMorning));
+            const noonSameDayRule = (!isCentralLongRegion && retMorning && postAlloc === 0.5);
+            const forceNoOvernightAtNoon = (noonSameDayRule && isOvernightReturn);
+            const blockHolidayPostExtend = (noonSameDayRule || (nextDayOff.isDayOff && postAlloc > 0 && !isOvernightReturn));
             if (postAlloc === 1.0 && !blockHolidayPostExtend) {
                 sysEnd = `${nDisp} 17:00`;
                 if (nextDayOff.isDayOff) {
@@ -2239,7 +2244,9 @@
                 if (blockHolidayPostExtend) {
                     allowedDays = Math.max(0.5, allowedDays - postAlloc);
                     if (forceNoOvernightAtNoon) {
-                        itinerary.push(`⚠️ 防呆提醒：本案公務於中午 (${endTimeStr}) 即結束，當日下午已有充裕時間返程；即使勾選「留宿過夜」，次日 ${nDisp} 屬【${nextDayOff.label}】，系統仍依規定鎖定當日返程、不跨至假日，僅核給 17:00 後非辦公時間路程補休。`);
+                        itinerary.push(`⚠️ 防呆提醒：本案屬「半天公務核給 1 天路程」且非屬臺中／南投／彰化／雲林／嘉義地區，無論次日 (${nDisp}) 為上班日或例假日，中午 (${endTimeStr}) 結束後當日下午均須直接返程，不可留宿跨至隔日；系統已自動鎖定當日返程並僅核給 17:00 後非辦公時間路程補休。`);
+                    } else if (noonSameDayRule) {
+                        itinerary.push(`⚠️ 註：本案屬「半天公務核給 1 天路程」且非屬臺中／南投／彰化／雲林／嘉義地區，無論次日 (${nDisp}) 為上班日或例假日，改於結束當日 (${enDateStr}) 返程並僅核給 17:00 後非辦公時間路程補休。`);
                     } else {
                         itinerary.push(`⚠️ 註：因次日 ${nDisp} 屬【${nextDayOff.label}】且未勾選「留宿過夜」，依人事處規定差勤不得延伸至假日，改於結束當日 (${enDateStr}) 返程並僅核給超過 17:00 之非辦公時間路程補休。（若週五全天結束太晚需留宿隔日返程，請勾選左側「🌙 回程是否留宿過夜」）`);
                     }
