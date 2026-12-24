@@ -4978,6 +4978,21 @@
                 isEdited: false
             };
         }
+
+        // 常見超過 8 公里之臺中地區（依里程計費，非固定基本票價）
+        const TAICHUNG_OVER_8KM_KEYWORDS = [
+            '東海', '榮總', '靜宜', '弘光', '沙鹿', '清水', '梧棲', '高美', '台中港',
+            '豐原', '后里', '麗寶', '東勢', '新社', '谷關', '和平', '梨山', '石岡',
+            '大甲', '大安', '外埔', '龍井', '大肚', '霧峰', '光復新村', '亞大', '亞洲大學',
+            '朝陽', '大雅', '清泉崗', '台中機場', '神岡', '潭子', '太平', '坪林'
+        ];
+        if (TAICHUNG_OVER_8KM_KEYWORDS.some(kw => lowerOther.indexOf(kw) !== -1)) {
+            return {
+                price: null,
+                statusHtml: '<span class="status-badge badge-unconfirmed" style="background:#fffbeb; color:#b45309; border:1px solid #fcd34d;">⚠️ 超過 8 公里（依里程計費），請依實際扣款手動輸入</span>',
+                isEdited: false
+            };
+        }
         return null;
     }
 
