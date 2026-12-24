@@ -534,6 +534,17 @@
             box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
         }
 
+        /* 已依需求停用並隱藏小鴿吉祥物與互動工具箱 */
+        #floatingMascotContainer,
+        .mascot-dock-container,
+        #birdCageOverlay,
+        .mascot-speech-bubble,
+        .speech-bubble {
+            display: none !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+        }
+
         /* 飛翔小吉祥物 CSS — 預設安靜停靠右下角，不遮擋表單與輸入框 */
         #floatingMascotContainer {
             position: fixed;
@@ -4002,14 +4013,8 @@
     ];
 
     function initFloatingMascot() {
-        const mascot = document.getElementById('floatingMascotContainer');
-        if (!mascot) return;
-
-        // 預設安靜停靠右下角，不亂飛遮擋輸入框與試算結果（點擊仍可互動講話）
-        mascot.style.left = 'auto';
-        mascot.style.top = 'auto';
-        mascot.style.right = '16px';
-        mascot.style.bottom = '72px';
+        // 已停用小鴿吉祥物與工具箱
+        return;
     }
 
     
