@@ -2177,25 +2177,19 @@
 
             itinerary.push(`執行公務 (${stDateStr} ${startTimeStr} 至 ${enDateStr} ${endTimeStr})：辦理公務，屬於公差範圍。`);
 
-            if (postAlloc === 1.0) {
+            // 依人事處實務規定：若後一日為例假日/休息日，差勤時間不得跨至假日，改於結束當日返程並僅計算超過 17:00 之非辦公時間路程補休
+            const blockHolidayPostExtend = (nextDayOff.isDayOff && postAlloc > 0);
+            if (postAlloc === 1.0 && !blockHolidayPostExtend) {
                 sysEnd = `${nDisp} 17:00`;
-                if (nextDayOff.isDayOff) {
-                    compHours += 8.0;
-                    itinerary.push(`回程 (後一日 ${nDisp} 17:00 止)：後一日 ${nDisp} 屬【${nextDayOff.label}】，全天屬非辦公時間，差勤系統請公差至 ${nDisp} 17:00 止；當日整天延伸路程時間 8 小時，依《標準表》注意事項八規定，手動申請 8 小時假日路程補休。`);
-                } else {
-                    itinerary.push(`回程 (後一日 ${nDisp} 17:00 止)：後一日為工作日，整天核給一日路程公假 (0 補休)。`);
-                }
-            } else if (postAlloc === 0.5) {
+                itinerary.push(`回程 (後一日 ${nDisp} 17:00 止)：後一日為工作日，整天核給一日路程公假 (0 補休)。`);
+            } else if (postAlloc === 0.5 && !blockHolidayPostExtend) {
                 sysEnd = `${nDisp} 12:00`;
-                if (nextDayOff.isDayOff) {
-                    const holidayPostComp = Math.min(8, roundedHours);
-                    compHours += holidayPostComp;
-                    itinerary.push(`回程 (後一日 ${nDisp} 12:00 止)：後一日 ${nDisp} 屬【${nextDayOff.label}】，全天屬非辦公時間，差勤系統請公差至 ${nDisp} 12:00 止；單趟實際車程 ${travelHours} 小時，依《標準表》注意事項八「交通路程如遇假日覈實核給」與注意事項六「無條件進位」規定，手動申請 ${holidayPostComp} 小時假日路程補休。`);
-                } else {
-                    itinerary.push(`回程 (後一日 ${nDisp} 12:00 止)：後一日為工作日，上午 (08:00 - 12:00) 核給半日路程公假 (0 補休)。`);
-                }
+                itinerary.push(`回程 (後一日 ${nDisp} 12:00 止)：後一日為工作日，上午 (08:00 - 12:00) 核給半日路程公假 (0 補休)。`);
             }
             else {
+                if (blockHolidayPostExtend) {
+                    itinerary.push(`⚠️ 註：因次日 ${nDisp} 屬【${nextDayOff.label}】，依人事處規定差勤不得延伸至假日，改於結束當日 (${enDateStr}) 返程並僅核給超過 17:00 之非辦公時間路程補休。`);
+                }
                 const travelMins = Math.round(travelHours * 60);
                 if (retMorning) {
                     const arriveMins = (13 * 60) + travelMins;
