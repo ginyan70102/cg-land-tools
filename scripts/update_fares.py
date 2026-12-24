@@ -570,17 +570,19 @@ def main() -> int:
     seen_sched: dict[str, set[tuple[str, str, str]]] = {k: set() for k in sched_out}
 
     all_sched_routes = list(dict.fromkeys(SCHEDULE_YULI_ROUTES + SCHEDULE_TAITUNG_ROUTES))
+    print("Cooling down 8s before fetching bus schedules (to avoid TDX 429)...")
+    time.sleep(8.0)
     for route in all_sched_routes:
-        time.sleep(1.8)
+        time.sleep(3.0)
         data = None
-        for attempt in range(3):
+        for attempt in range(5):
             try:
                 url = BUS_SCHEDULE_URL.format(route=urllib.parse.quote(route))
                 data = fetch_json(url, token)
                 break
             except urllib.error.HTTPError as exc:
-                if exc.code == 429 and attempt < 2:
-                    wait_s = 3.5 * (attempt + 1)
+                if exc.code == 429 and attempt < 4:
+                    wait_s = 5.0 * (attempt + 1)
                     print(f"RATE LIMIT on schedule {route}; retrying in {wait_s:.1f}s...")
                     time.sleep(wait_s)
                     continue
