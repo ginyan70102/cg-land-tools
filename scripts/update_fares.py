@@ -29,6 +29,9 @@ TOKEN_URL = (
 TRA_STATION_URL = "https://tdx.transportdata.tw/api/basic/v3/Rail/TRA/Station?$format=JSON"
 TRA_ODFARE_URL = "https://tdx.transportdata.tw/api/basic/v3/Rail/TRA/ODFare?$format=JSON"
 BUS_ROUTEFARE_URL = "https://tdx.transportdata.tw/api/basic/v2/Bus/RouteFare/InterCity/{route}?$format=JSON"
+BUS_SCHEDULE_URL = "https://tdx.transportdata.tw/api/basic/v2/Bus/Schedule/InterCity/{route}?$format=JSON"
+SCHEDULE_TAITUNG_ROUTES = ["8103", "8101", "8102", "8105", "8107", "8119", "8120", "8125"]
+SCHEDULE_YULI_ROUTES = ["8181"]
 
 EASTERN_HUBS = ["臺東", "玉里", "花蓮", "池上", "關山", "知本"]
 
@@ -530,6 +533,146 @@ def main() -> int:
         print(f"Wrote bus_fares.json: {len(final_eastbus)} Eastbus stops, {len(final_tc6333)} Taichung 6333 stops ({bus_kb:.1f} KB).")
     else:
         print("WARN: No bus stops matched; kept existing bus_fares.json if present.")
+
+    # ------------------------------------------------------------------
+    # 3) 興東客運時刻表同步：成功 ⇄ 台東（8103/8101等）、成功 ⇄ 玉里（8181）
+    # ------------------------------------------------------------------
+    def format_service_day(sd: dict | None) -> str:
+        if not isinstance(sd, dict) or not sd:
+            return "每日"
+        day_keys = [
+            ("Monday", "一"), ("Tuesday", "二"), ("Wednesday", "三"),
+            ("Thursday", "四"), ("Friday", "五"), ("Saturday", "六"), ("Sunday", "日"),
+        ]
+        active = [lbl for k, lbl in day_keys if sd.get(k) == 1]
+        if not active or len(active) == 7:
+            return "每日"
+        if active == ["一", "二", "三", "四", "五"]:
+            return "平日"
+        if active == ["六", "日"]:
+            return "假日"
+        return "週" + "".join(active)
+
+    def is_taitung_terminal(name: str) -> bool:
+        s = to_app_label(name)
+        return ("台東轉運站" in s) or (s in ("台東", "台東站", "台東總站"))
+
+    def is_yuli_terminal(name: str) -> bool:
+        s = to_app_label(name)
+        return ("玉里火車站" in s) or ("玉里站" in s) or (s == "玉里")
+
+    sched_out: dict[str, list[dict]] = {
+        "cg_to_td": [],
+        "td_to_cg": [],
+        "cg_to_yl": [],
+        "yl_to_cg": [],
+    }
+    seen_sched: dict[str, set[tuple[str, str, str]]] = {k: set() for k in sched_out}
+
+    all_sched_routes = list(dict.fromkeys(SCHEDULE_YULI_ROUTES + SCHEDULE_TAITUNG_ROUTES))
+    for route in all_sched_routes:
+        time.sleep(1.8)
+        data = None
+        for attempt in range(3):
+            try:
+                url = BUS_SCHEDULE_URL.format(route=urllib.parse.quote(route))
+                data = fetch_json(url, token)
+                break
+            except urllib.error.HTTPError as exc:
+                if exc.code == 429 and attempt < 2:
+                    wait_s = 3.5 * (attempt + 1)
+                    print(f"RATE LIMIT on schedule {route}; retrying in {wait_s:.1f}s...")
+                    time.sleep(wait_s)
+                    continue
+                print(f"WARN: Failed to fetch schedule {route}: {exc}")
+                break
+            except Exception as exc:
+                print(f"WARN: Failed to fetch schedule {route}: {exc}")
+                break
+        if not isinstance(data, list):
+            continue
+        is_yuli = route in SCHEDULE_YULI_ROUTES
+        for rec in data:
+            rn_raw = rec.get("RouteName")
+            rn_str = rn_raw.get("Zh_tw", "") if isinstance(rn_raw, dict) else str(rn_raw or "")
+            if rn_str != route:
+                continue
+            for tt in (rec.get("Timetables") or []):
+                st_list = tt.get("StopTimes") or []
+                if not st_list:
+                    continue
+                days_lbl = format_service_day(tt.get("ServiceDay"))
+                idx_cg = idx_other = None
+                for i, st in enumerate(st_list):
+                    sn = get_stop_name(st)
+                    if idx_cg is None and is_chenggong_stop(sn):
+                        idx_cg = i
+                    elif idx_other is None:
+                        if is_yuli and is_yuli_terminal(sn):
+                            idx_other = i
+                        elif (not is_yuli) and is_taitung_terminal(sn):
+                            idx_other = i
+                if idx_cg is None or idx_other is None or idx_cg == idx_other:
+                    continue
+                dep_obj = st_list[idx_cg] if idx_cg < idx_other else st_list[idx_other]
+                arr_obj = st_list[idx_other] if idx_cg < idx_other else st_list[idx_cg]
+                dep = str(dep_obj.get("DepartureTime") or dep_obj.get("ArrivalTime") or "").strip()[:5]
+                arr = str(arr_obj.get("ArrivalTime") or arr_obj.get("DepartureTime") or "").strip()[:5]
+                if not dep:
+                    continue
+                if is_yuli:
+                    bucket = "cg_to_yl" if idx_cg < idx_other else "yl_to_cg"
+                else:
+                    bucket = "cg_to_td" if idx_cg < idx_other else "td_to_cg"
+                sig = (route, dep, days_lbl)
+                if sig in seen_sched[bucket]:
+                    continue
+                seen_sched[bucket].add(sig)
+                sched_out[bucket].append({
+                    "route": route,
+                    "dep": dep,
+                    "arr": arr or "",
+                    "days": days_lbl,
+                })
+
+    for k in sched_out:
+        sched_out[k].sort(key=lambda x: (x["dep"], x["route"]))
+
+    prev_sched_doc: dict = {}
+    if os.path.exists("bus_schedules.json"):
+        try:
+            with open("bus_schedules.json", "r", encoding="utf-8") as fh:
+                prev_sched_doc = json.load(fh)
+        except Exception:
+            prev_sched_doc = {}
+
+    final_sched: dict[str, list[dict]] = {}
+    for k in sched_out:
+        if sched_out[k]:
+            final_sched[k] = sched_out[k]
+        else:
+            final_sched[k] = prev_sched_doc.get(k, [])
+
+    if any(final_sched.values()):
+        sched_doc = {
+            "updatedAt": today_tw,
+            "cg_to_td": final_sched["cg_to_td"],
+            "td_to_cg": final_sched["td_to_cg"],
+            "cg_to_yl": final_sched["cg_to_yl"],
+            "yl_to_cg": final_sched["yl_to_cg"],
+        }
+        with open("bus_schedules.json", "w", encoding="utf-8") as fh:
+            json.dump(sched_doc, fh, ensure_ascii=False, separators=(",", ":"))
+            fh.write("\n")
+        sc_kb = os.path.getsize("bus_schedules.json") / 1024.0
+        print(
+            f"Wrote bus_schedules.json: cg->td {len(final_sched['cg_to_td'])}, "
+            f"td->cg {len(final_sched['td_to_cg'])}, "
+            f"cg->yl {len(final_sched['cg_to_yl'])}, "
+            f"yl->cg {len(final_sched['yl_to_cg'])} ({sc_kb:.1f} KB)."
+        )
+    else:
+        print("WARN: No bus schedules collected; kept existing bus_schedules.json if present.")
 
     size_kb = os.path.getsize(fares_path) / 1024.0
     st_kb = os.path.getsize("stations.json") / 1024.0
