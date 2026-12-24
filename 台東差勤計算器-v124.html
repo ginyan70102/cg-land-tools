@@ -2693,10 +2693,11 @@
 
         if (userSavedFares[key1] !== undefined || userSavedFares[key2] !== undefined) {
             const obj = userSavedFares[key1] || userSavedFares[key2];
+            const lbl = obj.sourceLabel ? `${obj.sourceLabel} (${obj.time})` : `已查核 (${obj.time})`;
             return {
                 price: obj.price,
-                statusHtml: `<span class="status-badge badge-checked">已查核 (${obj.time})</span>`,
-                isEdited: true
+                statusHtml: `<span class="status-badge badge-checked">${lbl}</span>`,
+                isEdited: !obj.sourceLabel
             };
         }
 
@@ -4499,6 +4500,30 @@
         if (modal) modal.style.display = 'none';
     }
 
+    function getCloudFareSourceLabel(key, segType, segName) {
+        const t = String(segType || '');
+        const k = String(key || '').replace(/臺/g, '台');
+        const n = String(segName || '').replace(/臺/g, '台');
+        if (t === '火車') return '台鐵自強號';
+        if (t === '高鐵') return '台灣高鐵';
+        if (t === '飛機') return '德安航空';
+        if (t === '交通船') return '離島船班';
+        if (t === '公車' || t === '客運') {
+            if ((k.includes('成功') && (k.includes('台東') || k.includes('富岡'))) || (n.includes('成功') && (n.includes('台東') || n.includes('富岡')))) {
+                return '興東客運海線 8103';
+            }
+            if ((k.includes('成功') && k.includes('玉里')) || (n.includes('成功') && n.includes('玉里'))) {
+                return '興東客運 8181';
+            }
+            if (k.includes('台中') && (k.includes('南投') || k.includes('省府') || k.includes('中興'))) {
+                return '總達客運 6333';
+            }
+            if (k.includes('成功') || n.includes('成功')) return '興東客運';
+            return '客運票價';
+        }
+        return '雲端票價';
+    }
+
     async function syncCloudFaresJson(options) {
         const silent = options && options.silent;
         const statusEl = document.getElementById('cloudFareStatus');
@@ -4521,9 +4546,11 @@
 
                 const parts = key.split('_');
                 const segName = (val && val.name) ? val.name : key.replace('_', ' ➔ ');
-                const isBusRoute = val && val.type === '公車';
+                const segType = (val && val.type) ? val.type : '';
+                const sourceLabel = getCloudFareSourceLabel(key, segType, segName);
+                const isBusRoute = segType === '公車';
                 // 防止任何火車站名（如臺中「成功」站）誤覆蓋「臺東成功鎮」公車票價
-                if (val && val.type === '火車' && (parts[0] === '成功鎮' || parts[0] === '成功站' || parts[1] === '成功鎮' || parts[1] === '成功站')) {
+                if (segType === '火車' && (parts[0] === '成功鎮' || parts[0] === '成功站' || parts[1] === '成功鎮' || parts[1] === '成功站')) {
                     return;
                 }
                 const oldPrice = (userSavedFares[key] && typeof userSavedFares[key].price === 'number')
@@ -4540,13 +4567,13 @@
                     const k1 = parts[0] + '_' + parts[1];
                     const k2 = parts[1] + '_' + parts[0];
 
-                    userSavedFares[k1] = { price: price, time: updatedLabel, name: segName };
-                    userSavedFares[k2] = { price: price, time: updatedLabel, name: (parts[1].replace(/站$/, '') + ' ➔ ' + parts[0].replace(/站$/, '')) };
+                    userSavedFares[k1] = { price: price, time: updatedLabel, name: segName, sourceLabel: sourceLabel };
+                    userSavedFares[k2] = { price: price, time: updatedLabel, name: (parts[1].replace(/站$/, '') + ' ➔ ' + parts[0].replace(/站$/, '')), sourceLabel: sourceLabel };
 
-                    cloudPairLookup[k1] = { price: price, name: segName };
-                    cloudPairLookup[k2] = { price: price, name: (parts[1].replace(/站$/, '') + ' ➔ ' + parts[0].replace(/站$/, '')) };
+                    cloudPairLookup[k1] = { price: price, name: segName, sourceLabel: sourceLabel };
+                    cloudPairLookup[k2] = { price: price, name: (parts[1].replace(/站$/, '') + ' ➔ ' + parts[0].replace(/站$/, '')), sourceLabel: sourceLabel };
                 } else {
-                    userSavedFares[key] = { price: price, time: updatedLabel, name: segName };
+                    userSavedFares[key] = { price: price, time: updatedLabel, name: segName, sourceLabel: sourceLabel };
                 }
                 count++;
             });
@@ -4574,7 +4601,7 @@
                     s.price = hit.price;
                     if (!s.info) s.info = {};
                     s.info.price = hit.price;
-                    s.info.statusHtml = '<span class="status-badge badge-checked">已自動校正 (' + updatedLabel + ')</span>';
+                    s.info.statusHtml = '<span class="status-badge badge-checked">' + (hit.sourceLabel || '已自動校正') + ' (' + updatedLabel + ')</span>';
                 });
             }
 
