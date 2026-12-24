@@ -4945,12 +4945,35 @@
             };
         }
 
-        if (!TAICHUNG_6333_FARES || Object.keys(TAICHUNG_6333_FARES).length === 0) return null;
-        if (Object.prototype.hasOwnProperty.call(TAICHUNG_6333_FARES, other)) {
+        if (TAICHUNG_6333_FARES && Object.prototype.hasOwnProperty.call(TAICHUNG_6333_FARES, other)) {
             const p = TAICHUNG_6333_FARES[other];
             return {
                 price: p,
                 statusHtml: '<span class="status-badge badge-checked">總達客運 6333 (' + (EASTBUS_UPDATED_AT || 'TDX') + ')</span>',
+                isEdited: false
+            };
+        }
+
+        // 不放進下拉選單：只要手動輸入台中市區 8 公里內常見地名／站名，即自動判別為基本里程
+        const TAICHUNG_8KM_KEYWORDS = [
+            '中華電信', '黎明國小', '黎明新村', '黎明路', '市府路', '民權路', '自由路',
+            '台中州廳', '州廳', '市政府', '市議會', '第二市場', '第一廣場', '東協廣場', '宮原眼科',
+            '台中公園', '一中街', '一中', '中友', '中國醫', '孔廟', '科博館', '自然科學博物館',
+            '草悟道', '勤美', '市民廣場', '美術館', '國美館', '審計新村', 'sogo', '廣三',
+            '公益路', '中興大學', '興大', '中山醫', '台中醫院', '新時代', 'lalaport', '秀泰',
+            '建國市場', '國家歌劇院', '歌劇院', '新光三越', '大遠百', '秋紅谷', '朝馬',
+            '文心森林公園', '圓滿戶外劇場', '文心路', '逢甲', '高鐵台中', '台中高鐵', '新烏日',
+            '豐樂公園', '南屯', '萬和宮', '大墩', '五權西路', '向上路', '精明一街', '何厝',
+            '漢口路', '市政路', '七期', '中央公園', '崇德路', '太原', '松竹', '北屯', '民俗公園',
+            '一點利', '昌平路', '台灣大道'
+        ];
+        const lowerOther = other.toLowerCase();
+        const hit8km = TAICHUNG_8KM_KEYWORDS.some(kw => lowerOther.indexOf(kw) !== -1);
+        if (hit8km) {
+            const isCard = other.indexOf('刷卡') !== -1 || other.indexOf('悠遊卡') !== -1 || other.indexOf('一卡通') !== -1;
+            return {
+                price: isCard ? 15 : 20,
+                statusHtml: '<span class="status-badge badge-checked" style="background:#ede9fe; color:#5b21b6; border:1px solid #c4b5fd;">📍 8 公里內市區公車（刷卡$15／投現$20）</span>',
                 isEdited: false
             };
         }
