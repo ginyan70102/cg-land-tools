@@ -2169,7 +2169,9 @@
         } else {
             
                         
-            const isOvernightOutbound = !(document.getElementById('overnightOutbound') && !document.getElementById('overnightOutbound').checked);
+            const CENTRAL_LONG_REGIONS = ["台中地區", "南投地區", "彰化地區", "雲林地區", "嘉義地區"];
+            const isCentralTrainRule = (CENTRAL_LONG_REGIONS.includes(dest) && trans === "train");
+            const isOvernightOutbound = isCentralTrainRule ? true : !(document.getElementById('overnightOutbound') && !document.getElementById('overnightOutbound').checked);
             if (!isOvernightOutbound || prevDayOff.isDayOff) {
                 if (preAlloc > 0) allowedDays = Math.max(0.5, allowedDays - preAlloc);
             }
@@ -2218,12 +2220,11 @@
             // 2) 其餘地區若為「中午結束 (retMorning) 且核給半日回程路程 (postAlloc === 0.5)」，
             //    不管次日為上班日或例假日，當日下午均須直接返程，不得留宿跨至隔日；
             // 3) 若未勾選「留宿過夜」且次日為例假日/休息日，亦不得延伸至假日。
-            const CENTRAL_LONG_REGIONS = ["台中地區", "南投地區", "彰化地區", "雲林地區", "嘉義地區"];
             const isCentralLongRegion = CENTRAL_LONG_REGIONS.includes(dest);
-            const isOvernightReturn = !!(document.getElementById('overnightReturn') && document.getElementById('overnightReturn').checked);
+            const isOvernightReturn = isCentralTrainRule ? true : !!(document.getElementById('overnightReturn') && document.getElementById('overnightReturn').checked);
             const noonSameDayRule = (!isCentralLongRegion && retMorning && postAlloc === 0.5);
             const forceNoOvernightAtNoon = (noonSameDayRule && isOvernightReturn);
-            const blockHolidayPostExtend = (noonSameDayRule || (nextDayOff.isDayOff && postAlloc > 0 && !isOvernightReturn));
+            const blockHolidayPostExtend = isCentralTrainRule ? false : (noonSameDayRule || (nextDayOff.isDayOff && postAlloc > 0 && !isOvernightReturn));
             // 公差天數「僅計上班時間」：只要次日為例假日/國定假日，或未延伸至次日，皆不計入 postAlloc
             if ((blockHolidayPostExtend || nextDayOff.isDayOff) && postAlloc > 0) {
                 allowedDays = Math.max(0.5, allowedDays - postAlloc);
