@@ -98,6 +98,11 @@ def is_chenggong_stop(stop_name: str) -> bool:
     return s in ("成功", "成功站", "成功鎮")
 
 
+def is_taichung_6333_stop(stop_name: str) -> bool:
+    s = to_app_label(stop_name)
+    return s in ("干城", "干城站", "台中", "台中站", "台中車站", "台中火車站", "台中轉運中心") or ("干城" in s) or ("台中火車站" in s) or ("台中車站" in s)
+
+
 def get_token(client_id: str, client_secret: str) -> str:
     data = urllib.parse.urlencode(
         {
@@ -368,6 +373,34 @@ def main() -> int:
     # 彙整所有興東客運路線「成功 ⇄ 各站」全票票價
     eastbus_from_cg: dict[str, int] = {}
     eastbus_by_route: dict[str, dict[str, int]] = {}
+    taichung_6333: dict[str, int] = {}
+
+    for rec in bus_cache.get("6333", []):
+        rn_raw = rec.get("RouteName")
+        rn_str = rn_raw.get("Zh_tw", "") if isinstance(rn_raw, dict) else str(rn_raw or "")
+        if rn_str != "6333":
+            continue
+        for od in (rec.get("StageFares") or rec.get("ODFares") or []):
+            o_obj = od.get("OriginStage") or od.get("OriginStop") or {}
+            d_obj = od.get("DestinationStage") or od.get("DestinationStop") or {}
+            o_name = get_stop_name(o_obj)
+            d_name = get_stop_name(d_obj)
+            if not o_name or not d_name:
+                continue
+            if is_taichung_6333_stop(o_name) and not is_taichung_6333_stop(d_name):
+                other = to_app_label(d_name)
+            elif is_taichung_6333_stop(d_name) and not is_taichung_6333_stop(o_name):
+                other = to_app_label(o_name)
+            else:
+                continue
+            p = extract_adult_bus_fare(od.get("Fares", []))
+            if p is None:
+                continue
+            if other not in taichung_6333 or p < taichung_6333[other]:
+                taichung_6333[other] = p
+
+    if taichung_6333:
+        print(f"BUS 6333: collected {len(taichung_6333)} stops <-> 台中/干城")
 
     for route in EASTBUS_ROUTES:
         route_map: dict[str, int] = {}
@@ -470,21 +503,33 @@ def main() -> int:
         fh.write("\n")
 
     # 寫出 bus_fares.json（僅在成功抓到至少 1 站時覆蓋，避免 TDX 暫時異常清空資料）
-    if eastbus_from_cg:
+    prev_bus_doc = {}
+    if os.path.exists("bus_fares.json"):
+        try:
+            with open("bus_fares.json", "r", encoding="utf-8") as fh:
+                prev_bus_doc = json.load(fh)
+        except Exception:
+            prev_bus_doc = {}
+
+    final_eastbus = dict(sorted(eastbus_from_cg.items(), key=lambda x: (x[1], x[0]))) if eastbus_from_cg else prev_bus_doc.get("fromChenggong", {})
+    final_tc6333 = dict(sorted(taichung_6333.items(), key=lambda x: (x[1], x[0]))) if taichung_6333 else prev_bus_doc.get("fromTaichung6333", {})
+
+    if final_eastbus or final_tc6333:
         bus_doc = {
             "updatedAt": today_tw,
-            "operator": "興東客運",
+            "operator": "興東客運 / 總達客運 6333",
             "origin": "成功",
-            "fromChenggong": dict(sorted(eastbus_from_cg.items(), key=lambda x: (x[1], x[0]))),
-            "byRoute": eastbus_by_route,
+            "fromChenggong": final_eastbus,
+            "fromTaichung6333": final_tc6333,
+            "byRoute": eastbus_by_route or prev_bus_doc.get("byRoute", {}),
         }
         with open("bus_fares.json", "w", encoding="utf-8") as fh:
             json.dump(bus_doc, fh, ensure_ascii=False, separators=(",", ":"))
             fh.write("\n")
         bus_kb = os.path.getsize("bus_fares.json") / 1024.0
-        print(f"Wrote bus_fares.json: {len(eastbus_from_cg)} unique stops across {len(eastbus_by_route)} routes ({bus_kb:.1f} KB).")
+        print(f"Wrote bus_fares.json: {len(final_eastbus)} Eastbus stops, {len(final_tc6333)} Taichung 6333 stops ({bus_kb:.1f} KB).")
     else:
-        print("WARN: No Eastbus stops matched 成功; kept existing bus_fares.json if present.")
+        print("WARN: No bus stops matched; kept existing bus_fares.json if present.")
 
     size_kb = os.path.getsize(fares_path) / 1024.0
     st_kb = os.path.getsize("stations.json") / 1024.0
