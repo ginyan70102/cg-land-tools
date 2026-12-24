@@ -1517,8 +1517,20 @@
                             <option value="公出">公出</option>
                             <option value="自訂">✏️ 自訂假別...</option>
                         </select>
-                        <input type="text" id="memoTitle" class="form-control" style="font-size:0.8rem; padding:4px 6px;" value="課員" placeholder="職稱" oninput="updateMemoDraft()">
+                        <select id="memoTitle" class="form-control" style="font-size:0.8rem; padding:4px 6px;" onchange="onMemoTitleChange()">
+                            <option value="職">職</option>
+                            <option value="辦事員">辦事員</option>
+                            <option value="課員" selected>課員</option>
+                            <option value="技佐">技佐</option>
+                            <option value="測量員">測量員</option>
+                            <option value="測量助理">測量助理</option>
+                            <option value="工友">工友</option>
+                            <option value="自訂">✏️ 自訂...</option>
+                        </select>
                         <input type="text" id="memoName" class="form-control" style="font-size:0.8rem; padding:4px 6px;" value="" placeholder="姓名 (選填)" oninput="updateMemoDraft()">
+                    </div>
+                    <div id="memoTitleCustomWrap" style="display:none; margin-bottom:6px;">
+                        <input type="text" id="memoTitleCustom" class="form-control" style="font-size:0.8rem; padding:4px 6px;" placeholder="輸入自訂職稱（如：約僱人員）" oninput="updateMemoDraft()">
                     </div>
                     <div id="memoLeaveCustomWrap" style="display:none; margin-bottom:6px;">
                         <input type="text" id="memoLeaveCustom" class="form-control" style="font-size:0.8rem; padding:4px 6px;" placeholder="輸入自訂假別（如：研習公假）" oninput="updateMemoDraft()">
@@ -4916,6 +4928,13 @@
         return m === 0 ? `${h}點` : `${h}點${m}分`;
     }
 
+    function onMemoTitleChange() {
+        const sel = document.getElementById('memoTitle');
+        const wrap = document.getElementById('memoTitleCustomWrap');
+        if (wrap) wrap.style.display = (sel && sel.value === '自訂') ? 'block' : 'none';
+        updateMemoDraft();
+    }
+
     function onMemoLeaveTypeChange() {
         const sel = document.getElementById('memoLeaveType');
         const wrap = document.getElementById('memoLeaveCustomWrap');
@@ -4936,7 +4955,11 @@
         if (leaveType === '自訂') {
             leaveType = (document.getElementById('memoLeaveCustom')?.value || '公假/公差').trim();
         }
-        const title = (document.getElementById('memoTitle')?.value || '').trim();
+        const titleSel = document.getElementById('memoTitle');
+        let title = (titleSel?.value || '').trim();
+        if (title === '自訂') {
+            title = (document.getElementById('memoTitleCustom')?.value || '').trim();
+        }
         const name = (document.getElementById('memoName')?.value || '').trim();
         const who = (title + name) || '○○○';
 
