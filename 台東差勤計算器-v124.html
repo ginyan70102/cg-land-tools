@@ -4921,7 +4921,6 @@
     }
 
     function lookupTaichung6333Fare(fromStr, toStr) {
-        if (!TAICHUNG_6333_FARES || Object.keys(TAICHUNG_6333_FARES).length === 0) return null;
         const f = String(fromStr || '').replace(/臺/g, '台').trim();
         const t = String(toStr || '').replace(/臺/g, '台').trim();
         const isTC = s => (s === '台中' || s === '台中站' || s === '台中車站' || s === '台中火車站' || s === '干城' || s === '干城站');
@@ -4930,6 +4929,23 @@
         else if (isTC(t) && !isTC(f)) other = f;
         else return null;
 
+        // 台中市區公車（非市民 8 公里內基本里程）
+        if (other === '台中市區(刷卡8km內)' || other === '台中市區(刷卡)') {
+            return {
+                price: 15,
+                statusHtml: '<span class="status-badge badge-checked">台中市區公車 (刷卡8km內)</span>',
+                isEdited: false
+            };
+        }
+        if (other === '台中市區(投現8km內)' || other === '台中市區(投現)' || other === '台中市區') {
+            return {
+                price: 20,
+                statusHtml: '<span class="status-badge badge-checked">台中市區公車 (投現8km內)</span>',
+                isEdited: false
+            };
+        }
+
+        if (!TAICHUNG_6333_FARES || Object.keys(TAICHUNG_6333_FARES).length === 0) return null;
         if (Object.prototype.hasOwnProperty.call(TAICHUNG_6333_FARES, other)) {
             const p = TAICHUNG_6333_FARES[other];
             return {
@@ -4961,7 +4977,12 @@
             document.body.appendChild(dlTc);
         }
         const tcStops = Object.keys(TAICHUNG_6333_FARES || {});
-        const tcOpts = ['<option value="台中">', '<option value="干城">'].concat(tcStops.map(function (st) {
+        const tcOpts = [
+            '<option value="台中">',
+            '<option value="干城">',
+            '<option value="台中市區(刷卡8km內)" label="台中市區公車 (電子票證/非市民8km內)：$15">',
+            '<option value="台中市區(投現8km內)" label="台中市區公車 (現金投現/非市民8km內)：$20">'
+        ].concat(tcStops.map(function (st) {
             return '<option value="' + st + '" label="台中 ⇄ ' + st + '：$' + TAICHUNG_6333_FARES[st] + '">';
         }));
         dlTc.innerHTML = tcOpts.join('');
@@ -5003,6 +5024,16 @@
                        '<span style="color:#b45309; font-weight:bold;">$' + TAICHUNG_6333_FARES[st] + ' 元</span>' +
                        '</div>';
             }).join('');
+        }
+        if (!kw || '台中市區公車刷卡投現8km'.indexOf(kw) !== -1) {
+            html += '<div style="padding:4px 8px; background:#ede9fe; color:#5b21b6; font-weight:bold; font-size:0.78rem; margin-top:4px;">🚌 台中市區公車（非市民 8 公里內基本里程）</div>';
+            html += '<div style="display:flex; justify-content:space-between; padding:4px 8px; border-bottom:1px solid #e2e8f0;">' +
+                    '<span>台中市區 <strong>刷電子票證（悠遊卡/一卡通/愛金卡）</strong></span>' +
+                    '<span style="color:#6d28d9; font-weight:bold;">$15 元</span></div>';
+            html += '<div style="display:flex; justify-content:space-between; padding:4px 8px; border-bottom:1px solid #e2e8f0;">' +
+                    '<span>台中市區 <strong>現金投現</strong></span>' +
+                    '<span style="color:#6d28d9; font-weight:bold;">$20 元</span></div>';
+            html += '<div style="padding:4px 8px; color:#64748b; font-size:0.74rem;">※ 非台中市民無 10 公里免費與 10 元上限；超過 8 公里請依實際扣款金額手動修改。</div>';
         }
         html += '<div style="padding:4px 8px; color:#64748b; font-size:0.75rem;">興東 ' + filtered.length + ' 站 / 總達6333 ' + filteredTc.length + ' 站' + (EASTBUS_UPDATED_AT ? '（更新日期：' + EASTBUS_UPDATED_AT + '）' : '') + '</div>';
         box.innerHTML = html;
