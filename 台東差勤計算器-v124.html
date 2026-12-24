@@ -534,17 +534,22 @@
             box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
         }
 
-        /* 飛翔小吉祥物 CSS */
+        /* 飛翔小吉祥物 CSS — 預設安靜停靠右下角，不遮擋表單與輸入框 */
         #floatingMascotContainer {
             position: fixed;
+            right: 16px !important;
+            bottom: 72px !important;
+            left: auto !important;
+            top: auto !important;
             z-index: 9990;
             user-select: none;
             cursor: pointer;
-            transition: left 1.8s cubic-bezier(0.25, 1, 0.5, 1), top 1.8s cubic-bezier(0.25, 1, 0.5, 1);
             filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.2));
             display: flex;
             flex-direction: column;
             align-items: center;
+            transform: scale(0.78);
+            transform-origin: bottom right;
         }
         .mascot-avatar {
             font-size: 2.8rem;
@@ -1649,8 +1654,17 @@
 
             <!-- 最終試算金額（唯讀總加總，無法直接改寫） -->
             <div class="fare-box">
-                <div style="font-size: 0.85rem; color: #475569; font-weight: bold;">💰 試算金額總計 (自動唯讀加總)：</div>
+                <div id="transferCheckBadge" style="display:none; margin-bottom:8px; padding:7px 10px; border-radius:6px; font-size:0.8rem; font-weight:bold; line-height:1.45;"></div>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                    <div style="font-size: 0.85rem; color: #475569; font-weight: bold;">💰 試算金額總計 (自動唯讀加總)：</div>
+                    <button type="button" id="btnCopyFareDetail" onclick="copyFareBreakdown()" style="background:#0284c7; color:#fff; border:none; border-radius:6px; padding:4px 10px; font-size:0.78rem; font-weight:bold; cursor:pointer;">
+                        📋 複製車費明細
+                    </button>
+                </div>
                 <div id="fareSummary" style="font-size: 1.25rem; font-weight: bold; color: #0369a1; margin: 4px 0;">單程 $257 元 ｜ 往返 $514 元</div>
+                <div id="tripBudgetEstimate" style="margin-top:6px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:8px 11px; font-size:0.82rem; color:#1e3a8a; line-height:1.55;">
+                    📊 <strong>預估總費用（往返車錢＋雜費）</strong>：讀取中...
+                </div>
                 
                 <div style="margin-top:8px; background-color:#fffbe0; border:1px solid #ffe58f; padding:8px 12px; border-radius:6px; font-size:0.8rem; color:#873800;">
                     ⚠️ 警語提醒：請務必核對上述「路線與運具組成」及金額是否正確！如有跨線或公車轉乘需求，請確認各段費用符合實際報支憑證。金額可直接於上方試算內容中自由打字修改。
@@ -2321,6 +2335,7 @@
         document.getElementById('daysResult').innerText = isFlexible ? "覈實申報" : `${allowedDays.toFixed(1)} 天 (${commType}公務模式)`;
         document.getElementById('compResult').innerText = isFlexible ? "覈實計算" : `${compHours} 小時`;
         if (typeof updateMemoDraft === 'function') updateMemoDraft(isFlexible ? null : compHours);
+        if (typeof updateFareTotal === 'function') updateFareTotal();
         
         const itinUl = document.getElementById('itinerary'); itinUl.innerHTML = "";
         itinerary.forEach(text => { const li = document.createElement('li'); li.innerText = text; itinUl.appendChild(li); });
@@ -3500,6 +3515,50 @@
         container.appendChild(btnBox);
     }
 
+    let lastFareBreakdownText = '';
+
+    function normalizeTransferStop(name) {
+        return String(name || '')
+            .replace(/\(.*?\)/g, '')
+            .replace(/臺/g, '台')
+            .replace(/(火車站|轉運站|車站|機場|碼頭|漁港|鎮|站)$/g, '')
+            .trim();
+    }
+
+    function copyFareBreakdown() {
+        const btn = document.getElementById('btnCopyFareDetail');
+        if (!lastFareBreakdownText) return;
+        const done = function () {
+            if (!btn) return;
+            const orig = btn.innerText;
+            btn.innerText = '✅ 已複製！';
+            btn.style.background = '#16a34a';
+            setTimeout(function () {
+                btn.innerText = orig;
+                btn.style.background = '#0284c7';
+            }, 1800);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(lastFareBreakdownText).then(done).catch(function () {
+                const ta = document.createElement('textarea');
+                ta.value = lastFareBreakdownText;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                done();
+            });
+        } else {
+            const ta = document.createElement('textarea');
+            ta.value = lastFareBreakdownText;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            done();
+        }
+    }
+
     function updateFareTotal() {
         const origVal = document.getElementById('fareOrigin').value;
         const destVal = document.getElementById('fareDest').value;
@@ -3508,9 +3567,35 @@
 
         const segments = getRouteSegments(realOrig, realDest);
         let sumPrice = 0;
-        segments.forEach(s => {
-            const p = (s.info && s.info.price !== undefined) ? s.info.price : (s.price || 0);
+        const breakdownParts = [];
+        const mismatchMsgs = [];
+
+        segments.forEach((s, idx) => {
+            const p = Math.round((s.info && s.info.price !== undefined) ? s.info.price : (s.price || 0));
             sumPrice += p;
+
+            let fName = s.from || '';
+            let tName = s.to || '';
+            if ((!fName || !tName) && s.name && (s.name.includes('➔') || s.name.includes('->'))) {
+                const pts = s.name.split(/➔|->/);
+                fName = fName || (pts[0] || '').trim();
+                tName = tName || (pts[1] || '').trim();
+            }
+            const tLabel = String(s.type || '').replace(/^[^\u4e00-\u9fffA-Za-z0-9]+\s*/, '').trim() || '交通';
+            breakdownParts.push(`${fName || s.keyA || '起點'} ➔ ${tName || s.keyB || '訖站'} (${tLabel}) $${p}`);
+
+            if (idx > 0) {
+                const prev = segments[idx - 1];
+                let prevTo = prev.to || '';
+                if (!prevTo && prev.name && (prev.name.includes('➔') || prev.name.includes('->'))) {
+                    prevTo = (prev.name.split(/➔|->/)[1] || '').trim();
+                }
+                const a = normalizeTransferStop(prevTo || prev.keyB);
+                const b = normalizeTransferStop(fName || s.keyA);
+                if (a && b && a !== b) {
+                    mismatchMsgs.push(`第 ${idx} 段終點「${prevTo || prev.keyB}」與第 ${idx + 1} 段起點「${fName || s.keyA}」未銜接`);
+                }
+            }
         });
 
         const summaryElem = document.getElementById('fareSummary');
@@ -3518,11 +3603,50 @@
 
         const singleTotal = Math.round(sumPrice);
         const roundTotal = singleTotal * 2;
+        lastFareBreakdownText = breakdownParts.length > 0
+            ? `${breakdownParts.join(' ＋ ')} ＝ 單程 $${singleTotal} 元｜往返 $${roundTotal} 元`
+            : '';
 
         summaryElem.innerText = `單程 $${singleTotal} 元 ｜ 往返 $${roundTotal} 元`;
         summaryElem.classList.remove('gold-pulse');
         void summaryElem.offsetWidth;
         summaryElem.classList.add('gold-pulse');
+
+        // 1) 轉乘站自動銜接檢查燈號
+        const chkBadge = document.getElementById('transferCheckBadge');
+        if (chkBadge) {
+            if (segments.length >= 2) {
+                chkBadge.style.display = 'block';
+                if (mismatchMsgs.length > 0) {
+                    chkBadge.style.background = '#fef2f2';
+                    chkBadge.style.border = '1.5px solid #f87171';
+                    chkBadge.style.color = '#991b1b';
+                    chkBadge.innerHTML = '⚠️ <strong>轉乘站未銜接：</strong>' + mismatchMsgs.join('；') + '，請確認是否漏填！';
+                } else {
+                    chkBadge.style.background = '#dcfce7';
+                    chkBadge.style.border = '1px solid #86efac';
+                    chkBadge.style.color = '#166534';
+                    chkBadge.innerHTML = '✅ 路線轉乘站前後銜接正常（共 ' + segments.length + ' 段）';
+                }
+            } else {
+                chkBadge.style.display = 'none';
+            }
+        }
+
+        // 2) 預估總費用（往返車錢 ＋ 雜費）
+        const budgetEl = document.getElementById('tripBudgetEstimate');
+        if (budgetEl) {
+            const destSel = document.getElementById('dest');
+            const destTxt = destSel ? destSel.value : '';
+            const isInCounty = destTxt.includes('台東') || destTxt.includes('臺東') || destTxt.includes('縣內') || destTxt.includes('綠島') || destTxt.includes('蘭嶼') || destTxt.includes('關山') || destTxt.includes('池上') || destTxt.includes('鹿野') || destTxt.includes('長濱') || destTxt.includes('東河') || destTxt.includes('成功') || destTxt.includes('太麻里') || destTxt.includes('大武') || destTxt.includes('知本');
+            const dailyAllowance = isInCounty ? 200 : 400;
+            const daysText = (document.getElementById('daysResult')?.innerText || '').trim();
+            const dMatch = daysText.match(/(\d+(?:\.\d+)?)\s*天/);
+            const tripDays = dMatch ? parseFloat(dMatch[1]) : 1;
+            const allowanceTotal = Math.round(tripDays * dailyAllowance);
+            const grandTotal = roundTotal + allowanceTotal;
+            budgetEl.innerHTML = `📊 <strong>預估總費用（不含住宿）：</strong>往返車錢 <strong>$${roundTotal.toLocaleString()}</strong> ＋ 雜費 <strong>$${allowanceTotal.toLocaleString()}</strong>（${tripDays} 天 × $${dailyAllowance}/日）＝ <strong style="color:#1d4ed8; font-size:0.95rem;">$${grandTotal.toLocaleString()} 元</strong>`;
+        }
     }
 
 
@@ -3891,14 +4015,11 @@
         const mascot = document.getElementById('floatingMascotContainer');
         if (!mascot) return;
 
-        // 初始位置：右下角浮動
-        const startX = window.innerWidth - 120;
-        const startY = window.innerHeight - 150;
-        mascot.style.left = startX + 'px';
-        mascot.style.top = startY + 'px';
-
-        // 每 2.8 秒自動隨機平滑飄移一次
-        mascotMoveTimer = setInterval(moveMascotRandomly, 2800);
+        // 預設安靜停靠右下角，不亂飛遮擋輸入框與試算結果（點擊仍可互動講話）
+        mascot.style.left = 'auto';
+        mascot.style.top = 'auto';
+        mascot.style.right = '16px';
+        mascot.style.bottom = '72px';
     }
 
     
