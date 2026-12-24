@@ -2059,10 +2059,17 @@
             color: '#dc2626',
             width: 4,
             isDrawing: false,
+            isDraggingShape: false,
+            dragShapeIdx: -1,
+            hoveredShapeIdx: -1,
+            dragLastX: 0,
+            dragLastY: 0,
+            hasMovedShape: false,
+            activePenPoints: null,
             startX: 0,
             startY: 0,
             history: [],
-            shapes: [],         // 紀錄所有線段/矩形物件，供端點與交點吸附計算
+            shapes: [],         // 紀錄所有可移動線段/矩形/箭頭/畫筆/文字物件
             shapesHistory: [],  // 復原用
             snapEnabled: true,  // 預設開啟自動吸附
             zoom: 1.0,          // 畫布顯示縮放倍率
@@ -2078,6 +2085,20 @@
                 b.style.color = isAct ? '#ffffff' : '#1e293b';
                 b.style.borderColor = isAct ? '#2563eb' : '#cbd5e1';
             });
+            var canvas = document.getElementById('sketch-editor-canvas');
+            if (canvas) {
+                canvas.style.cursor = (curTool === 'move') ? 'grab' : 'crosshair';
+            }
+            if (curTool !== 'move') {
+                sketchState.isDraggingShape = false;
+                sketchState.dragShapeIdx = -1;
+                sketchState.hoveredShapeIdx = -1;
+                var overlay = document.getElementById('sketch-overlay-canvas');
+                if (overlay) {
+                    var oCtx = overlay.getContext('2d');
+                    oCtx.clearRect(0, 0, overlay.width, overlay.height);
+                }
+            }
         }
 
         function setSketchTool(toolName, btnEl) {
@@ -2178,6 +2199,7 @@
                     '</div>' +
 
                     '<div class="form-row" style="gap:6px; margin-bottom:8px; align-items:center; flex-wrap:wrap;">' +
+                        '<button type="button" class="btn sketch-tool-btn" data-tool="move" style="background:' + (sketchState.tool === 'move' ? '#2563eb; color:#fff; border-color:#2563eb;' : '#fff; color:#1e293b; border-color:#cbd5e1;') + '" onclick="setSketchTool(\'move\', this)" title="點選並拖曳已畫好的線條、框線、箭頭、筆跡或文字">✋ 移動 / 選取</button>' +
                         '<button type="button" class="btn sketch-tool-btn" data-tool="line" style="background:' + (sketchState.tool === 'line' ? '#2563eb; color:#fff; border-color:#2563eb;' : '#fff; color:#1e293b; border-color:#cbd5e1;') + '" onclick="setSketchTool(\'line\', this)">➖ 直線 (推薦相接)</button>' +
                         '<button type="button" class="btn sketch-tool-btn" data-tool="rect" style="background:' + (sketchState.tool === 'rect' ? '#2563eb; color:#fff; border-color:#2563eb;' : '#fff; color:#1e293b; border-color:#cbd5e1;') + '" onclick="setSketchTool(\'rect\', this)">🔴 矩形框線</button>' +
                         '<button type="button" class="btn sketch-tool-btn" data-tool="arrow" style="background:' + (sketchState.tool === 'arrow' ? '#2563eb; color:#fff; border-color:#2563eb;' : '#fff; color:#1e293b; border-color:#cbd5e1;') + '" onclick="setSketchTool(\'arrow\', this)">➔ 劃箭頭</button>' +
@@ -2361,6 +2383,11 @@
 
         function initSketchCanvasEditor() {
             sketchState.isDrawing = false;
+            sketchState.isDraggingShape = false;
+            sketchState.dragShapeIdx = -1;
+            sketchState.hoveredShapeIdx = -1;
+            sketchState.activePenPoints = null;
+            sketchState.hasMovedShape = false;
             if (!formData.sketchImage) {
                 var tb = document.getElementById('sketch-editor-toolbar');
                 var cw = document.getElementById('sketch-canvas-wrapper');
@@ -2417,6 +2444,179 @@
             }
         }
 
+        function pointToSegmentDist(px, py, x1, y1, x2, y2) {
+            var dx = x2 - x1;
+            var dy = y2 - y1;
+            var lenSq = dx * dx + dy * dy;
+            if (lenSq < 1e-6) return Math.hypot(px - x1, py - y1);
+            var t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+            return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+        }
+
+        function getShapeBounds(s, ctx) {
+            var pad = 6;
+            if (s.type === 'line' || s.type === 'arrow' || s.type === 'rect') {
+                return {
+                    minX: Math.min(s.x1, s.x2) - pad,
+                    minY: Math.min(s.y1, s.y2) - pad,
+                    maxX: Math.max(s.x1, s.x2) + pad,
+                    maxY: Math.max(s.y1, s.y2) + pad
+                };
+            } else if (s.type === 'pen' && s.points && s.points.length > 0) {
+                var minX = s.points[0].x, maxX = s.points[0].x;
+                var minY = s.points[0].y, maxY = s.points[0].y;
+                for (var i = 1; i < s.points.length; i++) {
+                    if (s.points[i].x < minX) minX = s.points[i].x;
+                    if (s.points[i].x > maxX) maxX = s.points[i].x;
+                    if (s.points[i].y < minY) minY = s.points[i].y;
+                    if (s.points[i].y > maxY) maxY = s.points[i].y;
+                }
+                return { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad };
+            } else if (s.type === 'text') {
+                var fs = s.fontSize || Math.max(16, (s.width || 4) * 5);
+                var tw = 80;
+                if (ctx) {
+                    ctx.save();
+                    ctx.font = 'bold ' + fs + 'px sans-serif';
+                    tw = ctx.measureText(s.text || '').width;
+                    ctx.restore();
+                }
+                return {
+                    minX: s.x - pad,
+                    minY: s.y - fs - pad,
+                    maxX: s.x + tw + pad,
+                    maxY: s.y + Math.round(fs * 0.28) + pad
+                };
+            }
+            return null;
+        }
+
+        function findShapeAtPoint(pt, canvas) {
+            if (!sketchState.shapes || sketchState.shapes.length === 0) return -1;
+            var ctx = canvas ? canvas.getContext('2d') : null;
+            var tol = Math.max(10, 12 / (sketchState.zoom || 1.0));
+            var insideRectFallback = -1;
+
+            for (var i = sketchState.shapes.length - 1; i >= 0; i--) {
+                var s = sketchState.shapes[i];
+                var sw = (s.width || 4) / 2;
+                if (s.type === 'line' || s.type === 'arrow') {
+                    if (pointToSegmentDist(pt.x, pt.y, s.x1, s.y1, s.x2, s.y2) <= tol + sw) return i;
+                } else if (s.type === 'rect') {
+                    var onEdge = (
+                        pointToSegmentDist(pt.x, pt.y, s.x1, s.y1, s.x2, s.y1) <= tol + sw ||
+                        pointToSegmentDist(pt.x, pt.y, s.x2, s.y1, s.x2, s.y2) <= tol + sw ||
+                        pointToSegmentDist(pt.x, pt.y, s.x2, s.y2, s.x1, s.y2) <= tol + sw ||
+                        pointToSegmentDist(pt.x, pt.y, s.x1, s.y2, s.x1, s.y1) <= tol + sw
+                    );
+                    if (onEdge) return i;
+                    var rMinX = Math.min(s.x1, s.x2), rMaxX = Math.max(s.x1, s.x2);
+                    var rMinY = Math.min(s.y1, s.y2), rMaxY = Math.max(s.y1, s.y2);
+                    if (insideRectFallback === -1 && pt.x >= rMinX && pt.x <= rMaxX && pt.y >= rMinY && pt.y <= rMaxY) {
+                        insideRectFallback = i;
+                    }
+                } else if (s.type === 'pen' && s.points && s.points.length > 0) {
+                    if (s.points.length === 1) {
+                        if (Math.hypot(pt.x - s.points[0].x, pt.y - s.points[0].y) <= tol + sw) return i;
+                    } else {
+                        for (var p = 0; p < s.points.length - 1; p++) {
+                            if (pointToSegmentDist(pt.x, pt.y, s.points[p].x, s.points[p].y, s.points[p + 1].x, s.points[p + 1].y) <= tol + sw) {
+                                return i;
+                            }
+                        }
+                    }
+                } else if (s.type === 'text') {
+                    var b = getShapeBounds(s, ctx);
+                    if (b && pt.x >= b.minX && pt.x <= b.maxX && pt.y >= b.minY && pt.y <= b.maxY) {
+                        return i;
+                    }
+                }
+            }
+            return insideRectFallback;
+        }
+
+        function moveShapeBy(s, dx, dy) {
+            if (!s) return;
+            if (s.type === 'line' || s.type === 'arrow' || s.type === 'rect') {
+                s.x1 += dx; s.y1 += dy;
+                s.x2 += dx; s.y2 += dy;
+            } else if (s.type === 'pen' && s.points) {
+                for (var i = 0; i < s.points.length; i++) {
+                    s.points[i].x += dx;
+                    s.points[i].y += dy;
+                }
+            } else if (s.type === 'text') {
+                s.x += dx;
+                s.y += dy;
+            }
+        }
+
+        function drawShapeOnCtx(ctx, s) {
+            var color = s.color || '#dc2626';
+            var width = s.width || 4;
+            ctx.save();
+            if (s.type === 'rect') {
+                ctx.beginPath();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = width;
+                ctx.strokeRect(s.x1, s.y1, s.x2 - s.x1, s.y2 - s.y1);
+            } else if (s.type === 'line') {
+                ctx.beginPath();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = width;
+                ctx.moveTo(s.x1, s.y1);
+                ctx.lineTo(s.x2, s.y2);
+                ctx.stroke();
+            } else if (s.type === 'arrow') {
+                drawCanvasArrow(ctx, s.x1, s.y1, s.x2, s.y2, color, width);
+            } else if (s.type === 'pen' && s.points && s.points.length > 0) {
+                ctx.beginPath();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = width;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.moveTo(s.points[0].x, s.points[0].y);
+                for (var i = 1; i < s.points.length; i++) {
+                    ctx.lineTo(s.points[i].x, s.points[i].y);
+                }
+                ctx.stroke();
+            } else if (s.type === 'text') {
+                var fs = s.fontSize || Math.max(16, width * 5);
+                ctx.fillStyle = color;
+                ctx.font = 'bold ' + fs + 'px sans-serif';
+                ctx.fillText(s.text || '', s.x, s.y);
+            }
+            ctx.restore();
+        }
+
+        function redrawSketchFromShapes(canvas) {
+            if (!canvas || !sketchState.originalImageData) return;
+            var ctx = canvas.getContext('2d');
+            ctx.putImageData(sketchState.originalImageData, 0, 0);
+            (sketchState.shapes || []).forEach(function(s) {
+                drawShapeOnCtx(ctx, s);
+            });
+        }
+
+        function drawShapeHighlight(idx, canvas) {
+            var overlay = document.getElementById('sketch-overlay-canvas');
+            if (!overlay) return;
+            var oCtx = overlay.getContext('2d');
+            oCtx.clearRect(0, 0, overlay.width, overlay.height);
+            if (idx < 0 || !sketchState.shapes || !sketchState.shapes[idx]) return;
+            var b = getShapeBounds(sketchState.shapes[idx], canvas ? canvas.getContext('2d') : null);
+            if (!b) return;
+            var z = sketchState.zoom || 1.0;
+            oCtx.save();
+            oCtx.strokeStyle = '#2563eb';
+            oCtx.fillStyle = 'rgba(37, 99, 235, 0.08)';
+            oCtx.lineWidth = 2 / z;
+            oCtx.setLineDash([6 / z, 4 / z]);
+            oCtx.fillRect(b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
+            oCtx.strokeRect(b.minX, b.minY, b.maxX - b.minX, b.maxY - b.minY);
+            oCtx.restore();
+        }
+
         function bindCanvasEvents(canvas, overlay) {
             var ctx = canvas.getContext('2d');
 
@@ -2430,6 +2630,9 @@
                 if (e.touches && e.touches[0]) {
                     clientX = e.touches[0].clientX;
                     clientY = e.touches[0].clientY;
+                } else if (e.changedTouches && e.changedTouches[0]) {
+                    clientX = e.changedTouches[0].clientX;
+                    clientY = e.changedTouches[0].clientY;
                 }
 
                 return {
@@ -2440,6 +2643,26 @@
 
             canvas.onmousedown = canvas.ontouchstart = function(e) {
                 var rawPos = getCanvasCoords(e);
+
+                if (sketchState.tool === 'move') {
+                    var hitIdx = findShapeAtPoint(rawPos, canvas);
+                    if (hitIdx >= 0) {
+                        if (e.preventDefault) e.preventDefault();
+                        sketchState.isDraggingShape = true;
+                        sketchState.dragShapeIdx = hitIdx;
+                        sketchState.dragLastX = rawPos.x;
+                        sketchState.dragLastY = rawPos.y;
+                        sketchState.hasMovedShape = false;
+                        canvas.style.cursor = 'grabbing';
+                        drawShapeHighlight(hitIdx, canvas);
+                    } else {
+                        sketchState.isDraggingShape = false;
+                        sketchState.dragShapeIdx = -1;
+                        drawShapeHighlight(-1, canvas);
+                    }
+                    return;
+                }
+
                 var snap = (e && e.altKey) ? null : findSnapPoint(rawPos, e);
                 var pos = snap ? { x: snap.x, y: snap.y } : rawPos;
 
@@ -2447,17 +2670,22 @@
                 sketchState.startX = pos.x;
                 sketchState.startY = pos.y;
 
-                if (sketchState.tool === 'text') {
+                if (sketchState.tool === 'pen') {
+                    sketchState.activePenPoints = [{ x: pos.x, y: pos.y }];
+                } else if (sketchState.tool === 'text') {
                     var txt = prompt('請輸入要寫在圖上的文字標註：', '合法建物範圍');
                     if (txt) {
-                        var lastState = sketchState.history[sketchState.history.length - 1];
-                        if (lastState) ctx.putImageData(lastState, 0, 0);
-
-                        ctx.fillStyle = sketchState.color;
                         var fontSize = Math.max(16, sketchState.width * 5);
-                        ctx.font = 'bold ' + fontSize + 'px sans-serif';
-                        ctx.fillText(txt, pos.x, pos.y);
-
+                        sketchState.shapes.push({
+                            type: 'text',
+                            x: pos.x,
+                            y: pos.y,
+                            text: txt,
+                            color: sketchState.color,
+                            width: sketchState.width,
+                            fontSize: fontSize
+                        });
+                        redrawSketchFromShapes(canvas);
                         saveCanvasState(canvas);
                     }
                     sketchState.isDrawing = false;
@@ -2467,6 +2695,29 @@
 
             canvas.onmousemove = canvas.ontouchmove = function(e) {
                 var rawPos = getCanvasCoords(e);
+
+                if (sketchState.tool === 'move') {
+                    if (sketchState.isDraggingShape && sketchState.dragShapeIdx >= 0) {
+                        if (e.preventDefault) e.preventDefault();
+                        var dxM = rawPos.x - sketchState.dragLastX;
+                        var dyM = rawPos.y - sketchState.dragLastY;
+                        if (Math.abs(dxM) > 0.2 || Math.abs(dyM) > 0.2) {
+                            moveShapeBy(sketchState.shapes[sketchState.dragShapeIdx], dxM, dyM);
+                            sketchState.dragLastX = rawPos.x;
+                            sketchState.dragLastY = rawPos.y;
+                            sketchState.hasMovedShape = true;
+                            redrawSketchFromShapes(canvas);
+                            drawShapeHighlight(sketchState.dragShapeIdx, canvas);
+                        }
+                    } else {
+                        var hIdx = findShapeAtPoint(rawPos, canvas);
+                        sketchState.hoveredShapeIdx = hIdx;
+                        canvas.style.cursor = hIdx >= 0 ? 'grab' : 'default';
+                        drawShapeHighlight(hIdx, canvas);
+                    }
+                    return;
+                }
+
                 var snap = (e && e.altKey) ? null : findSnapPoint(rawPos, e);
                 var pos = snap ? { x: snap.x, y: snap.y } : rawPos;
 
@@ -2474,9 +2725,6 @@
 
                 if (!sketchState.isDrawing) return;
                 if (e.preventDefault) e.preventDefault();
-
-                var lastState = sketchState.history[sketchState.history.length - 1];
-                if (lastState) ctx.putImageData(lastState, 0, 0);
 
                 var curX = pos.x;
                 var curY = pos.y;
@@ -2495,23 +2743,9 @@
                 var color = sketchState.color;
                 var width = sketchState.width;
 
-                if (tool === 'rect') {
-                    ctx.beginPath();
-                    ctx.strokeStyle = color;
-                    ctx.lineWidth = width;
-                    var w = curX - sketchState.startX;
-                    var h = curY - sketchState.startY;
-                    ctx.strokeRect(sketchState.startX, sketchState.startY, w, h);
-                } else if (tool === 'line') {
-                    ctx.beginPath();
-                    ctx.strokeStyle = color;
-                    ctx.lineWidth = width;
-                    ctx.moveTo(sketchState.startX, sketchState.startY);
-                    ctx.lineTo(curX, curY);
-                    ctx.stroke();
-                } else if (tool === 'arrow') {
-                    drawCanvasArrow(ctx, sketchState.startX, sketchState.startY, curX, curY, color, width);
-                } else if (tool === 'pen') {
+                if (tool === 'pen') {
+                    if (!sketchState.activePenPoints) sketchState.activePenPoints = [{ x: sketchState.startX, y: sketchState.startY }];
+                    sketchState.activePenPoints.push({ x: curX, y: curY });
                     ctx.beginPath();
                     ctx.strokeStyle = color;
                     ctx.lineWidth = width;
@@ -2521,11 +2755,40 @@
                     ctx.stroke();
                     sketchState.startX = curX;
                     sketchState.startY = curY;
-                    sketchState.history[sketchState.history.length - 1] = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                } else {
+                    redrawSketchFromShapes(canvas);
+                    if (tool === 'rect') {
+                        ctx.beginPath();
+                        ctx.strokeStyle = color;
+                        ctx.lineWidth = width;
+                        ctx.strokeRect(sketchState.startX, sketchState.startY, curX - sketchState.startX, curY - sketchState.startY);
+                    } else if (tool === 'line') {
+                        ctx.beginPath();
+                        ctx.strokeStyle = color;
+                        ctx.lineWidth = width;
+                        ctx.moveTo(sketchState.startX, sketchState.startY);
+                        ctx.lineTo(curX, curY);
+                        ctx.stroke();
+                    } else if (tool === 'arrow') {
+                        drawCanvasArrow(ctx, sketchState.startX, sketchState.startY, curX, curY, color, width);
+                    }
                 }
             };
 
             canvas.onmouseup = canvas.ontouchend = function(e) {
+                if (sketchState.tool === 'move') {
+                    if (sketchState.isDraggingShape) {
+                        sketchState.isDraggingShape = false;
+                        canvas.style.cursor = 'grab';
+                        if (sketchState.hasMovedShape) {
+                            sketchState.hasMovedShape = false;
+                            saveCanvasState(canvas);
+                        }
+                        drawShapeHighlight(sketchState.dragShapeIdx, canvas);
+                    }
+                    return;
+                }
+
                 if (!sketchState.isDrawing) return;
                 sketchState.isDrawing = false;
 
@@ -2546,38 +2809,38 @@
                 var color = sketchState.color;
                 var width = sketchState.width;
 
-                var lastState = sketchState.history[sketchState.history.length - 1];
-                if (lastState) ctx.putImageData(lastState, 0, 0);
-
                 if (tool === 'rect') {
-                    ctx.beginPath();
-                    ctx.strokeStyle = color;
-                    ctx.lineWidth = width;
-                    var w = curX - sketchState.startX;
-                    var h = curY - sketchState.startY;
-                    ctx.strokeRect(sketchState.startX, sketchState.startY, w, h);
-                    sketchState.shapes.push({ type: 'rect', x1: sketchState.startX, y1: sketchState.startY, x2: curX, y2: curY });
+                    sketchState.shapes.push({ type: 'rect', x1: sketchState.startX, y1: sketchState.startY, x2: curX, y2: curY, color: color, width: width });
                 } else if (tool === 'line') {
-                    ctx.beginPath();
-                    ctx.strokeStyle = color;
-                    ctx.lineWidth = width;
-                    ctx.moveTo(sketchState.startX, sketchState.startY);
-                    ctx.lineTo(curX, curY);
-                    ctx.stroke();
-                    sketchState.shapes.push({ type: 'line', x1: sketchState.startX, y1: sketchState.startY, x2: curX, y2: curY });
+                    sketchState.shapes.push({ type: 'line', x1: sketchState.startX, y1: sketchState.startY, x2: curX, y2: curY, color: color, width: width });
                 } else if (tool === 'arrow') {
-                    drawCanvasArrow(ctx, sketchState.startX, sketchState.startY, curX, curY, color, width);
-                    sketchState.shapes.push({ type: 'arrow', x1: sketchState.startX, y1: sketchState.startY, x2: curX, y2: curY });
+                    sketchState.shapes.push({ type: 'arrow', x1: sketchState.startX, y1: sketchState.startY, x2: curX, y2: curY, color: color, width: width });
+                } else if (tool === 'pen' && sketchState.activePenPoints && sketchState.activePenPoints.length > 0) {
+                    sketchState.shapes.push({ type: 'pen', points: sketchState.activePenPoints, color: color, width: width });
+                    sketchState.activePenPoints = null;
                 }
 
+                redrawSketchFromShapes(canvas);
                 drawSnapMarker(null);
                 saveCanvasState(canvas);
             };
 
             canvas.onmouseleave = function() {
                 drawSnapMarker(null);
-                if (sketchState.isDrawing) {
+                if (sketchState.isDraggingShape) {
+                    sketchState.isDraggingShape = false;
+                    canvas.style.cursor = (sketchState.tool === 'move') ? 'grab' : 'crosshair';
+                    if (sketchState.hasMovedShape) {
+                        sketchState.hasMovedShape = false;
+                        saveCanvasState(canvas);
+                    }
+                } else if (sketchState.isDrawing) {
                     sketchState.isDrawing = false;
+                    if (sketchState.tool === 'pen' && sketchState.activePenPoints && sketchState.activePenPoints.length > 0) {
+                        sketchState.shapes.push({ type: 'pen', points: sketchState.activePenPoints, color: sketchState.color, width: sketchState.width });
+                        sketchState.activePenPoints = null;
+                        redrawSketchFromShapes(canvas);
+                    }
                     saveCanvasState(canvas);
                 }
             };
