@@ -2170,8 +2170,10 @@
             
                         
             const isOvernightOutbound = !(document.getElementById('overnightOutbound') && !document.getElementById('overnightOutbound').checked);
-            if (!isOvernightOutbound) {
+            if (!isOvernightOutbound || prevDayOff.isDayOff) {
                 if (preAlloc > 0) allowedDays = Math.max(0.5, allowedDays - preAlloc);
+            }
+            if (!isOvernightOutbound) {
                 const [stH, stM] = startTimeStr.split(":").map(Number);
                 const depMins = (stH * 60) + stM - Math.round(travelHours * 60);
                 const depFloor = Math.max(0, depMins);
@@ -2222,6 +2224,10 @@
             const noonSameDayRule = (!isCentralLongRegion && retMorning && postAlloc === 0.5);
             const forceNoOvernightAtNoon = (noonSameDayRule && isOvernightReturn);
             const blockHolidayPostExtend = (noonSameDayRule || (nextDayOff.isDayOff && postAlloc > 0 && !isOvernightReturn));
+            // 公差天數「僅計上班時間」：只要次日為例假日/國定假日，或未延伸至次日，皆不計入 postAlloc
+            if ((blockHolidayPostExtend || nextDayOff.isDayOff) && postAlloc > 0) {
+                allowedDays = Math.max(0.5, allowedDays - postAlloc);
+            }
             if (postAlloc === 1.0 && !blockHolidayPostExtend) {
                 sysEnd = `${nDisp} 17:00`;
                 if (nextDayOff.isDayOff) {
@@ -2242,7 +2248,6 @@
             }
             else {
                 if (blockHolidayPostExtend) {
-                    allowedDays = Math.max(0.5, allowedDays - postAlloc);
                     if (forceNoOvernightAtNoon) {
                         itinerary.push(`⚠️ 防呆提醒：本案屬「半天公務核給 1 天路程」且非屬臺中／南投／彰化／雲林／嘉義地區，無論次日 (${nDisp}) 為上班日或例假日，中午 (${endTimeStr}) 結束後當日下午均須直接返程，不可留宿跨至隔日；系統已自動鎖定當日返程並僅核給 17:00 後非辦公時間路程補休。`);
                     } else if (noonSameDayRule) {
