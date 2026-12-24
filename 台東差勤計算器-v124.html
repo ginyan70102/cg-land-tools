@@ -2709,13 +2709,24 @@
             };
         }
 
-        let defPrice = 300;
-        if (defaultSingleFares[key1]) defPrice = defaultSingleFares[key1].price;
-        else if (defaultSingleFares[key2]) defPrice = defaultSingleFares[key2].price;
+        if (defaultSingleFares[key1]) {
+            return {
+                price: defaultSingleFares[key1].price,
+                statusHtml: `<span class="status-badge badge-unconfirmed">未確認</span>`,
+                isEdited: false
+            };
+        }
+        if (defaultSingleFares[key2]) {
+            return {
+                price: defaultSingleFares[key2].price,
+                statusHtml: `<span class="status-badge badge-unconfirmed">未確認</span>`,
+                isEdited: false
+            };
+        }
 
         return {
-            price: defPrice,
-            statusHtml: `<span class="status-badge badge-unconfirmed">未確認</span>`,
+            price: null,
+            statusHtml: `<span class="status-badge badge-unconfirmed" style="background:#fef2f2; color:#b91c1c; border:1px solid #fca5a5;">⚠️ 查無此段票價，請手動輸入</span>`,
             isEdited: false
         };
     }
@@ -3352,16 +3363,23 @@
             
             if (fVal && currentTo) {
                 const eastbusHit = lookupEastbusFare(fVal, currentTo);
-                const info = eastbusHit || getSegmentInfo(fVal, currentTo);
+                const tcHit = lookupTaichung6333Fare(fVal, currentTo);
+                const info = eastbusHit || tcHit || getSegmentInfo(fVal, currentTo);
+                const priceInput = document.getElementById('seg-price-' + idx);
+                const statusSpan = document.getElementById('seg-status-' + idx);
+                if (!segs[idx].info) segs[idx].info = {};
                 if (info && typeof info.price === 'number') {
                     segs[idx].price = info.price;
-                    if (!segs[idx].info) segs[idx].info = {};
                     segs[idx].info.price = info.price;
                     if (info.statusHtml) segs[idx].info.statusHtml = info.statusHtml;
-                    const priceInput = document.getElementById('seg-price-' + idx);
-                    const statusSpan = document.getElementById('seg-status-' + idx);
                     if (priceInput) priceInput.value = info.price;
                     if (statusSpan && info.statusHtml) statusSpan.innerHTML = info.statusHtml;
+                } else {
+                    segs[idx].price = '';
+                    segs[idx].info.price = null;
+                    segs[idx].info.statusHtml = (info && info.statusHtml) ? info.statusHtml : '<span class="status-badge badge-unconfirmed" style="background:#fef2f2; color:#b91c1c; border:1px solid #fca5a5;">⚠️ 查無此段票價，請手動輸入</span>';
+                    if (priceInput) { priceInput.value = ''; priceInput.placeholder = '手動輸入'; }
+                    if (statusSpan) statusSpan.innerHTML = segs[idx].info.statusHtml;
                 }
             }
             saveCurrentRouteSegments(segs);
@@ -3382,16 +3400,23 @@
             
             if (currentFrom && tVal) {
                 const eastbusHit = lookupEastbusFare(currentFrom, tVal);
-                const info = eastbusHit || getSegmentInfo(currentFrom, tVal);
+                const tcHit = lookupTaichung6333Fare(currentFrom, tVal);
+                const info = eastbusHit || tcHit || getSegmentInfo(currentFrom, tVal);
+                const priceInput = document.getElementById('seg-price-' + idx);
+                const statusSpan = document.getElementById('seg-status-' + idx);
+                if (!segs[idx].info) segs[idx].info = {};
                 if (info && typeof info.price === 'number') {
                     segs[idx].price = info.price;
-                    if (!segs[idx].info) segs[idx].info = {};
                     segs[idx].info.price = info.price;
                     if (info.statusHtml) segs[idx].info.statusHtml = info.statusHtml;
-                    const priceInput = document.getElementById('seg-price-' + idx);
-                    const statusSpan = document.getElementById('seg-status-' + idx);
                     if (priceInput) priceInput.value = info.price;
                     if (statusSpan && info.statusHtml) statusSpan.innerHTML = info.statusHtml;
+                } else {
+                    segs[idx].price = '';
+                    segs[idx].info.price = null;
+                    segs[idx].info.statusHtml = (info && info.statusHtml) ? info.statusHtml : '<span class="status-badge badge-unconfirmed" style="background:#fef2f2; color:#b91c1c; border:1px solid #fca5a5;">⚠️ 查無此段票價，請手動輸入</span>';
+                    if (priceInput) { priceInput.value = ''; priceInput.placeholder = '手動輸入'; }
+                    if (statusSpan) statusSpan.innerHTML = segs[idx].info.statusHtml;
                 }
             }
             saveCurrentRouteSegments(segs);
@@ -3490,21 +3515,26 @@
                     </div>
                 `;
             } else {
-                // 公車 / 客運 / 交通船 / 計程車：保留自由打字輸入框，公車並提供興東客運「成功」各站自動建議清單
+                // 公車 / 客運 / 交通船 / 計程車：保留自由打字輸入框，依起點自動切換興東客運（成功）或總達客運 6333（台中⇄南投）清單
                 const isBusInput = currentType.includes("公車") || currentType.includes("客運");
-                const listAttr = isBusInput ? 'list="eastbus-stops-datalist"' : '';
+                const normFromBus = String(fromVal || '').replace(/臺/g, '台');
+                const isTc6333Bus = isBusInput && (normFromBus.includes('台中') || normFromBus.includes('干城'));
+                const listAttr = isBusInput ? (isTc6333Bus ? 'list="taichung6333-stops-datalist"' : 'list="eastbus-stops-datalist"') : '';
+                const busHint = isTc6333Bus
+                    ? '💡 小提醒：將「訖站」清空後，點擊即可下拉選取總達客運 6333（台中 ⇄ 南投）站名與票價'
+                    : '💡 小提醒：將「訖站」清空後，點擊即可下拉選取興東客運站名與票價';
                 routeInputsHtml = `
                     <div style="display:flex; flex-direction:column; gap:3px; flex:1; min-width:210px;">
                         <div style="display:inline-flex; align-items:center; gap:4px; width:100%;">
                             <input type="text" ${listAttr} class="form-control" style="flex:1; min-width:85px; font-size:0.88rem; font-weight:bold; padding:4px 6px; border:1.5px solid #0284c7; background:#f0f9ff; border-radius:6px;" 
-                                   value="${fromVal}" placeholder="起點地名" title="可直接打字或從興東客運清單選擇" 
+                                   value="${fromVal}" placeholder="起點地名" title="可直接打字或從客運清單選擇" 
                                    oninput="updateSegmentDetails(${idx}, 'from', this.value)">
                             <span style="font-weight:bold; color:#0284c7;">➔</span>
                             <input type="text" ${listAttr} class="form-control" style="flex:1; min-width:85px; font-size:0.88rem; font-weight:bold; padding:4px 6px; border:1.5px solid #0284c7; background:#f0f9ff; border-radius:6px;" 
-                                   value="${toVal}" placeholder="訖站 (清空可下拉選)" title="清空後即可點擊下拉選取興東客運站名"
+                                   value="${toVal}" placeholder="訖站 (清空可下拉選)" title="清空後即可點擊下拉選取客運站名"
                                    oninput="updateSegmentDetails(${idx}, 'to', this.value)">
                         </div>
-                        ${isBusInput ? '<div style="font-size:0.73rem; color:#0369a1;">💡 小提醒：將「訖站」清空後，點擊即可下拉選取興東客運站名</div>' : ''}
+                        ${isBusInput ? `<div style="font-size:0.73rem; color:#0369a1;">${busHint}</div>` : ''}
                     </div>
                 `;
             }
@@ -3522,7 +3552,7 @@
                     <div style="font-size:0.78rem; color:#64748b;">狀態：<span id="seg-status-${idx}">${statusText}</span></div>
                     <div class="segment-input-group" style="display:inline-flex; align-items:center; gap:4px;">
                         <span style="font-weight:bold; font-size:0.85rem;">$</span>
-                        <input id="seg-price-${idx}" type="number" class="form-control price-input-sm" style="width:80px; font-size:0.9rem; font-weight:bold;" value="${currentPrice}" min="0" step="1" 
+                        <input id="seg-price-${idx}" type="number" class="form-control price-input-sm" style="width:86px; font-size:0.9rem; font-weight:bold;" value="${(currentPrice === null || currentPrice === undefined || currentPrice === '') ? '' : currentPrice}" placeholder="手動輸入" min="0" step="1" 
                                oninput="updateSegmentDetails(${idx}, 'price', this.value)">
                         <span style="font-size:0.8rem; color:#64748b;">元</span>
                     </div>
@@ -4816,8 +4846,9 @@
         updateFareTotal();
     }
 
-    // 自動載入雲端興東客運「成功 ⇄ 各站」完整票價 (bus_fares.json)
+    // 自動載入雲端興東客運「成功 ⇄ 各站」與總達客運 6333「台中 ⇄ 南投各站」完整票價 (bus_fares.json)
     let EASTBUS_FARES_FROM_CG = {};
+    let TAICHUNG_6333_FARES = {};
     let EASTBUS_UPDATED_AT = '';
 
     function lookupEastbusFare(fromStr, toStr) {
@@ -4841,6 +4872,27 @@
         return null;
     }
 
+    function lookupTaichung6333Fare(fromStr, toStr) {
+        if (!TAICHUNG_6333_FARES || Object.keys(TAICHUNG_6333_FARES).length === 0) return null;
+        const f = String(fromStr || '').replace(/臺/g, '台').trim();
+        const t = String(toStr || '').replace(/臺/g, '台').trim();
+        const isTC = s => (s === '台中' || s === '台中站' || s === '台中車站' || s === '台中火車站' || s === '干城' || s === '干城站');
+        let other = '';
+        if (isTC(f) && !isTC(t)) other = t;
+        else if (isTC(t) && !isTC(f)) other = f;
+        else return null;
+
+        if (Object.prototype.hasOwnProperty.call(TAICHUNG_6333_FARES, other)) {
+            const p = TAICHUNG_6333_FARES[other];
+            return {
+                price: p,
+                statusHtml: '<span class="status-badge badge-checked">總達客運 6333 (' + (EASTBUS_UPDATED_AT || 'TDX') + ')</span>',
+                isEdited: false
+            };
+        }
+        return null;
+    }
+
     function ensureEastbusDatalist() {
         let dl = document.getElementById('eastbus-stops-datalist');
         if (!dl) {
@@ -4853,6 +4905,18 @@
             return '<option value="' + st + '" label="成功 ⇄ ' + st + '：$' + EASTBUS_FARES_FROM_CG[st] + '">';
         }));
         dl.innerHTML = opts.join('');
+
+        let dlTc = document.getElementById('taichung6333-stops-datalist');
+        if (!dlTc) {
+            dlTc = document.createElement('datalist');
+            dlTc.id = 'taichung6333-stops-datalist';
+            document.body.appendChild(dlTc);
+        }
+        const tcStops = Object.keys(TAICHUNG_6333_FARES || {});
+        const tcOpts = ['<option value="台中">', '<option value="干城">'].concat(tcStops.map(function (st) {
+            return '<option value="' + st + '" label="台中 ⇄ ' + st + '：$' + TAICHUNG_6333_FARES[st] + '">';
+        }));
+        dlTc.innerHTML = tcOpts.join('');
     }
 
     function renderEastbusFareTable(keyword) {
@@ -4860,24 +4924,40 @@
         const box = document.getElementById('eastbusFareTableBox');
         if (!wrap || !box) return;
         const stops = Object.keys(EASTBUS_FARES_FROM_CG || {});
-        if (stops.length === 0) {
+        const tcStops = Object.keys(TAICHUNG_6333_FARES || {});
+        if (stops.length === 0 && tcStops.length === 0) {
             wrap.style.display = 'none';
             return;
         }
         wrap.style.display = 'block';
         const kw = String(keyword || '').replace(/臺/g, '台').trim();
         const filtered = kw ? stops.filter(s => s.indexOf(kw) !== -1) : stops;
-        if (filtered.length === 0) {
+        const filteredTc = kw ? tcStops.filter(s => s.indexOf(kw) !== -1) : tcStops;
+        if (filtered.length === 0 && filteredTc.length === 0) {
             box.innerHTML = '<div style="color:#64748b; padding:6px;">找不到符合「' + kw + '」的站點</div>';
             return;
         }
-        const rows = filtered.map(function (st) {
-            return '<div style="display:flex; justify-content:space-between; padding:4px 8px; border-bottom:1px solid #e2e8f0;">' +
-                   '<span>成功 ⇄ <strong>' + st + '</strong></span>' +
-                   '<span style="color:#0369a1; font-weight:bold;">$' + EASTBUS_FARES_FROM_CG[st] + ' 元</span>' +
-                   '</div>';
-        }).join('');
-        box.innerHTML = rows + '<div style="padding:4px 8px; color:#64748b; font-size:0.75rem;">共 ' + filtered.length + ' 站' + (EASTBUS_UPDATED_AT ? '（更新日期：' + EASTBUS_UPDATED_AT + '）' : '') + '</div>';
+        let html = '';
+        if (filtered.length > 0) {
+            html += '<div style="padding:4px 8px; background:#e0f2fe; color:#0c4a6e; font-weight:bold; font-size:0.78rem;">🚌 興東客運（成功 ⇄ 各站）</div>';
+            html += filtered.map(function (st) {
+                return '<div style="display:flex; justify-content:space-between; padding:4px 8px; border-bottom:1px solid #e2e8f0;">' +
+                       '<span>成功 ⇄ <strong>' + st + '</strong></span>' +
+                       '<span style="color:#0369a1; font-weight:bold;">$' + EASTBUS_FARES_FROM_CG[st] + ' 元</span>' +
+                       '</div>';
+            }).join('');
+        }
+        if (filteredTc.length > 0) {
+            html += '<div style="padding:4px 8px; background:#fef3c7; color:#92400e; font-weight:bold; font-size:0.78rem; margin-top:4px;">🚌 總達客運 6333（台中 ⇄ 南投各站）</div>';
+            html += filteredTc.map(function (st) {
+                return '<div style="display:flex; justify-content:space-between; padding:4px 8px; border-bottom:1px solid #e2e8f0;">' +
+                       '<span>台中 ⇄ <strong>' + st + '</strong></span>' +
+                       '<span style="color:#b45309; font-weight:bold;">$' + TAICHUNG_6333_FARES[st] + ' 元</span>' +
+                       '</div>';
+            }).join('');
+        }
+        html += '<div style="padding:4px 8px; color:#64748b; font-size:0.75rem;">興東 ' + filtered.length + ' 站 / 總達6333 ' + filteredTc.length + ' 站' + (EASTBUS_UPDATED_AT ? '（更新日期：' + EASTBUS_UPDATED_AT + '）' : '') + '</div>';
+        box.innerHTML = html;
     }
 
     async function syncCloudBusFaresJson() {
@@ -4885,11 +4965,17 @@
             const res = await fetch('./bus_fares.json?t=' + Date.now(), { cache: 'no-store' });
             if (!res.ok) return;
             const data = await res.json();
-            if (data && data.fromChenggong && Object.keys(data.fromChenggong).length > 0) {
-                EASTBUS_FARES_FROM_CG = data.fromChenggong;
+            if (data) {
+                if (data.fromChenggong && Object.keys(data.fromChenggong).length > 0) {
+                    EASTBUS_FARES_FROM_CG = data.fromChenggong;
+                }
+                if (data.fromTaichung6333 && Object.keys(data.fromTaichung6333).length > 0) {
+                    TAICHUNG_6333_FARES = data.fromTaichung6333;
+                }
                 EASTBUS_UPDATED_AT = data.updatedAt || '';
                 ensureEastbusDatalist();
                 renderEastbusFareTable('');
+                if (typeof renderSegmentInputs === 'function') renderSegmentInputs();
             }
         } catch (e) {
             // 尚未產生 bus_fares.json 時安靜略過
