@@ -1466,6 +1466,28 @@
                     <p>1. <strong>純搭乘時間計算法</strong>：路程補休僅計算「純搭乘交通工具」的時間。轉車、等車時間均不得併入補休。<br>
                     2. <strong>事前請示</strong>：出差皆須事先於差勤系統簽准並覓妥職務代理人。</p>
                 </div>
+
+                <!-- 📝 簽辦意見範本（自動帶入起訖時間與路程補休，一鍵複製貼上） -->
+                <div style="margin-top:4px; background:#f8fafc; border:1.5px solid #93c5fd; border-radius:10px; padding:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                        <strong style="font-size:0.88rem; color:#1e3a8a;">📝 簽辦意見範本（自動帶入試算結果）</strong>
+                        <button type="button" id="btnCopyMemoDraft" onclick="copyMemoDraft()" style="background:#1d4ed8; color:#fff; border:none; border-radius:6px; padding:5px 10px; font-size:0.78rem; font-weight:bold; cursor:pointer;">
+                            📋 一鍵複製
+                        </button>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:6px;">
+                        <select id="memoLeaveType" class="form-control" style="font-size:0.8rem; padding:4px 6px;" onchange="updateMemoDraft()">
+                            <option value="公假" selected>公假</option>
+                            <option value="公差">公差</option>
+                        </select>
+                        <input type="text" id="memoTitle" class="form-control" style="font-size:0.8rem; padding:4px 6px;" value="課員" placeholder="職稱" oninput="updateMemoDraft()">
+                        <input type="text" id="memoName" class="form-control" style="font-size:0.8rem; padding:4px 6px;" value="" placeholder="姓名 (選填)" oninput="updateMemoDraft()">
+                    </div>
+                    <div style="margin-bottom:6px;">
+                        <input type="text" id="memoEvent" class="form-control" style="font-size:0.8rem; padding:4px 6px;" value="" placeholder="活動/場次名稱（留空自動帶入地點，如：臺東場次）" oninput="updateMemoDraft()">
+                    </div>
+                    <textarea id="memoDraftText" rows="4" class="form-control" style="font-size:0.84rem; line-height:1.55; background:#ffffff; color:#0f172a; resize:vertical;"></textarea>
+                </div>
             </div>
         </div>
 
@@ -2047,6 +2069,7 @@
             document.getElementById('timeResult').innerText = `${sysStart} 至 ${sysEnd}`;
             document.getElementById('daysResult').innerText = `1.0 天 (${startDayOff.label})`;
             document.getElementById('compResult').innerText = `${compHours.toFixed(1)} 小時 (公務 ${holidayBusinessHours.toFixed(1)}h + 路程 ${holidayRoadHours}h)`;
+            if (typeof updateMemoDraft === 'function') updateMemoDraft(compHours);
             
             const itinUl = document.getElementById('itinerary'); itinUl.innerHTML = "";
             itinerary.forEach(text => { const li = document.createElement('li'); li.innerText = text; itinUl.appendChild(li); });
@@ -2236,6 +2259,7 @@
         document.getElementById('timeResult').innerText = `${sysStart} 至 ${sysEnd}`;
         document.getElementById('daysResult').innerText = isFlexible ? "覈實申報" : `${allowedDays.toFixed(1)} 天 (${commType}公務模式)`;
         document.getElementById('compResult').innerText = isFlexible ? "覈實計算" : `${compHours} 小時`;
+        if (typeof updateMemoDraft === 'function') updateMemoDraft(isFlexible ? null : compHours);
         
         const itinUl = document.getElementById('itinerary'); itinUl.innerHTML = "";
         itinerary.forEach(text => { const li = document.createElement('li'); li.innerText = text; itinUl.appendChild(li); });
@@ -4692,6 +4716,113 @@
             }
         } catch (e) {
             // 載入失敗時保留內建主要車站清單
+        }
+    }
+
+    // =========================================================================
+    // 📝 簽辦意見範本（自動連動試算起訖時間與路程補休時數，一鍵複製貼上）
+    // =========================================================================
+    let lastCalculatedCompHours = null;
+
+    function formatRocDate(dateStr) {
+        if (!dateStr) return '';
+        const pts = dateStr.split('-').map(Number);
+        if (pts.length !== 3 || isNaN(pts[0])) return '';
+        return `${pts[0] - 1911}年${pts[1]}月${pts[2]}日`;
+    }
+
+    function formatChineseTime(hhmm) {
+        if (!hhmm || !hhmm.includes(':')) return '';
+        const pts = hhmm.split(':').map(Number);
+        const h = pts[0], m = pts[1];
+        if (isNaN(h) || isNaN(m)) return '';
+        return m === 0 ? `${h}點` : `${h}點${m}分`;
+    }
+
+    function updateMemoDraft(compHoursOverride) {
+        const draftEl = document.getElementById('memoDraftText');
+        if (!draftEl) return;
+
+        if (compHoursOverride !== undefined) {
+            lastCalculatedCompHours = compHoursOverride;
+        }
+
+        const leaveType = (document.getElementById('memoLeaveType')?.value || '公假').trim();
+        const title = (document.getElementById('memoTitle')?.value || '').trim();
+        const name = (document.getElementById('memoName')?.value || '').trim();
+        const who = (title + name) || '○○○';
+
+        const startDateStr = document.getElementById('startDate')?.value || '';
+        const endDateStr = document.getElementById('endDate')?.value || startDateStr;
+        const rocStart = formatRocDate(startDateStr);
+        const rocEnd = formatRocDate(endDateStr);
+
+        // 嘗試從 #timeResult 解析應申請之起訖時間（若尚未試算則退回輸入時間）
+        const timeResText = (document.getElementById('timeResult')?.innerText || '').trim();
+        const timeMatches = timeResText.match(/(\d{1,2}:\d{2})/g);
+        let startHHMM = (timeMatches && timeMatches[0]) ? timeMatches[0] : (document.getElementById('startTime')?.value || '');
+        let endHHMM = (timeMatches && timeMatches[1]) ? timeMatches[1] : (document.getElementById('endTime')?.value || '');
+        let applyRangeText = '';
+
+        const sTxt = formatChineseTime(startHHMM);
+        const eTxt = formatChineseTime(endHHMM);
+        if (rocStart && rocEnd && rocStart === rocEnd) {
+            applyRangeText = `${rocStart}${sTxt}至${eTxt}`;
+        } else if (rocStart && rocEnd) {
+            applyRangeText = `${rocStart}${sTxt}至${rocEnd}${eTxt}`;
+        } else {
+            applyRangeText = timeResText !== '-' ? timeResText : '（請先設定日期與時間）';
+        }
+
+        // 活動場次：若使用者未填，則自動依目的地帶出「○○場次」
+        let eventTxt = (document.getElementById('memoEvent')?.value || '').trim();
+        if (!eventTxt) {
+            const destSel = document.getElementById('dest');
+            const rawDest = destSel && destSel.selectedOptions[0] ? destSel.selectedOptions[0].text : '';
+            const shortLoc = rawDest.replace(/地區|縣市|市區|政府|\(.*?\)/g, '').trim() || '○○';
+            eventTxt = `${shortLoc}場次`;
+        }
+
+        // 補休文字：依最新試算結果決定
+        let compHours = lastCalculatedCompHours;
+        if (compHours === null) {
+            const cText = (document.getElementById('compResult')?.innerText || '').trim();
+            const m = cText.match(/(\d+(?:\.\d+)?)\s*小時/);
+            compHours = m ? parseFloat(m[1]) : 0;
+        }
+        const compText = (typeof compHours === 'number' && compHours > 0)
+            ? `其中非辦公時間路程共${Number.isInteger(compHours) ? compHours : compHours.toFixed(1)}小時擬核實給予路程補休(詳如附件)，`
+            : '（詳如附件），';
+
+        const eventDateText = rocStart || '（日期）';
+        draftEl.value = `擬由${who}報名參加${eventDateText}${eventTxt}，${leaveType}起訖時間為${applyRangeText}，${compText}可否？謹請鈞長核示。`;
+    }
+
+    function copyMemoDraft() {
+        const draftEl = document.getElementById('memoDraftText');
+        const btn = document.getElementById('btnCopyMemoDraft');
+        if (!draftEl) return;
+        const txt = draftEl.value;
+        const markDone = function () {
+            if (!btn) return;
+            const orig = btn.innerText;
+            btn.innerText = '✅ 已複製！';
+            btn.style.background = '#16a34a';
+            setTimeout(function () {
+                btn.innerText = orig;
+                btn.style.background = '#1d4ed8';
+            }, 1800);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(markDone).catch(function () {
+                draftEl.select();
+                document.execCommand('copy');
+                markDone();
+            });
+        } else {
+            draftEl.select();
+            document.execCommand('copy');
+            markDone();
         }
     }
 
