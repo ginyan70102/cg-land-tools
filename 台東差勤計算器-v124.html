@@ -1425,6 +1425,15 @@
                 </div>
             </div>
 
+            <div class="form-group" style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:9px 12px; margin-top:4px;">
+                <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; margin:0; font-size:0.86rem; color:#92400e; font-weight:bold;">
+                    <input type="checkbox" id="overnightReturn" onchange="calculate()" style="margin-top:3px; width:16px; height:16px; cursor:pointer;">
+                    <span>🌙 回程是否留宿過夜（改於隔日返程）？<br>
+                        <span style="font-weight:normal; font-size:0.78rem; color:#a16207;">未勾選＝當日直接返程（次日遇假日不跨日，僅計 17:00 後補休）；勾選＝留宿過夜、隔日返程並依規定計算。</span>
+                    </span>
+                </label>
+            </div>
+
             <!-- 第1點參數設定底部加註 -->
             <div style="margin-top: 15px; background-color: #eff6ff; border: 1px solid #bfdbfe; padding: 10px 12px; border-radius: 8px; font-size: 0.82rem; color: #1e40af; line-height: 1.55;">
                 <strong>💡 填寫重要提醒：</strong><br>
@@ -2177,18 +2186,31 @@
 
             itinerary.push(`執行公務 (${stDateStr} ${startTimeStr} 至 ${enDateStr} ${endTimeStr})：辦理公務，屬於公差範圍。`);
 
-            // 依人事處實務規定：若後一日為例假日/休息日，差勤時間不得跨至假日，改於結束當日返程並僅計算超過 17:00 之非辦公時間路程補休
-            const blockHolidayPostExtend = (nextDayOff.isDayOff && postAlloc > 0);
+            // 依人事處實務規定與「是否留宿過夜」選項判定：
+            // 未勾選留宿過夜且次日為例假日/休息日時，差勤時間不得跨至假日，改於結束當日返程並僅計算超過 17:00 之非辦公時間路程補休
+            const isOvernightReturn = !!(document.getElementById('overnightReturn') && document.getElementById('overnightReturn').checked);
+            const blockHolidayPostExtend = (nextDayOff.isDayOff && postAlloc > 0 && !isOvernightReturn);
             if (postAlloc === 1.0 && !blockHolidayPostExtend) {
                 sysEnd = `${nDisp} 17:00`;
-                itinerary.push(`回程 (後一日 ${nDisp} 17:00 止)：後一日為工作日，整天核給一日路程公假 (0 補休)。`);
+                if (nextDayOff.isDayOff) {
+                    compHours += 8.0;
+                    itinerary.push(`回程 (留宿過夜，後一日 ${nDisp} 17:00 止)：後一日 ${nDisp} 屬【${nextDayOff.label}】，已勾選留宿過夜改於隔日返程；差勤申請至 ${nDisp} 17:00 止，手動申請 8 小時假日路程補休。`);
+                } else {
+                    itinerary.push(`回程 (後一日 ${nDisp} 17:00 止)：後一日為工作日，整天核給一日路程公假 (0 補休)。`);
+                }
             } else if (postAlloc === 0.5 && !blockHolidayPostExtend) {
                 sysEnd = `${nDisp} 12:00`;
-                itinerary.push(`回程 (後一日 ${nDisp} 12:00 止)：後一日為工作日，上午 (08:00 - 12:00) 核給半日路程公假 (0 補休)。`);
+                if (nextDayOff.isDayOff) {
+                    const holidayPostComp = Math.min(8, roundedHours);
+                    compHours += holidayPostComp;
+                    itinerary.push(`回程 (留宿過夜，後一日 ${nDisp} 12:00 止)：後一日 ${nDisp} 屬【${nextDayOff.label}】，已勾選留宿過夜改於隔日返程；差勤申請至 ${nDisp} 12:00 止，依單趟車程 ${travelHours} 小時無條件進位手動申請 ${holidayPostComp} 小時假日路程補休。`);
+                } else {
+                    itinerary.push(`回程 (後一日 ${nDisp} 12:00 止)：後一日為工作日，上午 (08:00 - 12:00) 核給半日路程公假 (0 補休)。`);
+                }
             }
             else {
                 if (blockHolidayPostExtend) {
-                    itinerary.push(`⚠️ 註：因次日 ${nDisp} 屬【${nextDayOff.label}】，依人事處規定差勤不得延伸至假日，改於結束當日 (${enDateStr}) 返程並僅核給超過 17:00 之非辦公時間路程補休。`);
+                    itinerary.push(`⚠️ 註：因次日 ${nDisp} 屬【${nextDayOff.label}】且未勾選「留宿過夜」，依人事處規定差勤不得延伸至假日，改於結束當日 (${enDateStr}) 返程並僅核給超過 17:00 之非辦公時間路程補休。（若週五全天結束太晚需留宿隔日返程，請勾選左側「🌙 回程是否留宿過夜」）`);
                 }
                 const travelMins = Math.round(travelHours * 60);
                 if (retMorning) {
