@@ -2171,6 +2171,7 @@
                         
             const isOvernightOutbound = !(document.getElementById('overnightOutbound') && !document.getElementById('overnightOutbound').checked);
             if (!isOvernightOutbound) {
+                if (preAlloc > 0) allowedDays = Math.max(0.5, allowedDays - preAlloc);
                 const [stH, stM] = startTimeStr.split(":").map(Number);
                 const depMins = (stH * 60) + stM - Math.round(travelHours * 60);
                 const depFloor = Math.max(0, depMins);
@@ -2234,6 +2235,7 @@
             }
             else {
                 if (blockHolidayPostExtend) {
+                    allowedDays = Math.max(0.5, allowedDays - postAlloc);
                     itinerary.push(`⚠️ 註：因次日 ${nDisp} 屬【${nextDayOff.label}】且未勾選「留宿過夜」，依人事處規定差勤不得延伸至假日，改於結束當日 (${enDateStr}) 返程並僅核給超過 17:00 之非辦公時間路程補休。（若週五全天結束太晚需留宿隔日返程，請勾選左側「🌙 回程是否留宿過夜」）`);
                 }
                 const travelMins = Math.round(travelHours * 60);
