@@ -1680,8 +1680,11 @@
                     <button type="button" id="btnCheckCurrentFare" onclick="openFareLookupModal()" class="btn-fare-gold" title="確認交通工具與起訖站後，點擊核對並自動更正最新票價">
                         ✨🔎 確認當前票價 ✨
                     </button>
+                    <button type="button" id="btnBusSchedule" onclick="openBusScheduleModal()" style="width:100%; margin-top:8px; padding:8px 12px; background:#e0f2fe; color:#0369a1; border:1.5px solid #38bdf8; border-radius:10px; font-weight:bold; font-size:0.88rem; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;" title="查看每日自動更新之成功 ⇄ 台東／玉里公車時刻表">
+                        🕒 公車時刻表（成功 ⇄ 台東／玉里）
+                    </button>
                     <div style="margin-top:6px; text-align:center; font-size:0.78rem; color:#64748b;">
-                        ⏰ 臺鐵與興東客運官方票價於<strong>每日凌晨 05:00</strong> 自動更新（同步 TDX）
+                        ⏰ 臺鐵與興東客運官方票價／時刻表於<strong>每日凌晨 05:00</strong> 自動更新（同步 TDX）
                     </div>
                 </div>
             </div>
@@ -5234,6 +5237,118 @@
             updateSegmentDetails(idx, 'to', stopName);
         }
         closeBusStopPicker();
+    }
+
+    // =========================================================================
+    // 🕒 興東客運公車時刻表（成功 ⇄ 台東 / 玉里，每日凌晨 05:00 同步 TDX）
+    // =========================================================================
+    let BUS_SCHEDULES_DATA = null;
+    let busScheduleActiveTab = 'cg_to_td';
+
+    function ensureBusScheduleModal() {
+        if (document.getElementById('busScheduleModal')) return;
+        const overlay = document.createElement('div');
+        overlay.id = 'busScheduleModal';
+        overlay.style.cssText = 'display:none; position:fixed; inset:0; background:rgba(15,23,42,0.58); z-index:10060; align-items:center; justify-content:center; padding:16px;';
+        overlay.onclick = function (e) { if (e.target === overlay) closeBusScheduleModal(); };
+        overlay.innerHTML =
+            '<div style="background:#fff; border-radius:14px; width:520px; max-width:96vw; max-height:85vh; display:flex; flex-direction:column; box-shadow:0 22px 45px rgba(0,0,0,0.28); overflow:hidden;">' +
+                '<div style="padding:13px 16px; background:linear-gradient(135deg,#0284c7,#0369a1); color:#fff; display:flex; justify-content:space-between; align-items:center;">' +
+                    '<div><div style="font-weight:bold; font-size:1rem;">🕒 興東客運公車時刻表</div><div id="busSchedUpdatedLbl" style="font-size:0.75rem; opacity:0.9;">每日凌晨 05:00 自動同步 TDX</div></div>' +
+                    '<button type="button" onclick="closeBusScheduleModal()" style="border:none; background:rgba(255,255,255,0.2); color:#fff; font-size:16px; border-radius:6px; cursor:pointer; padding:4px 9px;">✕</button>' +
+                '</div>' +
+                '<div style="padding:10px 12px; border-bottom:1px solid #e2e8f0; display:grid; grid-template-columns:1fr 1fr; gap:6px; background:#f8fafc;">' +
+                    '<button type="button" id="bsTab_cg_to_td" onclick="switchBusScheduleTab(\'cg_to_td\')" style="padding:7px 8px; border-radius:8px; font-size:0.83rem; font-weight:bold; border:1.5px solid #cbd5e1; cursor:pointer;">成功 ➔ 台東</button>' +
+                    '<button type="button" id="bsTab_td_to_cg" onclick="switchBusScheduleTab(\'td_to_cg\')" style="padding:7px 8px; border-radius:8px; font-size:0.83rem; font-weight:bold; border:1.5px solid #cbd5e1; cursor:pointer;">台東 ➔ 成功</button>' +
+                    '<button type="button" id="bsTab_cg_to_yl" onclick="switchBusScheduleTab(\'cg_to_yl\')" style="padding:7px 8px; border-radius:8px; font-size:0.83rem; font-weight:bold; border:1.5px solid #cbd5e1; cursor:pointer;">成功 ➔ 玉里 (8181)</button>' +
+                    '<button type="button" id="bsTab_yl_to_cg" onclick="switchBusScheduleTab(\'yl_to_cg\')" style="padding:7px 8px; border-radius:8px; font-size:0.83rem; font-weight:bold; border:1.5px solid #cbd5e1; cursor:pointer;">玉里 ➔ 成功 (8181)</button>' +
+                '</div>' +
+                '<div id="busScheduleList" style="overflow-y:auto; padding:10px 12px; flex:1; max-height:55vh;"></div>' +
+                '<div style="padding:8px 14px; background:#fffbeb; border-top:1px solid #fde68a; font-size:0.75rem; color:#92400e; text-align:center;">※ 實際發車與動態時刻仍請以 <a href="https://sdbus.com.tw/" target="_blank" rel="noopener noreferrer" style="color:#b45309; font-weight:bold;">興東客運官網</a> 為準</div>' +
+            '</div>';
+        document.body.appendChild(overlay);
+    }
+
+    async function loadBusSchedulesJson() {
+        try {
+            const res = await fetch('./bus_schedules.json?t=' + Date.now(), { cache: 'no-store' });
+            if (!res.ok) return null;
+            BUS_SCHEDULES_DATA = await res.json();
+            return BUS_SCHEDULES_DATA;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function updateBusScheduleTabStyles() {
+        ['cg_to_td', 'td_to_cg', 'cg_to_yl', 'yl_to_cg'].forEach(function (k) {
+            const btn = document.getElementById('bsTab_' + k);
+            if (!btn) return;
+            const act = busScheduleActiveTab === k;
+            const isYl = k.indexOf('yl') !== -1;
+            const activeColor = isYl ? '#0d9488' : '#0284c7';
+            btn.style.background = act ? activeColor : '#ffffff';
+            btn.style.color = act ? '#ffffff' : '#334155';
+            btn.style.borderColor = act ? activeColor : '#cbd5e1';
+        });
+    }
+
+    function switchBusScheduleTab(tab) {
+        busScheduleActiveTab = tab;
+        updateBusScheduleTabStyles();
+        renderBusScheduleList();
+    }
+
+    function renderBusScheduleList() {
+        const box = document.getElementById('busScheduleList');
+        const lbl = document.getElementById('busSchedUpdatedLbl');
+        if (!box) return;
+        if (!BUS_SCHEDULES_DATA) {
+            box.innerHTML = '<div style="padding:22px; text-align:center; color:#64748b; font-size:0.88rem;">⏳ 尚未載入時刻表資料（雲端排程將於每日凌晨 05:00 自動更新，請稍後再試）</div>';
+            return;
+        }
+        if (lbl && BUS_SCHEDULES_DATA.updatedAt) {
+            lbl.textContent = '資料更新日期：' + BUS_SCHEDULES_DATA.updatedAt + '（每日凌晨 05:00 自動同步 TDX）';
+        }
+        const rows = BUS_SCHEDULES_DATA[busScheduleActiveTab] || [];
+        if (rows.length === 0) {
+            box.innerHTML = '<div style="padding:22px; text-align:center; color:#64748b; font-size:0.88rem;">目前此方向暫無班次資料</div>';
+            return;
+        }
+        box.innerHTML = rows.map(function (r) {
+            const is8181 = r.route === '8181';
+            const badgeBg = is8181 ? '#ccfbf1' : '#e0f2fe';
+            const badgeColor = is8181 ? '#0f766e' : '#0369a1';
+            const arrTxt = r.arr ? (' ➔ <span style="color:#475569; font-weight:600;">' + r.arr + '</span>') : '';
+            const dayTag = r.days || '每日';
+            const dayColor = dayTag === '每日' ? '#15803d' : (dayTag === '假日' ? '#b45309' : '#1d4ed8');
+            const dayBg = dayTag === '每日' ? '#dcfce7' : (dayTag === '假日' ? '#fef3c7' : '#dbeafe');
+            return '<div style="display:flex; align-items:center; justify-content:space-between; padding:8px 10px; margin-bottom:5px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; font-size:0.88rem;">' +
+                '<div style="display:flex; align-items:center; gap:8px;">' +
+                    '<span style="background:' + badgeBg + '; color:' + badgeColor + '; font-weight:bold; font-size:0.78rem; padding:2px 7px; border-radius:6px; min-width:44px; text-align:center;">' + r.route + '</span>' +
+                    '<span style="font-weight:bold; color:#0f172a; font-size:0.95rem; font-variant-numeric:tabular-nums;">' + r.dep + arrTxt + '</span>' +
+                '</div>' +
+                '<span style="background:' + dayBg + '; color:' + dayColor + '; font-size:0.74rem; font-weight:bold; padding:2px 8px; border-radius:999px;">' + dayTag + '</span>' +
+            '</div>';
+        }).join('') + '<div style="text-align:right; color:#64748b; font-size:0.76rem; padding:4px 2px;">共 ' + rows.length + ' 班</div>';
+    }
+
+    async function openBusScheduleModal() {
+        ensureBusScheduleModal();
+        const modal = document.getElementById('busScheduleModal');
+        if (modal) modal.style.display = 'flex';
+        updateBusScheduleTabStyles();
+        if (!BUS_SCHEDULES_DATA) {
+            const box = document.getElementById('busScheduleList');
+            if (box) box.innerHTML = '<div style="padding:20px; text-align:center; color:#64748b;">⏳ 正在讀取最新公車時刻表...</div>';
+            await loadBusSchedulesJson();
+        }
+        renderBusScheduleList();
+    }
+
+    function closeBusScheduleModal() {
+        const modal = document.getElementById('busScheduleModal');
+        if (modal) modal.style.display = 'none';
     }
 
     async function syncCloudBusFaresJson() {
