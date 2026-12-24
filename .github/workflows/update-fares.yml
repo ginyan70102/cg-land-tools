@@ -2,6 +2,7 @@ name: Daily TDX Fare Sync
 
 on:
   schedule:
+    # 每天台灣時間清晨 05:00 自動執行一次 (UTC 21:00)
     - cron: '0 21 * * *'
   workflow_dispatch:
 
@@ -26,14 +27,14 @@ jobs:
           TDX_CLIENT_SECRET: ${{ secrets.TDX_CLIENT_SECRET }}
         run: python scripts/update_fares.py
 
-      - name: Commit updated fares.json, stations.json, and bus_fares.json
+      - name: Commit updated fares.json, stations.json, bus_fares.json, and bus_schedules.json
         run: |
-          if git diff --quiet fares.json stations.json bus_fares.json 2>/dev/null && [ -z "$(git status --porcelain fares.json stations.json bus_fares.json)" ]; then
-            echo "No changes in fares.json, stations.json, or bus_fares.json."
+          if git diff --quiet fares.json stations.json bus_fares.json bus_schedules.json 2>/dev/null && [ -z "$(git status --porcelain fares.json stations.json bus_fares.json bus_schedules.json)" ]; then
+            echo "No changes in fares.json, stations.json, bus_fares.json, or bus_schedules.json."
           else
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add fares.json stations.json bus_fares.json
-            git commit -m "chore: daily TDX fare, station, and Eastbus sync"
+            git add fares.json stations.json bus_fares.json bus_schedules.json
+            git commit -m "chore: daily TDX fare, station, and Eastbus schedule sync"
             git push
           fi
