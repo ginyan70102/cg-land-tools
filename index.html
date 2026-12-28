@@ -781,6 +781,86 @@
             font-size: 12px;
             color: #64748b;
         }
+        /* 常用小工具與實用網頁區塊 */
+        .mini-tools-panel {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-top: 4px solid #6366f1;
+            border-radius: 14px;
+            padding: 16px 20px;
+            margin-bottom: 18px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        }
+        .mini-tools-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #312e81;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .mini-tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            gap: 10px;
+        }
+        .mini-tool-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: 11px;
+            border: 1.5px solid #c7d2fe;
+            background: linear-gradient(135deg, #eef2ff, #f5f3ff);
+            color: #312e81;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            text-decoration: none;
+            font-family: inherit;
+        }
+        .mini-tool-btn:hover {
+            transform: translateY(-2px);
+            border-color: #6366f1;
+            box-shadow: 0 6px 14px rgba(99, 102, 241, 0.16);
+        }
+        .mini-tool-icon {
+            font-size: 22px;
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 1px 4px rgba(49, 46, 129, 0.1);
+        }
+        .mini-tool-name {
+            font-size: 14px;
+            font-weight: 800;
+            color: #1e1b4b;
+        }
+        .mini-tool-sub {
+            font-size: 11.5px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+        .mini-tool-slot {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 11px 14px;
+            border-radius: 11px;
+            border: 1.5px dashed #cbd5e1;
+            background: #f8fafc;
+            color: #94a3b8;
+            font-size: 12.5px;
+            font-weight: 600;
+        }
     </style>
 </head>
 <body>
@@ -939,6 +1019,24 @@
                     </div>
                 </div>
 
+                <!-- 常用小工具與實用網頁 -->
+                <div class="mini-tools-panel">
+                    <div class="mini-tools-title">
+                        <span>🧰 常用小工具與實用網頁</span>
+                        <span style="font-size:11.5px; color:#64748b; font-weight:600;">免安裝・點開即用</span>
+                    </div>
+                    <div class="mini-tools-grid">
+                        <button type="button" class="mini-tool-btn" onclick="openBoshiamyModal()">
+                            <div class="mini-tool-icon">⌨️</div>
+                            <div>
+                                <div class="mini-tool-name">無蝦米免安裝查碼</div>
+                                <div class="mini-tool-sub">注音打字查字根・個人碼表</div>
+                            </div>
+                        </button>
+                        <div class="mini-tool-slot">＋ 預留欄位（日後新增小工具／網頁）</div>
+                    </div>
+                </div>
+
                 <!-- 交通查詢快速捷徑 -->
                 <div class="shortcuts-panel">
                     <div class="shortcuts-title">🌐 交通票價與時刻快速捷徑（皆已實測可連線）</div>
@@ -986,7 +1084,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-24-r34';
+        const SITE_UPDATED = '2026-12-28-r35';
 
         const TOOLS = {
             travel: {
@@ -1220,6 +1318,273 @@
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (d) { homeBusData = d; renderHomeBusSchedule(); })
                 .catch(function () { homeBusData = null; renderHomeBusSchedule(); });
+
+            // =========================================================================
+            // ⌨️ 無蝦米免安裝查碼小幫手（官方查碼直連 + 本機自訂/匯入 .cin 碼表）
+            // =========================================================================
+            const BOSHI_CUSTOM_KEY = 'cg_boshiamy_custom_v1';
+            let boshiamyCinMap = {};     // char -> [code1, code2, ...] (匯入 .cin 時才載入記憶體)
+            let boshiamyCodeMap = {};    // code -> [char1, char2, ...]
+            let boshiamyCinCount = 0;
+
+            function loadCustomBoshiamyList() {
+                try {
+                    const raw = localStorage.getItem(BOSHI_CUSTOM_KEY);
+                    const arr = raw ? JSON.parse(raw) : [];
+                    return Array.isArray(arr) ? arr : [];
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function saveCustomBoshiamyList(list) {
+                try {
+                    localStorage.setItem(BOSHI_CUSTOM_KEY, JSON.stringify(list));
+                } catch (e) {}
+            }
+
+            function ensureBoshiamyModal() {
+                if (document.getElementById('boshiamyModal')) return;
+                const overlay = document.createElement('div');
+                overlay.id = 'boshiamyModal';
+                overlay.style.cssText = 'display:none; position:fixed; inset:0; background:rgba(15,23,42,0.58); z-index:10070; align-items:center; justify-content:center; padding:16px;';
+                overlay.onclick = function (e) { if (e.target === overlay) window.closeBoshiamyModal(); };
+                overlay.innerHTML =
+                    '<div style="background:#fff; border-radius:14px; width:560px; max-width:96vw; max-height:88vh; display:flex; flex-direction:column; box-shadow:0 22px 45px rgba(0,0,0,0.3); overflow:hidden;">' +
+                        '<div style="padding:14px 18px; background:linear-gradient(135deg,#4f46e5,#6366f1); color:#fff; display:flex; justify-content:space-between; align-items:center;">' +
+                            '<div><div style="font-weight:800; font-size:1rem;">⌨️ 無蝦米免安裝查碼小幫手</div><div style="font-size:0.75rem; opacity:0.9;">直接用注音打字查字根・支援本機匯入 .cin 碼表離線查打</div></div>' +
+                            '<button type="button" onclick="closeBoshiamyModal()" style="border:none; background:rgba(255,255,255,0.22); color:#fff; font-size:16px; border-radius:6px; cursor:pointer; padding:4px 10px;">✕</button>' +
+                        '</div>' +
+                        '<div style="padding:14px 18px; overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:14px;">' +
+                            // 1. 注音輸入查字根
+                            '<div style="background:#eef2ff; border:1px solid #c7d2fe; border-radius:10px; padding:12px;">' +
+                                '<div style="font-weight:800; font-size:0.88rem; color:#312e81; margin-bottom:6px;">🔎 第一步：用注音輸入想查的中文字</div>' +
+                                '<div style="display:flex; gap:8px; flex-wrap:wrap;">' +
+                                    '<input id="boshiamyQueryInput" type="text" placeholder="請切注音輸入文字（例：懿、蘯、謄）" oninput="renderBoshiamyLookup()" style="flex:1; min-width:180px; padding:8px 11px; border:1.5px solid #818cf8; border-radius:8px; font-size:0.95rem; font-weight:600; outline:none;">' +
+                                    '<button type="button" onclick="openOfficialBoshiamyLookup()" style="padding:8px 13px; border:none; border-radius:8px; background:#4f46e5; color:#fff; font-weight:700; font-size:0.84rem; cursor:pointer; white-space:nowrap;">↗ 複製並送官方查碼</button>' +
+                                '</div>' +
+                                '<div id="boshiamyCopyHint" style="font-size:0.74rem; color:#4338ca; margin-top:5px;">※ 點擊後會自動複製文字並開啟行易官方查碼頁（boshiamy.com），若跳出驗證勾選後貼上 Ctrl+V 即可。</div>' +
+                                '<div id="boshiamyLookupResult" style="margin-top:8px;"></div>' +
+                            '</div>' +
+                            // 2. 匯入自備 .cin / .txt 碼表（免安裝離線查打）
+                            '<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px;">' +
+                                '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">' +
+                                    '<div style="font-weight:800; font-size:0.86rem; color:#0f172a;">📂 匯入自備 .cin／.txt 碼表（選用・完全本機運作）</div>' +
+                                    '<span id="boshiamyCinStatus" style="font-size:0.74rem; color:#64748b;">尚未匯入碼表</span>' +
+                                '</div>' +
+                                '<input id="boshiamyCinFile" type="file" accept=".cin,.txt" onchange="handleBoshiamyCinUpload(event)" style="font-size:0.8rem; width:100%;">' +
+                                '<div id="boshiamyScratchpadWrap" style="display:none; margin-top:10px; padding-top:10px; border-top:1px dashed #cbd5e1;">' +
+                                    '<div style="font-size:0.8rem; font-weight:700; color:#334155; margin-bottom:5px;">✍️ 免安裝無蝦米簡易打字框（輸入英文字根＋空白鍵上字）：</div>' +
+                                    '<input id="boshiamyCodeInput" type="text" placeholder="輸入字根後按空白鍵（例：o a）" onkeydown="handleBoshiamyCodeKey(event)" oninput="renderBoshiamyCandidates()" style="width:100%; padding:7px 10px; border:1.5px solid #0ea5e9; border-radius:8px; font-size:0.9rem; margin-bottom:6px;">' +
+                                    '<div id="boshiamyCandidates" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px;"></div>' +
+                                    '<div style="display:flex; gap:6px;">' +
+                                        '<textarea id="boshiamyOutputText" rows="2" placeholder="打出的中文字會出現在這裡..." style="flex:1; padding:6px 9px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.9rem; resize:vertical;"></textarea>' +
+                                        '<button type="button" onclick="copyBoshiamyOutput()" style="padding:6px 11px; border:none; border-radius:8px; background:#0284c7; color:#fff; font-weight:700; font-size:0.8rem; cursor:pointer;">複製</button>' +
+                                    '</div>' +
+                                '</div>' +
+                            '</div>' +
+                            // 3. 個人常用字根筆記（存在瀏覽器）
+                            '<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px;">' +
+                                '<div style="font-weight:800; font-size:0.86rem; color:#0f172a; margin-bottom:6px;">📝 個人字根小筆記（僅存在您的瀏覽器）</div>' +
+                                '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">' +
+                                    '<input id="bcChar" type="text" placeholder="字（例：謄）" style="width:82px; padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.84rem;">' +
+                                    '<input id="bcCode" type="text" placeholder="字根（例：YEQ）" style="width:120px; padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.84rem;">' +
+                                    '<input id="bcNote" type="text" placeholder="備註／注音（選填）" style="flex:1; min-width:110px; padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:0.84rem;">' +
+                                    '<button type="button" onclick="addCustomBoshiamyEntry()" style="padding:6px 12px; border:none; border-radius:6px; background:#0d9488; color:#fff; font-weight:700; font-size:0.82rem; cursor:pointer;">＋ 新增</button>' +
+                                '</div>' +
+                                '<div id="boshiamyCustomList" style="max-height:140px; overflow-y:auto;"></div>' +
+                            '</div>' +
+                            '<div style="font-size:0.74rem; color:#64748b; line-height:1.45;">ℹ️ <strong>版權說明：</strong>因官方嘸蝦米碼表屬行易有限公司著作財產，本平台不內建官方完整碼表；請使用上方「官方查碼」連結，或自行匯入合法取得之 <code>.cin</code> 碼表（檔案僅在您的瀏覽器本機解析，不會上傳）。</div>' +
+                        '</div>' +
+                    '</div>';
+                document.body.appendChild(overlay);
+            }
+
+            window.openBoshiamyModal = function () {
+                ensureBoshiamyModal();
+                renderCustomBoshiamyList();
+                renderBoshiamyLookup();
+                const m = document.getElementById('boshiamyModal');
+                if (m) m.style.display = 'flex';
+                const inp = document.getElementById('boshiamyQueryInput');
+                if (inp) setTimeout(function () { inp.focus(); }, 40);
+            };
+
+            window.closeBoshiamyModal = function () {
+                const m = document.getElementById('boshiamyModal');
+                if (m) m.style.display = 'none';
+            };
+
+            window.openOfficialBoshiamyLookup = function () {
+                const inp = document.getElementById('boshiamyQueryInput');
+                const hint = document.getElementById('boshiamyCopyHint');
+                const txt = inp ? inp.value.trim() : '';
+                if (txt && navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(txt).then(function () {
+                        if (hint) hint.textContent = '✅ 已複製「' + txt + '」並開啟官方查碼頁，貼上 Ctrl+V 即可查詢！';
+                    }).catch(function () {});
+                }
+                window.open('https://boshiamy.com/liuquery.php', '_blank', 'noopener,noreferrer');
+            };
+
+            window.renderBoshiamyLookup = function () {
+                const inp = document.getElementById('boshiamyQueryInput');
+                const box = document.getElementById('boshiamyLookupResult');
+                if (!box) return;
+                const q = inp ? inp.value.trim() : '';
+                if (!q) { box.innerHTML = ''; return; }
+                const custom = loadCustomBoshiamyList();
+                const chars = Array.from(q).filter(function (ch) { return ch.trim() !== ''; });
+                const rows = chars.map(function (ch) {
+                    const hitCin = boshiamyCinMap[ch] || [];
+                    const hitCust = custom.filter(function (item) { return item.ch === ch; }).map(function (item) { return item.code; });
+                    const merged = Array.from(new Set(hitCin.concat(hitCust)));
+                    if (merged.length > 0) {
+                        return '<div style="display:flex; align-items:center; justify-content:space-between; padding:5px 9px; margin-top:4px; background:#fff; border:1px solid #c7d2fe; border-radius:7px; font-size:0.86rem;">' +
+                            '<span style="font-size:1.05rem; font-weight:800; color:#1e1b4b;">' + ch + '</span>' +
+                            '<span style="font-family:monospace; font-weight:800; color:#4f46e5; letter-spacing:0.5px;">' + merged.map(function (c) { return c.toUpperCase(); }).join('  /  ') + '</span>' +
+                        '</div>';
+                    }
+                    return '<div style="display:flex; align-items:center; justify-content:space-between; padding:5px 9px; margin-top:4px; background:#fff; border:1px solid #e2e8f0; border-radius:7px; font-size:0.82rem; color:#64748b;">' +
+                        '<span style="font-size:1rem; font-weight:700; color:#334155;">' + ch + '</span>' +
+                        '<span>本機無此字，請點「↗ 複製並送官方查碼」</span>' +
+                    '</div>';
+                });
+                box.innerHTML = rows.join('');
+            };
+
+            window.addCustomBoshiamyEntry = function () {
+                const cEl = document.getElementById('bcChar');
+                const kEl = document.getElementById('bcCode');
+                const nEl = document.getElementById('bcNote');
+                const ch = cEl ? cEl.value.trim() : '';
+                const code = kEl ? kEl.value.trim().toUpperCase() : '';
+                const note = nEl ? nEl.value.trim() : '';
+                if (!ch || !code) { alert('請填入「字」與「字根」！'); return; }
+                const list = loadCustomBoshiamyList();
+                list.unshift({ ch: ch, code: code, note: note });
+                saveCustomBoshiamyList(list);
+                if (cEl) cEl.value = '';
+                if (kEl) kEl.value = '';
+                if (nEl) nEl.value = '';
+                renderCustomBoshiamyList();
+                renderBoshiamyLookup();
+            };
+
+            window.deleteCustomBoshiamyEntry = function (idx) {
+                const list = loadCustomBoshiamyList();
+                list.splice(idx, 1);
+                saveCustomBoshiamyList(list);
+                renderCustomBoshiamyList();
+                renderBoshiamyLookup();
+            };
+
+            function renderCustomBoshiamyList() {
+                const box = document.getElementById('boshiamyCustomList');
+                if (!box) return;
+                const list = loadCustomBoshiamyList();
+                if (list.length === 0) {
+                    box.innerHTML = '<div style="font-size:0.78rem; color:#94a3b8; padding:4px 2px;">尚無個人筆記；查詢過的字可以記在這裡方便下次秒查。</div>';
+                    return;
+                }
+                box.innerHTML = list.map(function (it, idx) {
+                    return '<div style="display:flex; align-items:center; justify-content:space-between; padding:5px 8px; margin-bottom:4px; background:#fff; border:1px solid #e2e8f0; border-radius:6px; font-size:0.84rem;">' +
+                        '<div><strong style="font-size:0.98rem; color:#0f172a; margin-right:8px;">' + it.ch + '</strong>' +
+                        '<span style="font-family:monospace; font-weight:800; color:#4f46e5; margin-right:8px;">' + it.code + '</span>' +
+                        (it.note ? '<span style="color:#64748b; font-size:0.76rem;">(' + it.note + ')</span>' : '') +
+                        '</div>' +
+                        '<button type="button" onclick="deleteCustomBoshiamyEntry(' + idx + ')" style="border:none; background:#fee2e2; color:#dc2626; border-radius:5px; padding:2px 7px; font-size:0.74rem; cursor:pointer;">刪除</button>' +
+                    '</div>';
+                }).join('');
+            }
+
+            window.handleBoshiamyCinUpload = function (ev) {
+                const f = ev.target && ev.target.files && ev.target.files[0];
+                if (!f) return;
+                const reader = new FileReader();
+                reader.onload = function () {
+                    const lines = String(reader.result || '').split(/\r?\n/);
+                    const cMap = {};
+                    const kMap = {};
+                    let inDef = false;
+                    let hasMarkers = lines.some(function (l) { return l.indexOf('%chardef') !== -1; });
+                    let total = 0;
+                    lines.forEach(function (raw) {
+                        const line = raw.trim();
+                        if (!line || line.startsWith('#')) return;
+                        if (line.toLowerCase() === '%chardef begin') { inDef = true; return; }
+                        if (line.toLowerCase() === '%chardef end') { inDef = false; return; }
+                        if (hasMarkers && !inDef) return;
+                        const parts = line.split(/\s+/);
+                        if (parts.length < 2) return;
+                        let code = parts[0].toLowerCase();
+                        let ch = parts[1];
+                        if (/^[\u4e00-\u9fff]$/.test(code) && /^[a-z,.'\[\]]+$/i.test(ch)) {
+                            const tmp = code; code = ch.toLowerCase(); ch = tmp;
+                        }
+                        if (!code || !ch) return;
+                        if (!cMap[ch]) cMap[ch] = [];
+                        if (cMap[ch].indexOf(code) === -1) cMap[ch].push(code);
+                        if (!kMap[code]) kMap[code] = [];
+                        if (kMap[code].indexOf(ch) === -1) kMap[code].push(ch);
+                        total++;
+                    });
+                    boshiamyCinMap = cMap;
+                    boshiamyCodeMap = kMap;
+                    boshiamyCinCount = total;
+                    const st = document.getElementById('boshiamyCinStatus');
+                    if (st) st.textContent = '✅ 已載入 ' + total + ' 筆字碼（本機離線）';
+                    const sp = document.getElementById('boshiamyScratchpadWrap');
+                    if (sp) sp.style.display = total > 0 ? 'block' : 'none';
+                    renderBoshiamyLookup();
+                };
+                reader.readAsText(f, 'utf-8');
+            };
+
+            window.renderBoshiamyCandidates = function () {
+                const inp = document.getElementById('boshiamyCodeInput');
+                const box = document.getElementById('boshiamyCandidates');
+                if (!box || !inp) return;
+                const code = inp.value.trim().toLowerCase();
+                if (!code) { box.innerHTML = ''; return; }
+                const cands = boshiamyCodeMap[code] || [];
+                box.innerHTML = cands.slice(0, 12).map(function (ch, i) {
+                    return '<button type="button" onclick="pickBoshiamyCandidate(\'' + ch.replace(/'/g, "\\'") + '\')" style="padding:3px 9px; border-radius:6px; border:1px solid #38bdf8; background:' + (i === 0 ? '#0284c7' : '#f0f9ff') + '; color:' + (i === 0 ? '#fff' : '#0c4a6e') + '; font-weight:700; cursor:pointer; font-size:0.9rem;">' + (i + 1) + '. ' + ch + '</button>';
+                }).join('') || '<span style="font-size:0.78rem; color:#94a3b8;">無符合字碼</span>';
+            };
+
+            window.pickBoshiamyCandidate = function (ch) {
+                const out = document.getElementById('boshiamyOutputText');
+                const inp = document.getElementById('boshiamyCodeInput');
+                if (out) out.value += ch;
+                if (inp) { inp.value = ''; inp.focus(); }
+                renderBoshiamyCandidates();
+            };
+
+            window.handleBoshiamyCodeKey = function (ev) {
+                const inp = document.getElementById('boshiamyCodeInput');
+                if (!inp) return;
+                const code = inp.value.trim().toLowerCase();
+                const cands = boshiamyCodeMap[code] || [];
+                if ((ev.key === ' ' || ev.key === 'Enter') && cands.length > 0) {
+                    ev.preventDefault();
+                    pickBoshiamyCandidate(cands[0]);
+                } else if (/^[1-9]$/.test(ev.key) && cands[parseInt(ev.key, 10) - 1]) {
+                    ev.preventDefault();
+                    pickBoshiamyCandidate(cands[parseInt(ev.key, 10) - 1]);
+                }
+            };
+
+            window.copyBoshiamyOutput = function () {
+                const out = document.getElementById('boshiamyOutputText');
+                if (!out || !out.value) return;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(out.value);
+                } else {
+                    out.select();
+                    document.execCommand('copy');
+                }
+            };
         })();
     </script>
 </body>
