@@ -1078,29 +1078,67 @@
         .hc-count-inline {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
             margin-left: 4px;
-            padding: 2px 12px;
-            background: rgba(69, 10, 10, 0.32);
-            border: 1.5px solid rgba(253, 224, 71, 0.75);
-            border-radius: 12px;
-            transform: rotate(-3deg);
-            box-shadow: 0 0 16px rgba(253, 224, 71, 0.4);
+            padding: 4px 14px 2px;
+            background: rgba(69, 10, 10, 0.36);
+            border: 1.8px solid rgba(253, 224, 71, 0.85);
+            border-radius: 14px;
+            box-shadow: 0 0 18px rgba(253, 224, 71, 0.4), inset 0 0 12px rgba(0, 0, 0, 0.25);
+            overflow: visible;
+        }
+        /* 馬戲團單輪車小丑舞台 */
+        .hc-circus-stage {
+            position: relative;
+            width: 112px;
+            height: 82px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            overflow: visible;
+        }
+        .hc-circus-track {
+            position: absolute;
+            bottom: 3px;
+            left: 6px;
+            right: 6px;
+            height: 11px;
+            border: 1.5px dashed rgba(254, 240, 138, 0.45);
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.16);
+            pointer-events: none;
+        }
+        .hc-clown-rider {
+            position: relative;
+            width: 58px;
+            height: 76px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            animation: hcRideLoop 3.2s ease-in-out infinite;
+            transform-origin: center bottom;
         }
         .hc-juggle-stage {
-            display: inline-flex;
-            align-items: baseline;
-            gap: 4px;
-            animation: hcToss 1.6s ease-in-out infinite;
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            margin-left: -24px;
+            width: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: hcClownToss 1.6s cubic-bezier(0.35, 0, 0.65, 1) infinite;
             transform-origin: center center;
+            z-index: 3;
+            pointer-events: none;
         }
         .hc-num {
             display: inline-block;
-            font-size: 52px;
+            font-size: 46px;
             font-weight: 900;
             line-height: 0.92;
             font-style: italic;
-            letter-spacing: -1px;
             background: linear-gradient(
                 115deg,
                 #854d0e 0%,
@@ -1118,36 +1156,67 @@
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
-            -webkit-text-stroke: 1px rgba(255, 251, 235, 0.55);
+            -webkit-text-stroke: 1px rgba(255, 251, 235, 0.6);
             font-variant-numeric: tabular-nums;
             filter:
                 drop-shadow(1px 1px 0 #b45309)
                 drop-shadow(1px 1px 0 #92400e)
                 drop-shadow(1px 1px 0 #78350f)
                 drop-shadow(1px 2px 0 #3b1704)
-                drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
+                drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
             animation: hcMetalSweep 2.2s linear infinite;
-            padding: 0 4px;
+            padding: 0 3px;
         }
         .hc-unit {
-            font-size: 16px;
+            font-size: 17px;
             font-weight: 900;
             color: #fef9c3;
-            text-shadow: 0 1px 4px rgba(69, 10, 10, 0.8);
+            text-shadow: 0 1px 4px rgba(69, 10, 10, 0.85);
+            margin-left: 2px;
         }
-        .hc-juggler-svg {
-            width: 44px;
-            height: 38px;
-            flex-shrink: 0;
+        .hc-clown-svg {
+            width: 58px;
+            height: 56px;
             overflow: visible;
+            z-index: 2;
+        }
+        .hc-wheel-spin {
+            transform-origin: 29px 44px;
+            animation: hcWheelRot 0.75s linear infinite;
         }
         .hc-arm-left {
-            transform-origin: 24px 19px;
+            transform-origin: 22px 23px;
             animation: hcArmL 1.6s ease-in-out infinite;
         }
         .hc-arm-right {
-            transform-origin: 36px 19px;
+            transform-origin: 36px 23px;
             animation: hcArmR 1.6s ease-in-out infinite;
+        }
+        @keyframes hcRideLoop {
+            0%   { transform: translate(-24px, 0px) scale(0.95) rotate(-6deg); }
+            25%  { transform: translate(0px, -3px)  scale(1.03) rotate(0deg); }
+            50%  { transform: translate(24px, 0px)  scale(0.95) rotate(6deg); }
+            75%  { transform: translate(0px, 3px)   scale(1.06) rotate(0deg); }
+            100% { transform: translate(-24px, 0px) scale(0.95) rotate(-6deg); }
+        }
+        @keyframes hcWheelRot {
+            0%   { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes hcClownToss {
+            0%   { transform: translateY(20px) rotate(0deg)   scale(0.96); }
+            25%  { transform: translateY(-6px) rotate(110deg) scale(1.1); }
+            50%  { transform: translateY(-14px) rotate(220deg) scale(1.14); }
+            75%  { transform: translateY(4px)  rotate(310deg) scale(1.04); }
+            100% { transform: translateY(20px) rotate(360deg) scale(0.96); }
+        }
+        @keyframes hcArmL {
+            0%, 100% { transform: rotate(18deg); }
+            45%      { transform: rotate(-48deg); }
+        }
+        @keyframes hcArmR {
+            0%, 100% { transform: rotate(-18deg); }
+            45%      { transform: rotate(48deg); }
         }
         .hc-next-card {
             background: rgba(69, 10, 10, 0.28);
@@ -1285,29 +1354,58 @@
                                 <span class="hc-name" id="hcName">讀取中...</span>
                                 <span>還有</span>
                                 <span class="hc-count-inline" id="hcCounterBox">
-                                    <span class="hc-juggle-stage">
-                                        <span class="hc-num" id="hcDays">—</span>
+                                    <span class="hc-circus-stage">
+                                        <span class="hc-circus-track" aria-hidden="true"></span>
+                                        <span class="hc-clown-rider">
+                                            <span class="hc-juggle-stage">
+                                                <span class="hc-num" id="hcDays">—</span>
+                                            </span>
+                                            <svg class="hc-clown-svg" viewBox="0 0 58 56" aria-hidden="true">
+                                                <!-- 單輪車輪子（旋轉輻條） -->
+                                                <g class="hc-wheel-spin">
+                                                    <circle cx="29" cy="44" r="9.5" fill="none" stroke="#fef08a" stroke-width="2.4"/>
+                                                    <circle cx="29" cy="44" r="7.2" fill="none" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="3 2"/>
+                                                    <line x1="29" y1="34.5" x2="29" y2="53.5" stroke="#fde68a" stroke-width="1.2"/>
+                                                    <line x1="19.5" y1="44" x2="38.5" y2="44" stroke="#fde68a" stroke-width="1.2"/>
+                                                    <line x1="22.3" y1="37.3" x2="35.7" y2="50.7" stroke="#fde68a" stroke-width="1"/>
+                                                    <line x1="35.7" y1="37.3" x2="22.3" y2="50.7" stroke="#fde68a" stroke-width="1"/>
+                                                    <circle cx="29" cy="44" r="2.2" fill="#f59e0b"/>
+                                                </g>
+                                                <!-- 單輪車支架與踏板鞋 -->
+                                                <line x1="29" y1="33" x2="29" y2="44" stroke="#e2e8f0" stroke-width="2.2"/>
+                                                <rect x="24" y="31" width="10" height="3" rx="1.5" fill="#991b1b"/>
+                                                <ellipse cx="22" cy="47" rx="4.2" ry="2" fill="#ef4444" stroke="#fef08a" stroke-width="0.9"/>
+                                                <ellipse cx="36" cy="41" rx="4.2" ry="2" fill="#ef4444" stroke="#fef08a" stroke-width="0.9"/>
+                                                <!-- 小丑褲子與身體 -->
+                                                <path d="M23 20 L35 20 L36 32 L22 32 Z" fill="#2563eb" stroke="#fde047" stroke-width="1.2"/>
+                                                <circle cx="29" cy="24" r="1.5" fill="#fef08a"/>
+                                                <circle cx="29" cy="28.5" r="1.5" fill="#fef08a"/>
+                                                <!-- 彩色荷葉領結 -->
+                                                <path d="M21 19 Q29 24 37 19 Q29 17 21 19 Z" fill="#facc15" stroke="#dc2626" stroke-width="1"/>
+                                                <!-- 左右手雜耍動畫 -->
+                                                <g class="hc-arm-left">
+                                                    <line x1="23" y1="22" x2="10" y2="12" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/>
+                                                    <circle cx="9.5" cy="11.5" r="2.9" fill="#fde047" stroke="#92400e" stroke-width="0.9"/>
+                                                </g>
+                                                <g class="hc-arm-right">
+                                                    <line x1="35" y1="22" x2="48" y2="12" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/>
+                                                    <circle cx="48.5" cy="11.5" r="2.9" fill="#fde047" stroke="#92400e" stroke-width="0.9"/>
+                                                </g>
+                                                <!-- 小丑白臉＋爆炸紅捲髮＋尖帽 -->
+                                                <circle cx="22.5" cy="13" r="3.4" fill="#ef4444"/>
+                                                <circle cx="35.5" cy="13" r="3.4" fill="#ef4444"/>
+                                                <circle cx="29" cy="13" r="6.2" fill="#fff7ed" stroke="#92400e" stroke-width="1.1"/>
+                                                <path d="M24 8.5 L29 0.8 L34 8.5 Z" fill="#dc2626" stroke="#fde047" stroke-width="1.1"/>
+                                                <circle cx="29" cy="0.8" r="2.1" fill="#fef08a"/>
+                                                <!-- 笑眼、紅鼻子、大笑嘴 -->
+                                                <circle cx="26.7" cy="11.6" r="1" fill="#1e293b"/>
+                                                <circle cx="31.3" cy="11.6" r="1" fill="#1e293b"/>
+                                                <circle cx="29" cy="13.5" r="2.1" fill="#dc2626"/>
+                                                <path d="M25.8 15.8 Q29 18.6 32.2 15.8" fill="none" stroke="#b91c1c" stroke-width="1.3" stroke-linecap="round"/>
+                                            </svg>
+                                        </span>
                                     </span>
                                     <span class="hc-unit">天</span>
-                                    <svg class="hc-juggler-svg" viewBox="0 0 60 46" aria-hidden="true">
-                                        <rect x="23" y="18" width="14" height="16" rx="6" fill="#dc2626" stroke="#fef08a" stroke-width="1.6"/>
-                                        <circle cx="30" cy="11" r="7" fill="#fde68a" stroke="#7c2d12" stroke-width="1.3"/>
-                                        <path d="M23 9 C24 2, 36 2, 37 9 Z" fill="#b91c1c" stroke="#fef08a" stroke-width="1.2"/>
-                                        <circle cx="30" cy="2" r="2" fill="#fef08a"/>
-                                        <circle cx="27.5" cy="10.8" r="1.1" fill="#451a03"/>
-                                        <circle cx="32.5" cy="10.8" r="1.1" fill="#451a03"/>
-                                        <path d="M27 14 Q30 17 33 14" fill="none" stroke="#991b1b" stroke-width="1.4" stroke-linecap="round"/>
-                                        <g class="hc-arm-left">
-                                            <line x1="24" y1="20" x2="10" y2="12" stroke="#fef08a" stroke-width="3.6" stroke-linecap="round"/>
-                                            <circle cx="9" cy="11" r="3" fill="#fde68a" stroke="#7c2d12" stroke-width="1"/>
-                                        </g>
-                                        <g class="hc-arm-right">
-                                            <line x1="36" y1="20" x2="50" y2="12" stroke="#fef08a" stroke-width="3.6" stroke-linecap="round"/>
-                                            <circle cx="51" cy="11" r="3" fill="#fde68a" stroke="#7c2d12" stroke-width="1"/>
-                                        </g>
-                                        <line x1="26" y1="34" x2="22" y2="43" stroke="#fef08a" stroke-width="3.2" stroke-linecap="round"/>
-                                        <line x1="34" y1="34" x2="38" y2="43" stroke="#fef08a" stroke-width="3.2" stroke-linecap="round"/>
-                                    </svg>
                                 </span>
                             </div>
                             <div class="hc-range" id="hcRange"></div>
@@ -1567,7 +1665,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-28-r52';
+        const SITE_UPDATED = '2026-12-28-r53';
 
         const TOOLS = {
             travel: {
