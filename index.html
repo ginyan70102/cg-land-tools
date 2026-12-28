@@ -1037,16 +1037,9 @@
                             <div class="mini-tool-icon">🗺️</div>
                             <div>
                                 <div class="mini-tool-name">國土測繪圖資服務雲 ↗</div>
-                                <div class="mini-tool-sub">官方查地號・航照圖・定位</div>
+                                <div class="mini-tool-sub">查地號後右鍵即可「Google導航至此」</div>
                             </div>
                         </a>
-                        <button type="button" class="mini-tool-btn" onclick="openCoordNavModal()" style="border-color:#bae6fd; background:linear-gradient(135deg,#f0f9ff,#e0f2fe);">
-                            <div class="mini-tool-icon">🧭</div>
-                            <div>
-                                <div class="mini-tool-name">座標轉 Google 導航</div>
-                                <div class="mini-tool-sub">貼 TWD97／經緯度一鍵導航</div>
-                            </div>
-                        </button>
                         <div class="mini-tool-slot">＋ 預留欄位（日後新增小工具／網頁）</div>
                     </div>
                 </div>
@@ -1098,7 +1091,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-28-r38';
+        const SITE_UPDATED = '2026-12-28-r39';
 
         const TOOLS = {
             travel: {
@@ -1598,197 +1591,6 @@
                     out.select();
                     document.execCommand('copy');
                 }
-            };
-
-            // =========================================================================
-            // 🧭 座標轉 Google 導航小工具（自動辨識 WGS84 經緯度與 TWD97 TM2 121°E）
-            // =========================================================================
-            let coordNavMode = 'driving';
-            let lastConvertedLatLng = null;
-
-            function twd97ToWgs84(x, y) {
-                const a = 6378137.0;
-                const b = 6356752.314245;
-                const lon0 = 121 * Math.PI / 180;
-                const k0 = 0.9999;
-                const dx = 250000;
-                const dy = 0;
-
-                const e = Math.sqrt(1 - (b * b) / (a * a));
-                const e2 = (e * e) / (1 - e * e);
-
-                const xAdj = x - dx;
-                const yAdj = y - dy;
-                const M = yAdj / k0;
-                const mu = M / (a * (1 - Math.pow(e, 2) / 4 - 3 * Math.pow(e, 4) / 64 - 5 * Math.pow(e, 6) / 256));
-                const e1 = (1 - Math.sqrt(1 - e * e)) / (1 + Math.sqrt(1 - e * e));
-
-                const J1 = 3 * e1 / 2 - 27 * Math.pow(e1, 3) / 32;
-                const J2 = 21 * Math.pow(e1, 2) / 16 - 55 * Math.pow(e1, 4) / 32;
-                const J3 = 151 * Math.pow(e1, 3) / 96;
-                const J4 = 1097 * Math.pow(e1, 4) / 512;
-
-                const fp = mu + J1 * Math.sin(2 * mu) + J2 * Math.sin(4 * mu) + J3 * Math.sin(6 * mu) + J4 * Math.sin(8 * mu);
-                const C1 = e2 * Math.pow(Math.cos(fp), 2);
-                const T1 = Math.pow(Math.tan(fp), 2);
-                const R1 = a * (1 - e * e) / Math.pow(1 - e * e * Math.pow(Math.sin(fp), 2), 1.5);
-                const N1 = a / Math.sqrt(1 - e * e * Math.pow(Math.sin(fp), 2));
-                const D = xAdj / (N1 * k0);
-
-                const Q1 = N1 * Math.tan(fp) / R1;
-                const Q2 = D * D / 2;
-                const Q3 = (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * e2) * Math.pow(D, 4) / 24;
-                const Q4 = (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 3 * C1 * C1 - 252 * e2) * Math.pow(D, 6) / 720;
-                const latRad = fp - Q1 * (Q2 - Q3 + Q4);
-
-                const Q5 = D;
-                const Q6 = (1 + 2 * T1 + C1) * Math.pow(D, 3) / 6;
-                const Q7 = (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * e2 + 24 * T1 * T1) * Math.pow(D, 5) / 120;
-                const lonRad = lon0 + (Q5 - Q6 + Q7) / Math.cos(fp);
-
-                return {
-                    lat: latRad * 180 / Math.PI,
-                    lng: lonRad * 180 / Math.PI
-                };
-            }
-
-            function parseAnyTaiwanCoord(raw) {
-                const nums = String(raw || '').match(/-?\d+(?:\.\d+)?/g);
-                if (!nums || nums.length < 2) return null;
-                let a = parseFloat(nums[0]);
-                let b = parseFloat(nums[1]);
-                if (!isFinite(a) || !isFinite(b)) return null;
-
-                // 判斷是否為 WGS84 經緯度（台灣約 lat 21~26, lng 118~123）
-                if (a >= 20 && a <= 27 && b >= 117 && b <= 125) {
-                    return { lat: a, lng: b, kind: 'WGS84 經緯度（緯度, 經度）' };
-                }
-                if (b >= 20 && b <= 27 && a >= 117 && a <= 125) {
-                    return { lat: b, lng: a, kind: 'WGS84 經緯度（已自動對調順序）' };
-                }
-
-                // 判斷是否為 TWD97 TM2 121°E（台灣本島約 X: 140000~380000, Y: 2400000~2850000）
-                if (a >= 100000 && a <= 450000 && b >= 2300000 && b <= 2900000) {
-                    const ll = twd97ToWgs84(a, b);
-                    return { lat: ll.lat, lng: ll.lng, kind: 'TWD97 TM2 (X, Y) → 已換算 WGS84' };
-                }
-                if (b >= 100000 && b <= 450000 && a >= 2300000 && a <= 2900000) {
-                    const ll = twd97ToWgs84(b, a);
-                    return { lat: ll.lat, lng: ll.lng, kind: 'TWD97 TM2 (Y, X) → 已自動對調並換算 WGS84' };
-                }
-                return null;
-            }
-
-            function ensureCoordNavModal() {
-                if (document.getElementById('coordNavModal')) return;
-                const overlay = document.createElement('div');
-                overlay.id = 'coordNavModal';
-                overlay.style.cssText = 'display:none; position:fixed; inset:0; background:rgba(15,23,42,0.58); z-index:10080; align-items:center; justify-content:center; padding:16px;';
-                overlay.onclick = function (e) { if (e.target === overlay) window.closeCoordNavModal(); };
-                overlay.innerHTML =
-                    '<div style="background:#fff; border-radius:14px; width:500px; max-width:96vw; box-shadow:0 22px 45px rgba(0,0,0,0.3); overflow:hidden;">' +
-                        '<div style="padding:14px 18px; background:linear-gradient(135deg,#0284c7,#0d9488); color:#fff; display:flex; justify-content:space-between; align-items:center;">' +
-                            '<div><div style="font-weight:800; font-size:1rem;">🧭 座標轉 Google 導航</div><div style="font-size:0.75rem; opacity:0.92;">貼上 WGS84 經緯度或 TWD97 (X, Y) 自動換算並一鍵導航</div></div>' +
-                            '<button type="button" onclick="closeCoordNavModal()" style="border:none; background:rgba(255,255,255,0.22); color:#fff; font-size:16px; border-radius:6px; cursor:pointer; padding:4px 10px;">✕</button>' +
-                        '</div>' +
-                        '<div style="padding:16px 18px; display:flex; flex-direction:column; gap:12px;">' +
-                            '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:#f0fdfa; border:1px solid #99f6e4; border-radius:9px; padding:9px 12px; font-size:0.82rem; color:#115e59;">' +
-                                '<span><strong>步驟 1：</strong>先去圖資服務雲查地號座標</span>' +
-                                '<a href="https://maps.nlsc.gov.tw/" target="_blank" rel="noopener noreferrer" style="background:#0d9488; color:#fff; text-decoration:none; font-weight:700; padding:5px 11px; border-radius:7px; font-size:0.8rem;">🗺️ 開啟圖資服務雲 ↗</a>' +
-                            '</div>' +
-                            '<div>' +
-                                '<label style="display:block; font-size:0.84rem; font-weight:700; color:#0f172a; margin-bottom:5px;">步驟 2：貼上座標（自動辨識格式與順序）</label>' +
-                                '<input id="coordNavInput" type="text" placeholder="例：23.1003, 121.3792 或 TWD97：288842, 2555512" oninput="updateCoordNavPreview()" style="width:100%; padding:9px 12px; border:1.5px solid #38bdf8; border-radius:8px; font-size:0.95rem; font-weight:600; outline:none;">' +
-                                '<div id="coordNavResult" style="margin-top:8px; font-size:0.82rem; color:#64748b; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 11px;">請貼上座標，系統會立即判斷並換算為 Google Maps 經緯度。</div>' +
-                            '</div>' +
-                            '<div style="display:flex; gap:6px;">' +
-                                '<button type="button" id="cnMode_driving" onclick="setCoordNavMode(\'driving\')" style="flex:1; padding:7px 8px; border-radius:8px; font-size:0.84rem; font-weight:700; border:1.5px solid #0284c7; background:#0284c7; color:#fff; cursor:pointer;">🚗 開車</button>' +
-                                '<button type="button" id="cnMode_two-wheeler" onclick="setCoordNavMode(\'two-wheeler\')" style="flex:1; padding:7px 8px; border-radius:8px; font-size:0.84rem; font-weight:700; border:1.5px solid #cbd5e1; background:#fff; color:#334155; cursor:pointer;">🛵 機車</button>' +
-                                '<button type="button" id="cnMode_walking" onclick="setCoordNavMode(\'walking\')" style="flex:1; padding:7px 8px; border-radius:8px; font-size:0.84rem; font-weight:700; border:1.5px solid #cbd5e1; background:#fff; color:#334155; cursor:pointer;">🚶 步行</button>' +
-                            '</div>' +
-                            '<div style="display:flex; gap:8px;">' +
-                                '<button type="button" onclick="launchGoogleMapsNav()" style="flex:1; padding:10px 14px; border:none; border-radius:9px; background:linear-gradient(135deg,#0284c7,#0369a1); color:#fff; font-weight:800; font-size:0.92rem; cursor:pointer;">📍 開啟 Google Maps 導航 ↗</button>' +
-                                '<button type="button" onclick="copyConvertedCoord()" style="padding:10px 13px; border:1.5px solid #cbd5e1; border-radius:9px; background:#f8fafc; color:#334155; font-weight:700; font-size:0.84rem; cursor:pointer;">複製經緯度</button>' +
-                            '</div>' +
-                            '<div style="font-size:0.74rem; color:#64748b; line-height:1.45;">※ 提醒：TWD97 轉換採用臺灣本島 121°E 中央經線公式；導航僅供前往土地附近參考，界址仍以實際複丈成果為準。</div>' +
-                        '</div>' +
-                    '</div>';
-                document.body.appendChild(overlay);
-            }
-
-            window.openCoordNavModal = function () {
-                ensureCoordNavModal();
-                const m = document.getElementById('coordNavModal');
-                if (m) m.style.display = 'flex';
-                const inp = document.getElementById('coordNavInput');
-                if (inp) setTimeout(function () { inp.focus(); }, 40);
-            };
-
-            window.closeCoordNavModal = function () {
-                const m = document.getElementById('coordNavModal');
-                if (m) m.style.display = 'none';
-            };
-
-            window.setCoordNavMode = function (mode) {
-                coordNavMode = mode;
-                ['driving', 'two-wheeler', 'walking'].forEach(function (k) {
-                    const b = document.getElementById('cnMode_' + k);
-                    if (!b) return;
-                    const act = k === mode;
-                    b.style.background = act ? '#0284c7' : '#ffffff';
-                    b.style.color = act ? '#ffffff' : '#334155';
-                    b.style.borderColor = act ? '#0284c7' : '#cbd5e1';
-                });
-            };
-
-            window.updateCoordNavPreview = function () {
-                const inp = document.getElementById('coordNavInput');
-                const box = document.getElementById('coordNavResult');
-                if (!box || !inp) return;
-                const raw = inp.value.trim();
-                if (!raw) {
-                    lastConvertedLatLng = null;
-                    box.style.background = '#f8fafc';
-                    box.style.borderColor = '#e2e8f0';
-                    box.style.color = '#64748b';
-                    box.innerHTML = '請貼上座標，系統會立即判斷並換算為 Google Maps 經緯度。';
-                    return;
-                }
-                const parsed = parseAnyTaiwanCoord(raw);
-                if (!parsed) {
-                    lastConvertedLatLng = null;
-                    box.style.background = '#fef2f2';
-                    box.style.borderColor = '#fca5a5';
-                    box.style.color = '#b91c1c';
-                    box.innerHTML = '⚠️ 無法辨識這組座標，請確認是否為臺灣範圍的 <strong>WGS84 經緯度</strong> 或 <strong>TWD97 (X, Y)</strong>。';
-                    return;
-                }
-                lastConvertedLatLng = parsed;
-                const llStr = parsed.lat.toFixed(6) + ', ' + parsed.lng.toFixed(6);
-                box.style.background = '#f0fdf4';
-                box.style.borderColor = '#86efac';
-                box.style.color = '#166534';
-                box.innerHTML = '✅ <strong>' + parsed.kind + '</strong><br>WGS84 經緯度：<code style="font-size:0.92rem; font-weight:800;">' + llStr + '</code>';
-            };
-
-            window.launchGoogleMapsNav = function () {
-                if (!lastConvertedLatLng) {
-                    alert('請先貼上有效的座標（WGS84 經緯度或 TWD97 X, Y）！');
-                    return;
-                }
-                const dest = lastConvertedLatLng.lat.toFixed(6) + ',' + lastConvertedLatLng.lng.toFixed(6);
-                const url = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(dest) + '&travelmode=' + encodeURIComponent(coordNavMode);
-                window.open(url, '_blank', 'noopener,noreferrer');
-            };
-
-            window.copyConvertedCoord = function () {
-                if (!lastConvertedLatLng) return;
-                const llStr = lastConvertedLatLng.lat.toFixed(6) + ', ' + lastConvertedLatLng.lng.toFixed(6);
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(llStr);
-                }
-                const box = document.getElementById('coordNavResult');
-                if (box) box.innerHTML += '　<span style="color:#0284c7; font-weight:700;">（已複製）</span>';
             };
         })();
     </script>
