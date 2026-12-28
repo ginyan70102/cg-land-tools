@@ -1040,6 +1040,20 @@
                                 <div class="mini-tool-sub" style="line-height:1.45;">進入地圖 → 定位查詢 → 輸入目標資訊後點選定位 → 在查詢結果目標上按右鍵後即有 Google 導航功能可供選取</div>
                             </div>
                         </a>
+                        <button type="button" class="mini-tool-btn" onclick="openUnitConvModal()" style="border-color:#fde68a; background:linear-gradient(135deg,#fffbeb,#fef3c7);">
+                            <div class="mini-tool-icon">📐</div>
+                            <div>
+                                <div class="mini-tool-name">面積／台尺·間換算</div>
+                                <div class="mini-tool-sub">㎡・坪・分・甲・持分・台尺・間・公分</div>
+                            </div>
+                        </button>
+                        <button type="button" class="mini-tool-btn" onclick="openMoneyUpperModal()" style="border-color:#bbf7d0; background:linear-gradient(135deg,#f0fdf4,#dcfce7);">
+                            <div class="mini-tool-icon">💰</div>
+                            <div>
+                                <div class="mini-tool-name">金額轉中文大寫</div>
+                                <div class="mini-tool-sub">公文／收據專用國字大寫一鍵複製</div>
+                            </div>
+                        </button>
                         <div class="mini-tool-slot">＋ 預留欄位（日後新增小工具／網頁）</div>
                     </div>
                 </div>
@@ -1091,7 +1105,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-28-r41';
+        const SITE_UPDATED = '2026-12-28-r42';
 
         const TOOLS = {
             travel: {
@@ -1590,6 +1604,276 @@
                 } else {
                     out.select();
                     document.execCommand('copy');
+                }
+            };
+
+            // =========================================================================
+            // 📐 土地面積／持分／傳統長度（台尺・間・公分）即時換算器
+            // =========================================================================
+            const M2_PER_PING = 400 / 121;           // 法定精確：1 坪 = 36 平方台尺 = 400/121 ㎡
+            const M2_PER_FEN  = M2_PER_PING * 293.4; // 1 分 = 293.4 坪
+            const M2_PER_JIA  = M2_PER_PING * 2934;  // 1 甲 = 2934 坪
+            const CM_PER_CHI  = 100 / 33;            // 1 台尺 = 100/33 cm ≈ 30.303 cm
+            let unitConvTab = 'area';
+
+            function fmtNum(v, maxDec) {
+                if (!isFinite(v)) return '';
+                const d = (typeof maxDec === 'number') ? maxDec : 4;
+                return Number(v.toFixed(d)).toString();
+            }
+
+            function ensureUnitConvModal() {
+                if (document.getElementById('unitConvModal')) return;
+                const overlay = document.createElement('div');
+                overlay.id = 'unitConvModal';
+                overlay.style.cssText = 'display:none; position:fixed; inset:0; background:rgba(15,23,42,0.58); z-index:10085; align-items:center; justify-content:center; padding:16px;';
+                overlay.onclick = function (e) { if (e.target === overlay) window.closeUnitConvModal(); };
+                const rowStyle = 'display:flex; align-items:center; gap:8px; margin-bottom:8px;';
+                const lblStyle = 'width:108px; font-size:0.86rem; font-weight:700; color:#334155; flex-shrink:0;';
+                const inpStyle = 'flex:1; padding:7px 10px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:0.95rem; font-weight:700; color:#0f172a; outline:none;';
+                overlay.innerHTML =
+                    '<div style="background:#fff; border-radius:14px; width:500px; max-width:96vw; max-height:88vh; display:flex; flex-direction:column; box-shadow:0 22px 45px rgba(0,0,0,0.3); overflow:hidden;">' +
+                        '<div style="padding:14px 18px; background:linear-gradient(135deg,#d97706,#f59e0b); color:#fff; display:flex; justify-content:space-between; align-items:center;">' +
+                            '<div><div style="font-weight:800; font-size:1rem;">📐 土地面積／持分／長度換算器</div><div style="font-size:0.75rem; opacity:0.95;">輸入任一欄位，其他單位立即自動換算</div></div>' +
+                            '<button type="button" onclick="closeUnitConvModal()" style="border:none; background:rgba(255,255,255,0.25); color:#fff; font-size:16px; border-radius:6px; cursor:pointer; padding:4px 10px;">✕</button>' +
+                        '</div>' +
+                        '<div style="padding:10px 14px; border-bottom:1px solid #e2e8f0; background:#f8fafc; display:flex; gap:6px;">' +
+                            '<button type="button" id="ucTab_area" onclick="switchUnitConvTab(\'area\')" style="flex:1; padding:7px 6px; border-radius:8px; font-size:0.82rem; font-weight:800; border:1.5px solid #d97706; background:#d97706; color:#fff; cursor:pointer;">土地面積</button>' +
+                            '<button type="button" id="ucTab_len" onclick="switchUnitConvTab(\'len\')" style="flex:1; padding:7px 6px; border-radius:8px; font-size:0.82rem; font-weight:800; border:1.5px solid #cbd5e1; background:#fff; color:#334155; cursor:pointer;">台尺・間・公分</button>' +
+                            '<button type="button" id="ucTab_share" onclick="switchUnitConvTab(\'share\')" style="flex:1; padding:7px 6px; border-radius:8px; font-size:0.82rem; font-weight:800; border:1.5px solid #cbd5e1; background:#fff; color:#334155; cursor:pointer;">持分面積試算</button>' +
+                        '</div>' +
+                        '<div style="padding:16px 18px; overflow-y:auto;">' +
+                            // Tab 1: Area
+                            '<div id="ucPane_area">' +
+                                '<div style="' + rowStyle + '"><label style="' + lblStyle + '">平方公尺 (㎡)</label><input id="ua_m2" type="number" step="any" placeholder="0" oninput="convAreaFrom(\'m2\', this.value)" style="' + inpStyle + '"></div>' +
+                                '<div style="' + rowStyle + '"><label style="' + lblStyle + '">坪</label><input id="ua_ping" type="number" step="any" placeholder="0" oninput="convAreaFrom(\'ping\', this.value)" style="' + inpStyle + '"></div>' +
+                                '<div style="' + rowStyle + '"><label style="' + lblStyle + '">分</label><input id="ua_fen" type="number" step="any" placeholder="0" oninput="convAreaFrom(\'fen\', this.value)" style="' + inpStyle + '"></div>' +
+                                '<div style="' + rowStyle + '"><label style="' + lblStyle + '">甲</label><input id="ua_jia" type="number" step="any" placeholder="0" oninput="convAreaFrom(\'jia\', this.value)" style="' + inpStyle + '"></div>' +
+                                '<div style="' + rowStyle + '"><label style="' + lblStyle + '">公頃 (ha)</label><input id="ua_ha" type="number" step="any" placeholder="0" oninput="convAreaFrom(\'ha\', this.value)" style="' + inpStyle + '"></div>' +
+                                '<div style="' + rowStyle + '"><label style="' + lblStyle + '">公畝 (a)</label><input id="ua_are" type="number" step="any" placeholder="0" oninput="convAreaFrom(\'are\', this.value)" style="' + inpStyle + '"></div>' +
+                                '<div style="margin-top:8px; font-size:0.75rem; color:#64748b; line-height:1.45;">※ 依標準換算：1 坪 = 400/121 ㎡（≈ 3.3058 ㎡）、1 分 = 293.4 坪、1 甲 = 2,934 坪。</div>' +
+                            '</div>' +
+                            // Tab 2: Length (台尺 / 台寸 / 台分 / 間 / 丈 / 公尺 / 公分)
+                            '<div id="ucPane_len" style="display:none;">' +
+                                '<div style="' + rowStyle + '"><label style="' + lblStyle + '">公分 (cm)</label><input id="ul_cm" type="number" step="any" placeholder="0" oninput="convLenFrom(\'cm\', this.value)" style="' + inpStyle + '"></div>' +
+                                '<div style="' + rowStyle + '"><label style="' + lblStyle + '">公尺 (m)</label><input id="ul_m" type="number" step="any" placeholder="0" oninput="convLenFrom(\'m\', this.value)" style="' + inpStyle + '"></div>' +
+                                '<div style="' + rowStyle + '"><label style="' + lblStyle + '">台尺 (尺)</label><input id="ul_chi" type="number" step="any" placeholder="0" oninput="convLenFrom(\'chi\', this.value)" style="' + inpStyle + '"></div>' +
+                                '<div style="' + rowStyle + '"><label style="' + lblStyle + '">台寸 (寸)</label><input id="ul_cun" type="number" step="any" placeholder="0" oninput="convLenFrom(\'cun\', this.value)" style="' + inpStyle + '"></div>' +
+                                '<div style="' + rowStyle + '"><label style="' + lblStyle + '">台分 (分)</label><input id="ul_fen" type="number" step="any" placeholder="0" oninput="convLenFrom(\'fen\', this.value)" style="' + inpStyle + '"></div>' +
+                                '<div style="' + rowStyle + '"><label style="' + lblStyle + '">間 (6台尺)</label><input id="ul_jian" type="number" step="any" placeholder="0" oninput="convLenFrom(\'jian\', this.value)" style="' + inpStyle + '"></div>' +
+                                '<div style="' + rowStyle + '"><label style="' + lblStyle + '">丈 (10台尺)</label><input id="ul_zhang" type="number" step="any" placeholder="0" oninput="convLenFrom(\'zhang\', this.value)" style="' + inpStyle + '"></div>' +
+                                '<div style="margin-top:8px; font-size:0.75rem; color:#64748b; line-height:1.45;">※ 1 台尺 ≈ 30.303 cm｜1 間 = 6 台尺 ≈ 181.818 cm｜1 丈 = 10 台尺 ≈ 303.030 cm｜1 台寸 ≈ 3.030 cm。</div>' +
+                            '</div>' +
+                            // Tab 3: Share calculator
+                            '<div id="ucPane_share" style="display:none;">' +
+                                '<div style="' + rowStyle + '"><label style="' + lblStyle + '">總面積 (㎡)</label><input id="us_total" type="number" step="any" placeholder="例：350.5" oninput="calcLandShare()" style="' + inpStyle + '"></div>' +
+                                '<div style="' + rowStyle + '"><label style="' + lblStyle + '">持分（分子/分母）</label>' +
+                                    '<input id="us_num" type="number" step="any" placeholder="分子" value="1" oninput="calcLandShare()" style="width:95px; padding:7px 9px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:0.95rem; font-weight:700;">' +
+                                    '<span style="font-weight:800; color:#64748b;">／</span>' +
+                                    '<input id="us_den" type="number" step="any" placeholder="分母" value="1" oninput="calcLandShare()" style="flex:1; padding:7px 9px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:0.95rem; font-weight:700;">' +
+                                '</div>' +
+                                '<div id="us_result" style="margin-top:10px; padding:12px 14px; background:#fffbeb; border:1.5px solid #fcd34d; border-radius:10px; font-size:0.9rem; color:#78350f; line-height:1.7;">請輸入總面積與持分比例，立即試算持有面積。</div>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>';
+                document.body.appendChild(overlay);
+            }
+
+            window.openUnitConvModal = function () {
+                ensureUnitConvModal();
+                const m = document.getElementById('unitConvModal');
+                if (m) m.style.display = 'flex';
+            };
+            window.closeUnitConvModal = function () {
+                const m = document.getElementById('unitConvModal');
+                if (m) m.style.display = 'none';
+            };
+            window.switchUnitConvTab = function (tab) {
+                unitConvTab = tab;
+                ['area', 'len', 'share'].forEach(function (k) {
+                    const p = document.getElementById('ucPane_' + k);
+                    const b = document.getElementById('ucTab_' + k);
+                    if (p) p.style.display = (k === tab) ? 'block' : 'none';
+                    if (b) {
+                        const act = k === tab;
+                        b.style.background = act ? '#d97706' : '#ffffff';
+                        b.style.color = act ? '#ffffff' : '#334155';
+                        b.style.borderColor = act ? '#d97706' : '#cbd5e1';
+                    }
+                });
+            };
+            window.convAreaFrom = function (unit, raw) {
+                const v = parseFloat(raw);
+                const ids = ['m2', 'ping', 'fen', 'jia', 'ha', 'are'];
+                if (raw === '' || !isFinite(v)) {
+                    ids.forEach(function (k) { if (k !== unit) { const el = document.getElementById('ua_' + k); if (el) el.value = ''; } });
+                    return;
+                }
+                let m2 = v;
+                if (unit === 'ping') m2 = v * M2_PER_PING;
+                else if (unit === 'fen') m2 = v * M2_PER_FEN;
+                else if (unit === 'jia') m2 = v * M2_PER_JIA;
+                else if (unit === 'ha') m2 = v * 10000;
+                else if (unit === 'are') m2 = v * 100;
+                const map = { m2: m2, ping: m2 / M2_PER_PING, fen: m2 / M2_PER_FEN, jia: m2 / M2_PER_JIA, ha: m2 / 10000, are: m2 / 100 };
+                ids.forEach(function (k) { if (k !== unit) { const el = document.getElementById('ua_' + k); if (el) el.value = fmtNum(map[k], 4); } });
+            };
+            window.convLenFrom = function (unit, raw) {
+                const v = parseFloat(raw);
+                const ids = ['cm', 'm', 'chi', 'cun', 'fen', 'jian', 'zhang'];
+                if (raw === '' || !isFinite(v)) {
+                    ids.forEach(function (k) { if (k !== unit) { const el = document.getElementById('ul_' + k); if (el) el.value = ''; } });
+                    return;
+                }
+                let cm = v;
+                if (unit === 'm') cm = v * 100;
+                else if (unit === 'chi') cm = v * CM_PER_CHI;
+                else if (unit === 'cun') cm = v * CM_PER_CHI / 10;
+                else if (unit === 'fen') cm = v * CM_PER_CHI / 100;
+                else if (unit === 'jian') cm = v * CM_PER_CHI * 6;
+                else if (unit === 'zhang') cm = v * CM_PER_CHI * 10;
+                const map = { cm: cm, m: cm / 100, chi: cm / CM_PER_CHI, cun: (cm / CM_PER_CHI) * 10, fen: (cm / CM_PER_CHI) * 100, jian: (cm / CM_PER_CHI) / 6, zhang: (cm / CM_PER_CHI) / 10 };
+                ids.forEach(function (k) { if (k !== unit) { const el = document.getElementById('ul_' + k); if (el) el.value = fmtNum(map[k], 4); } });
+            };
+            window.calcLandShare = function () {
+                const t = parseFloat((document.getElementById('us_total') || {}).value);
+                const n = parseFloat((document.getElementById('us_num') || {}).value);
+                const d = parseFloat((document.getElementById('us_den') || {}).value);
+                const box = document.getElementById('us_result');
+                if (!box) return;
+                if (!isFinite(t) || !isFinite(n) || !isFinite(d) || d <= 0) {
+                    box.innerHTML = '請輸入有效的總面積與持分（分母須大於 0）。';
+                    return;
+                }
+                const ownM2 = t * n / d;
+                box.innerHTML =
+                    '<div>持有比例：<strong>' + fmtNum((n / d) * 100, 4) + '%</strong></div>' +
+                    '<div>平方公尺：<strong>' + fmtNum(ownM2, 4) + ' ㎡</strong></div>' +
+                    '<div>坪數：<strong>' + fmtNum(ownM2 / M2_PER_PING, 4) + ' 坪</strong></div>' +
+                    '<div>分／甲：<strong>' + fmtNum(ownM2 / M2_PER_FEN, 4) + ' 分</strong>　／　<strong>' + fmtNum(ownM2 / M2_PER_JIA, 5) + ' 甲</strong></div>' +
+                    '<div>公頃：<strong>' + fmtNum(ownM2 / 10000, 6) + ' ha</strong></div>';
+            };
+
+            // =========================================================================
+            // 💰 數字轉中文大寫金額（公文／收據專用）
+            // =========================================================================
+            function numberToChineseUpper(numStr) {
+                const clean = String(numStr || '').replace(/,/g, '').trim();
+                if (!clean || isNaN(Number(clean))) return '';
+                let num = Number(clean);
+                if (!isFinite(num)) return '';
+                const neg = num < 0;
+                num = Math.abs(num);
+                const digits = ['零', '壹', '貳', '參', '肆', '伍', '陸', '柒', '捌', '玖'];
+                const radices = ['', '拾', '佰', '仟'];
+                const bigRadices = ['', '萬', '億', '兆'];
+
+                const parts = num.toFixed(2).split('.');
+                const intStr = parts[0];
+                const decStr = parts[1];
+                let result = '';
+
+                if (Number(intStr) > 0) {
+                    let zeroCount = 0;
+                    const len = intStr.length;
+                    for (let i = 0; i < len; i++) {
+                        const p = len - i - 1;
+                        const d = parseInt(intStr[i], 10);
+                        const q = Math.floor(p / 4);
+                        const m = p % 4;
+                        if (d === 0) {
+                            zeroCount++;
+                        } else {
+                            if (zeroCount > 0) result += digits[0];
+                            zeroCount = 0;
+                            result += digits[d] + radices[m];
+                        }
+                        if (m === 0 && zeroCount < 4) {
+                            result += bigRadices[q];
+                        }
+                    }
+                    result += '元';
+                }
+
+                const jiao = parseInt(decStr[0], 10);
+                const fen = parseInt(decStr[1], 10);
+                if (jiao === 0 && fen === 0) {
+                    result = result ? (result + '整') : '零元整';
+                } else {
+                    if (jiao > 0) result += digits[jiao] + '角';
+                    else if (result) result += '零';
+                    if (fen > 0) result += digits[fen] + '分';
+                }
+                return (neg ? '負' : '') + result;
+            }
+
+            function ensureMoneyUpperModal() {
+                if (document.getElementById('moneyUpperModal')) return;
+                const overlay = document.createElement('div');
+                overlay.id = 'moneyUpperModal';
+                overlay.style.cssText = 'display:none; position:fixed; inset:0; background:rgba(15,23,42,0.58); z-index:10090; align-items:center; justify-content:center; padding:16px;';
+                overlay.onclick = function (e) { if (e.target === overlay) window.closeMoneyUpperModal(); };
+                overlay.innerHTML =
+                    '<div style="background:#fff; border-radius:14px; width:480px; max-width:96vw; box-shadow:0 22px 45px rgba(0,0,0,0.3); overflow:hidden;">' +
+                        '<div style="padding:14px 18px; background:linear-gradient(135deg,#15803d,#16a34a); color:#fff; display:flex; justify-content:space-between; align-items:center;">' +
+                            '<div><div style="font-weight:800; font-size:1rem;">💰 金額轉中文大寫</div><div style="font-size:0.75rem; opacity:0.92;">公文・收據・領據專用國字大寫一鍵複製</div></div>' +
+                            '<button type="button" onclick="closeMoneyUpperModal()" style="border:none; background:rgba(255,255,255,0.22); color:#fff; font-size:16px; border-radius:6px; cursor:pointer; padding:4px 10px;">✕</button>' +
+                        '</div>' +
+                        '<div style="padding:16px 18px; display:flex; flex-direction:column; gap:12px;">' +
+                            '<div>' +
+                                '<label style="display:block; font-size:0.84rem; font-weight:700; color:#334155; margin-bottom:5px;">輸入數字金額：</label>' +
+                                '<input id="muInput" type="text" placeholder="例：12580" oninput="updateMoneyUpper()" style="width:100%; padding:9px 12px; border:1.5px solid #22c55e; border-radius:8px; font-size:1.15rem; font-weight:800; outline:none;">' +
+                            '</div>' +
+                            '<div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:10px; padding:12px 14px;">' +
+                                '<div style="font-size:0.76rem; color:#15803d; font-weight:700; margin-bottom:4px;">中文大寫結果：</div>' +
+                                '<div id="muOutput" style="font-size:1.25rem; font-weight:800; color:#14532d; word-break:break-all; min-height:28px;">—</div>' +
+                                '<div id="muComma" style="font-size:0.8rem; color:#64748b; margin-top:4px;"></div>' +
+                            '</div>' +
+                            '<div style="display:flex; gap:8px;">' +
+                                '<button type="button" id="muCopyBtn" onclick="copyMoneyUpper()" style="flex:1; padding:9px 14px; border:none; border-radius:8px; background:#16a34a; color:#fff; font-weight:800; font-size:0.9rem; cursor:pointer;">📋 複製大寫金額</button>' +
+                                '<button type="button" onclick="document.getElementById(\'muInput\').value=\'\'; updateMoneyUpper();" style="padding:9px 13px; border:1px solid #cbd5e1; border-radius:8px; background:#f8fafc; color:#475569; font-weight:700; font-size:0.84rem; cursor:pointer;">清除</button>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>';
+                document.body.appendChild(overlay);
+            }
+
+            window.openMoneyUpperModal = function () {
+                ensureMoneyUpperModal();
+                const m = document.getElementById('moneyUpperModal');
+                if (m) m.style.display = 'flex';
+                const inp = document.getElementById('muInput');
+                if (inp) setTimeout(function () { inp.focus(); }, 40);
+            };
+            window.closeMoneyUpperModal = function () {
+                const m = document.getElementById('moneyUpperModal');
+                if (m) m.style.display = 'none';
+            };
+            window.updateMoneyUpper = function () {
+                const inp = document.getElementById('muInput');
+                const out = document.getElementById('muOutput');
+                const cm = document.getElementById('muComma');
+                if (!inp || !out) return;
+                const raw = inp.value.replace(/,/g, '').trim();
+                if (!raw) {
+                    out.textContent = '—';
+                    if (cm) cm.textContent = '';
+                    return;
+                }
+                const res = numberToChineseUpper(raw);
+                out.textContent = res || '請輸入有效數字';
+                if (cm) cm.textContent = res ? ('千分位格式：NT$ ' + Number(raw).toLocaleString('en-US')) : '';
+            };
+            window.copyMoneyUpper = function () {
+                const out = document.getElementById('muOutput');
+                const btn = document.getElementById('muCopyBtn');
+                if (!out || !out.textContent || out.textContent === '—' || out.textContent === '請輸入有效數字') return;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(out.textContent);
+                }
+                if (btn) {
+                    btn.textContent = '✅ 已複製！';
+                    setTimeout(function () { btn.textContent = '📋 複製大寫金額'; }, 1200);
                 }
             };
         })();
