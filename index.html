@@ -1144,6 +1144,13 @@
                                 <div class="mini-tool-sub">公文／收據專用國字大寫一鍵複製</div>
                             </div>
                         </button>
+                        <button type="button" class="mini-tool-btn" onclick="openCadastralErrModal()" style="border-color:#fecaca; background:linear-gradient(135deg,#fff1f2,#ffe4e6);">
+                            <div class="mini-tool-icon">📏</div>
+                            <div>
+                                <div class="mini-tool-name">圖解區容許誤差計算</div>
+                                <div class="mini-tool-sub">1/500・600・1000・1200・3000</div>
+                            </div>
+                        </button>
                         <div class="mini-tool-slot">＋ 預留欄位（日後新增小工具／網頁）</div>
                     </div>
                 </div>
@@ -1195,7 +1202,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-28-r44';
+        const SITE_UPDATED = '2026-12-28-r45';
 
         const TOOLS = {
             travel: {
@@ -1965,6 +1972,134 @@
                     btn.textContent = '✅ 已複製！';
                     setTimeout(function () { btn.textContent = '📋 複製大寫金額'; }, 1200);
                 }
+            };
+
+            // =========================================================================
+            // 📏 圖解區土地面積容許誤差計算（地籍測量實施規則第 243 條第 1 款）
+            // 注意：係數後為「四次方根 ⁴√F」，非 √F
+            // =========================================================================
+            const CADASTRAL_SCALES = [
+                { scale: '1 / 500',  a: 0.10, b: 0.02, formula: '(0.10 + 0.02 × ⁴√F) × √F' },
+                { scale: '1 / 600',  a: 0.10, b: 0.04, formula: '(0.10 + 0.04 × ⁴√F) × √F' },
+                { scale: '1 / 1000', a: 0.10, b: 0.04, formula: '(0.10 + 0.04 × ⁴√F) × √F' },
+                { scale: '1 / 1200', a: 0.25, b: 0.07, formula: '(0.25 + 0.07 × ⁴√F) × √F' },
+                { scale: '1 / 3000', a: 0.50, b: 0.14, formula: '(0.50 + 0.14 × ⁴√F) × √F' }
+            ];
+
+            function ensureCadastralErrModal() {
+                if (document.getElementById('cadastralErrModal')) return;
+                const overlay = document.createElement('div');
+                overlay.id = 'cadastralErrModal';
+                overlay.style.cssText = 'display:none; position:fixed; inset:0; background:rgba(15,23,42,0.58); z-index:10095; align-items:center; justify-content:center; padding:16px;';
+                overlay.onclick = function (e) { if (e.target === overlay) window.closeCadastralErrModal(); };
+                overlay.innerHTML =
+                    '<div style="background:#fff; border-radius:14px; width:580px; max-width:96vw; max-height:90vh; display:flex; flex-direction:column; box-shadow:0 22px 45px rgba(0,0,0,0.3); overflow:hidden;">' +
+                        '<div style="padding:14px 18px; background:linear-gradient(135deg,#be123c,#e11d48); color:#fff; display:flex; justify-content:space-between; align-items:center;">' +
+                            '<div><div style="font-weight:800; font-size:1rem;">📏 圖解區土地面積容許誤差計算</div><div style="font-size:0.75rem; opacity:0.93;">依《地籍測量實施規則》第 243 條公式一次列出 5 種比例尺</div></div>' +
+                            '<button type="button" onclick="closeCadastralErrModal()" style="border:none; background:rgba(255,255,255,0.24); color:#fff; font-size:16px; border-radius:6px; cursor:pointer; padding:4px 10px;">✕</button>' +
+                        '</div>' +
+                        '<div style="padding:16px 18px; overflow-y:auto; display:flex; flex-direction:column; gap:12px;">' +
+                            '<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">' +
+                                '<div>' +
+                                    '<label style="display:block; font-size:0.83rem; font-weight:700; color:#334155; margin-bottom:4px;">登記面積 F（㎡）*</label>' +
+                                    '<input id="ceRegArea" type="number" step="any" min="0" placeholder="例：1000" oninput="updateCadastralErrTable()" style="width:100%; padding:8px 11px; border:1.5px solid #fb7185; border-radius:8px; font-size:1rem; font-weight:800; outline:none;">' +
+                                '</div>' +
+                                '<div>' +
+                                    '<label style="display:block; font-size:0.83rem; font-weight:700; color:#334155; margin-bottom:4px;">實測面積（㎡，選填比對）</label>' +
+                                    '<input id="ceMeasArea" type="number" step="any" min="0" placeholder="輸入可自動判定是否超差" oninput="updateCadastralErrTable()" style="width:100%; padding:8px 11px; border:1.5px solid #cbd5e1; border-radius:8px; font-size:1rem; font-weight:700; outline:none;">' +
+                                '</div>' +
+                            '</div>' +
+                            '<div id="ceDiffBanner" style="display:none; padding:7px 11px; border-radius:8px; font-size:0.84rem; font-weight:700; background:#f8fafc; border:1px solid #e2e8f0; color:#334155;"></div>' +
+                            '<div style="overflow-x:auto;">' +
+                                '<table style="width:100%; border-collapse:collapse; font-size:0.85rem;">' +
+                                    '<thead><tr style="background:#fff1f2; color:#881337; text-align:left;">' +
+                                        '<th style="padding:8px 9px; border-bottom:1.5px solid #fecdd3;">比例尺</th>' +
+                                        '<th style="padding:8px 9px; border-bottom:1.5px solid #fecdd3;">法定公式</th>' +
+                                        '<th style="padding:8px 9px; border-bottom:1.5px solid #fecdd3; text-align:right;">容許誤差 (± ㎡)</th>' +
+                                        '<th style="padding:8px 9px; border-bottom:1.5px solid #fecdd3; text-align:right;">容許範圍 (㎡)</th>' +
+                                        '<th style="padding:8px 9px; border-bottom:1.5px solid #fecdd3; text-align:center;">判定</th>' +
+                                    '</tr></thead>' +
+                                    '<tbody id="ceTableBody"></tbody>' +
+                                '</table>' +
+                            '</div>' +
+                            '<div style="font-size:0.75rem; color:#64748b; line-height:1.5; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 11px;">' +
+                                '※ <strong>法規依據：</strong>《地籍測量實施規則》第 243 條第 1 款（F 為一筆土地面積，單位 ㎡，<strong>⁴√F</strong> 為四次方根）。<br>' +
+                                '※ 若差數在容許誤差以下，得按面積比例配賦；若超過容許誤差，應就原測量及計算檢核（或依第 232 條辦理）。' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>';
+                document.body.appendChild(overlay);
+            }
+
+            window.openCadastralErrModal = function () {
+                ensureCadastralErrModal();
+                window.updateCadastralErrTable();
+                const m = document.getElementById('cadastralErrModal');
+                if (m) m.style.display = 'flex';
+                const inp = document.getElementById('ceRegArea');
+                if (inp) setTimeout(function () { inp.focus(); }, 40);
+            };
+            window.closeCadastralErrModal = function () {
+                const m = document.getElementById('cadastralErrModal');
+                if (m) m.style.display = 'none';
+            };
+            window.updateCadastralErrTable = function () {
+                const tbody = document.getElementById('ceTableBody');
+                const banner = document.getElementById('ceDiffBanner');
+                if (!tbody) return;
+                const regVal = parseFloat((document.getElementById('ceRegArea') || {}).value);
+                const measRaw = ((document.getElementById('ceMeasArea') || {}).value || '').trim();
+                const hasMeas = measRaw !== '' && isFinite(parseFloat(measRaw));
+                const measVal = hasMeas ? parseFloat(measRaw) : null;
+
+                if (!isFinite(regVal) || regVal <= 0) {
+                    if (banner) banner.style.display = 'none';
+                    tbody.innerHTML = CADASTRAL_SCALES.map(function (s) {
+                        return '<tr style="border-bottom:1px solid #e2e8f0;">' +
+                            '<td style="padding:8px 9px; font-weight:800; color:#9f1239;">' + s.scale + '</td>' +
+                            '<td style="padding:8px 9px; font-family:monospace; font-size:0.78rem; color:#475569;">' + s.formula + '</td>' +
+                            '<td style="padding:8px 9px; text-align:right; color:#94a3b8;">—</td>' +
+                            '<td style="padding:8px 9px; text-align:right; color:#94a3b8;">—</td>' +
+                            '<td style="padding:8px 9px; text-align:center; color:#94a3b8;">—</td>' +
+                        '</tr>';
+                    }).join('');
+                    return;
+                }
+
+                const sqrtF = Math.sqrt(regVal);
+                const fourthF = Math.pow(regVal, 0.25);
+                const diff = hasMeas ? (measVal - regVal) : null;
+                const absDiff = hasMeas ? Math.abs(diff) : null;
+
+                if (banner) {
+                    if (hasMeas) {
+                        banner.style.display = 'block';
+                        banner.innerHTML = '📐 登記面積 <strong>' + regVal.toFixed(2) + ' ㎡</strong>｜實測面積 <strong>' + measVal.toFixed(2) + ' ㎡</strong>｜差值：<strong>' + (diff >= 0 ? '+' : '') + diff.toFixed(2) + ' ㎡</strong>（絕對值 ' + absDiff.toFixed(2) + ' ㎡）';
+                    } else {
+                        banner.style.display = 'none';
+                    }
+                }
+
+                tbody.innerHTML = CADASTRAL_SCALES.map(function (s) {
+                    const tol = (s.a + s.b * fourthF) * sqrtF;
+                    const minA = Math.max(0, regVal - tol);
+                    const maxA = regVal + tol;
+                    let judgeHtml = '<span style="color:#94a3b8;">—</span>';
+                    if (hasMeas) {
+                        if (absDiff <= tol) {
+                            judgeHtml = '<span style="background:#dcfce7; color:#166534; font-weight:800; font-size:0.76rem; padding:2px 7px; border-radius:999px; white-space:nowrap;">✅ 容許內</span>';
+                        } else {
+                            judgeHtml = '<span style="background:#fee2e2; color:#b91c1c; font-weight:800; font-size:0.76rem; padding:2px 7px; border-radius:999px; white-space:nowrap;">⚠️ 超差</span>';
+                        }
+                    }
+                    return '<tr style="border-bottom:1px solid #e2e8f0;">' +
+                        '<td style="padding:8px 9px; font-weight:800; color:#9f1239; white-space:nowrap;">' + s.scale + '</td>' +
+                        '<td style="padding:8px 9px; font-family:monospace; font-size:0.76rem; color:#475569; white-space:nowrap;">' + s.formula + '</td>' +
+                        '<td style="padding:8px 9px; text-align:right; font-weight:800; color:#0f172a; font-variant-numeric:tabular-nums;">± ' + tol.toFixed(2) + '</td>' +
+                        '<td style="padding:8px 9px; text-align:right; font-size:0.8rem; color:#334155; font-variant-numeric:tabular-nums; white-space:nowrap;">' + minA.toFixed(2) + ' ～ ' + maxA.toFixed(2) + '</td>' +
+                        '<td style="padding:8px 9px; text-align:center;">' + judgeHtml + '</td>' +
+                    '</tr>';
+                }).join('');
             };
         })();
     </script>
