@@ -1291,6 +1291,148 @@
             .cny-sheep-mascot { display: none; }
         }
     </style>
+    <style id="metal-3d-buttons-style">
+        /* 首頁所有可點擊按鈕統一升級：3D 立體凸起＋金屬反射光澤＋按壓回饋 */
+        .open-btn,
+        .card-newtab,
+        .home-bus-tab,
+        .mini-tool-btn,
+        .shortcut-chip,
+        .changelog-box summary,
+        .nav-tab {
+            position: relative;
+            transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease !important;
+        }
+        /* 上方鏡面反光帶 */
+        .open-btn::after,
+        .home-bus-tab::after,
+        .mini-tool-btn::after,
+        .shortcut-chip::after,
+        .nav-tab::after {
+            content: "";
+            position: absolute;
+            top: 1px;
+            left: 3px;
+            right: 3px;
+            height: 44%;
+            border-radius: 999px 999px 60% 60% / 8px 8px 50% 50%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.08) 100%);
+            pointer-events: none;
+        }
+        /* 主工具卡片：藍／青／綠 立體金屬鈕 */
+        .card-travel .open-btn {
+            background: linear-gradient(180deg, #60a5fa 0%, #2563eb 48%, #1d4ed8 100%) !important;
+            border: 1px solid #1e40af !important;
+            box-shadow: 0 4px 0 #1e3a8a, 0 7px 14px rgba(30, 58, 138, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+        }
+        .card-area .open-btn {
+            background: linear-gradient(180deg, #2dd4bf 0%, #0d9488 48%, #0f766e 100%) !important;
+            border: 1px solid #115e59 !important;
+            box-shadow: 0 4px 0 #134e4a, 0 7px 14px rgba(15, 118, 110, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+        }
+        .card-farm .open-btn {
+            background: linear-gradient(180deg, #34d399 0%, #059669 48%, #047857 100%) !important;
+            border: 1px solid #065f46 !important;
+            box-shadow: 0 4px 0 #064e3b, 0 7px 14px rgba(4, 120, 87, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+        }
+        .open-btn:hover { transform: translateY(-2px); filter: brightness(1.07); }
+        .open-btn:active {
+            transform: translateY(3px) !important;
+            box-shadow: 0 1px 0 rgba(15, 23, 42, 0.55), 0 2px 5px rgba(0, 0, 0, 0.25), inset 0 1px 2px rgba(0, 0, 0, 0.25) !important;
+        }
+        /* 「↗ 新分頁」拉絲銀色金屬鈕 */
+        .card-newtab {
+            background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 52%, #cbd5e1 100%) !important;
+            border: 1px solid #94a3b8 !important;
+            color: #1e293b !important;
+            font-weight: 700 !important;
+            box-shadow: 0 3px 0 #64748b, 0 5px 10px rgba(15, 23, 42, 0.16), inset 0 1px 0 #ffffff !important;
+        }
+        .card-newtab:hover { transform: translateY(-2px); filter: brightness(1.04); }
+        .card-newtab:active { transform: translateY(2px); box-shadow: 0 1px 0 #64748b !important; }
+        /* 公車時刻表方向切換鈕 */
+        .home-bus-tab {
+            background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 54%, #cbd5e1 100%) !important;
+            border: 1px solid #94a3b8 !important;
+            color: #1e293b !important;
+            box-shadow: 0 4px 0 #64748b, 0 6px 12px rgba(15, 23, 42, 0.14), inset 0 1px 0 #ffffff !important;
+        }
+        .home-bus-tab:hover { transform: translateY(-2px); filter: brightness(1.04); }
+        .home-bus-tab:active { transform: translateY(3px); box-shadow: 0 1px 0 #64748b !important; }
+        .home-bus-tab.active-td {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 50%, #0369a1 100%) !important;
+            border: 1px solid #075985 !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 0 #0c4a6e, 0 7px 14px rgba(2, 132, 199, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+        .home-bus-tab.active-yl {
+            background: linear-gradient(180deg, #2dd4bf 0%, #0d9488 50%, #0f766e 100%) !important;
+            border: 1px solid #115e59 !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 0 #134e4a, 0 7px 14px rgba(13, 148, 136, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+        /* 常用小工具區：立體珍珠金屬卡片按鍵 */
+        .mini-tool-btn {
+            background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 52%, #dbeafe 100%) !important;
+            border: 1.5px solid #94a3b8 !important;
+            box-shadow: 0 5px 0 #64748b, 0 9px 18px rgba(15, 23, 42, 0.16), inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(255, 255, 255, 0.6) !important;
+            overflow: hidden;
+        }
+        .mini-tool-btn:hover {
+            transform: translateY(-3px) !important;
+            border-color: #d97706 !important;
+            box-shadow: 0 7px 0 #92400e, 0 12px 22px rgba(180, 83, 9, 0.24), inset 0 1px 0 #ffffff !important;
+            filter: brightness(1.03);
+        }
+        .mini-tool-btn:active {
+            transform: translateY(4px) !important;
+            box-shadow: 0 1px 0 #64748b, 0 2px 5px rgba(15, 23, 42, 0.2), inset 0 1px 3px rgba(0, 0, 0, 0.15) !important;
+        }
+        .mini-tool-icon {
+            background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%) !important;
+            border: 1px solid #cbd5e1 !important;
+            box-shadow: 0 2px 0 #94a3b8, inset 0 1px 0 #ffffff !important;
+        }
+        /* 交通查詢捷徑：拉絲香檳銀金屬膠囊鈕 */
+        .shortcut-chip {
+            background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 52%, #e2e8f0 100%) !important;
+            border: 1.5px solid #94a3b8 !important;
+            color: #0f172a !important;
+            font-weight: 800 !important;
+            box-shadow: 0 4px 0 #64748b, 0 6px 12px rgba(15, 23, 42, 0.14), inset 0 1px 0 #ffffff !important;
+            overflow: hidden;
+        }
+        .shortcut-chip:hover {
+            transform: translateY(-2px);
+            border-color: #d97706 !important;
+            color: #92400e !important;
+            box-shadow: 0 5px 0 #b45309, 0 9px 16px rgba(180, 83, 9, 0.22), inset 0 1px 0 #ffffff !important;
+        }
+        .shortcut-chip:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #64748b !important;
+        }
+        /* 頂部導覽頁籤立體金屬邊 */
+        .nav-tab {
+            box-shadow: 0 3px 0 rgba(15, 23, 42, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+            overflow: hidden;
+        }
+        .nav-tab:hover { transform: translateY(-1px); filter: brightness(1.06); }
+        .nav-tab:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(15, 23, 42, 0.45) !important; }
+        /* 更新紀錄折疊列 */
+        .changelog-box summary {
+            background: linear-gradient(180deg, #fffdf9 0%, #f3e8d8 100%) !important;
+            border-radius: 10px;
+            box-shadow: 0 3px 0 #d6b992, inset 0 1px 0 #ffffff !important;
+        }
+        .changelog-box summary:hover { filter: brightness(1.03); }
+        .changelog-box summary:active { transform: translateY(2px); box-shadow: 0 1px 0 #d6b992 !important; }
+    </style>
 </head>
 <body>
     <header class="portal-header">
@@ -1665,7 +1807,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-28-r56';
+        const SITE_UPDATED = '2026-12-28-r57';
 
         const TOOLS = {
             travel: {
