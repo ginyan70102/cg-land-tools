@@ -805,7 +805,9 @@
         .mini-tools-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-            gap: 10px;
+            grid-auto-rows: 1fr;
+            align-items: stretch;
+            gap: 12px;
         }
         .mini-tool-btn {
             display: flex;
@@ -1982,7 +1984,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-28-r60';
+        const SITE_UPDATED = '2026-12-28-r61';
 
         const TOOLS = {
             travel: {
