@@ -1172,8 +1172,35 @@
             0%, 100% { box-shadow: 0 0 0 0 rgba(253, 224, 71, 0.35); }
             50%      { box-shadow: 0 0 14px 3px rgba(253, 224, 71, 0.55); }
         }
+        .cny-sheep-mascot {
+            width: 82px;
+            height: 76px;
+            flex-shrink: 0;
+            filter: drop-shadow(0 6px 12px rgba(69, 10, 10, 0.35));
+            animation: cnySheepBob 2.6s ease-in-out infinite;
+        }
+        @keyframes cnySheepBob {
+            0%, 100% { transform: translateY(0) rotate(-3deg); }
+            50%      { transform: translateY(-7px) rotate(3deg); }
+        }
+        .cny-sheep-corner {
+            position: fixed;
+            bottom: 14px;
+            font-size: 26px;
+            opacity: 0.72;
+            pointer-events: none;
+            z-index: 3;
+            filter: drop-shadow(0 2px 5px rgba(127, 29, 29, 0.2));
+            animation: cnySheepBob 3.2s ease-in-out infinite;
+        }
+        .cny-sheep-corner.left { left: 16px; }
+        .cny-sheep-corner.right { right: 16px; animation-delay: -1.6s; }
+        @media (max-width: 1180px) {
+            .cny-sheep-corner { display: none; }
+        }
         @media (max-width: 720px) {
             .cny-lantern { display: none; }
+            .cny-sheep-mascot { display: none; }
         }
     </style>
 </head>
@@ -1224,13 +1251,15 @@
     <main class="portal-main">
         <!-- 總覽首頁 -->
         <section id="view-home" class="home-view active">
-            <div class="cny-couplet left" aria-hidden="true">祥羊迎春歲歲安</div>
-            <div class="cny-couplet right" aria-hidden="true">業務順遂事事興</div>
+            <div class="cny-couplet left" aria-hidden="true">三羊開泰財源廣</div>
+            <div class="cny-couplet right" aria-hidden="true">得意羊羊事事順</div>
+            <div class="cny-sheep-corner left" aria-hidden="true">🐑🌸</div>
+            <div class="cny-sheep-corner right" aria-hidden="true">🧧🐑</div>
             <div class="home-inner">
                 <!-- 最頂端連假倒數橫條（自動依 calendar.json 計算） -->
                 <div class="holiday-countdown-bar" id="holidayCountdownBar">
                     <div class="hc-left">
-                        <span class="hc-tag">⏳ 連假倒數</span>
+                        <span class="hc-tag">🐑 喜羊羊迎連假</span>
                         <div>
                             <div class="hc-name" id="hcName">讀取官方日曆表中...</div>
                             <div class="hc-range" id="hcRange"></div>
@@ -1276,10 +1305,49 @@
                 <div class="hero">
                     <span class="cny-lantern left" aria-hidden="true">🏮</span>
                     <span class="cny-lantern right" aria-hidden="true">🏮</span>
-                    <div>
-                        <div class="cny-banner-chip">🧧 恭賀新禧・歲次丁未羊年大吉・春節連假 2/4–2/10</div>
-                        <h1>業務輔助工具平台</h1>
-                        <p>個人自製之純前端輔助試算與表單排版工具（<strong>非機關官方系統</strong>）。所有輸入資料僅保留於您個人電腦的瀏覽器中，不會上傳至任何伺服器。</p>
+                    <div style="display:flex; align-items:center; gap:16px;">
+                        <svg class="cny-sheep-mascot" viewBox="0 0 96 90" aria-hidden="true">
+                            <!-- 黃金光環 -->
+                            <circle cx="48" cy="46" r="38" fill="rgba(254,240,138,0.16)" stroke="rgba(253,224,71,0.55)" stroke-width="1.8" stroke-dasharray="5 4"/>
+                            <!-- 蓬鬆羊毛身體 -->
+                            <circle cx="30" cy="52" r="14" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+                            <circle cx="48" cy="58" r="16" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+                            <circle cx="66" cy="52" r="14" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+                            <circle cx="48" cy="45" r="20" fill="#ffffff"/>
+                            <!-- 紅圍巾與金鈴鐺 -->
+                            <path d="M33 56 Q48 64 63 56" fill="none" stroke="#dc2626" stroke-width="6" stroke-linecap="round"/>
+                            <circle cx="48" cy="61" r="4.5" fill="#fbbf24" stroke="#92400e" stroke-width="1.2"/>
+                            <!-- 羊角 -->
+                            <path d="M32 30 C24 22, 22 14, 29 14 C34 14, 36 20, 38 25" fill="#fbbf24" stroke="#92400e" stroke-width="1.5"/>
+                            <path d="M64 30 C72 22, 74 14, 67 14 C62 14, 60 20, 58 25" fill="#fbbf24" stroke="#92400e" stroke-width="1.5"/>
+                            <!-- 羊頭 -->
+                            <circle cx="48" cy="36" r="17" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/>
+                            <!-- 頭頂小卷毛 -->
+                            <circle cx="42" cy="21" r="6" fill="#ffffff"/>
+                            <circle cx="48" cy="19" r="7" fill="#ffffff"/>
+                            <circle cx="54" cy="21" r="6" fill="#ffffff"/>
+                            <!-- 耳朵 -->
+                            <ellipse cx="29" cy="36" rx="6" ry="3.5" transform="rotate(-18 29 36)" fill="#fde68a" stroke="#b45309" stroke-width="1.3"/>
+                            <ellipse cx="67" cy="36" rx="6" ry="3.5" transform="rotate(18 67 36)" fill="#fde68a" stroke="#b45309" stroke-width="1.3"/>
+                            <!-- 笑眼、腮紅、微笑 -->
+                            <circle cx="41.5" cy="35" r="2.2" fill="#451a03"/>
+                            <circle cx="54.5" cy="35" r="2.2" fill="#451a03"/>
+                            <circle cx="42.2" cy="34.2" r="0.8" fill="#ffffff"/>
+                            <circle cx="55.2" cy="34.2" r="0.8" fill="#ffffff"/>
+                            <ellipse cx="36.5" cy="40" rx="3.4" ry="2" fill="#fda4af" opacity="0.85"/>
+                            <ellipse cx="59.5" cy="40" rx="3.4" ry="2" fill="#fda4af" opacity="0.85"/>
+                            <path d="M44.5 42 Q48 46 51.5 42" fill="none" stroke="#92400e" stroke-width="1.6" stroke-linecap="round"/>
+                            <!-- 小腳 -->
+                            <rect x="35" y="70" width="6" height="10" rx="3" fill="#92400e"/>
+                            <rect x="55" y="70" width="6" height="10" rx="3" fill="#92400e"/>
+                            <!-- 額頭小福字金章 -->
+                            <circle cx="48" cy="25" r="3" fill="#ef4444" stroke="#fde047" stroke-width="1"/>
+                        </svg>
+                        <div>
+                            <div class="cny-banner-chip">🐑 2027 歲次丁未・三羊開泰・羊眉吐氣・春節連假 2/4–2/10</div>
+                            <h1>業務輔助工具平台</h1>
+                            <p>個人自製之純前端輔助試算與表單排版工具（<strong>非機關官方系統</strong>）。所有輸入資料僅保留於您個人電腦的瀏覽器中，不會上傳至任何伺服器。</p>
+                        </div>
                     </div>
                     <div class="hero-badges">
                         <span class="badge green" id="lastUpdatedBadge">● 版本：2026-12-21</span>
@@ -1470,7 +1538,7 @@
                         <li><strong>2026-12-22</strong>｜接通 <strong>TDX 官方每日 05:00 自動更新</strong>（全台 244 個臺鐵站、1,552 條票價）；新增 <strong>2026–2027 年自動辦公日曆表</strong>與隔年缺失提醒；完成全站去識別化與搜尋引擎封鎖。</li>
                     </ul>
                 </details>
-                <div class="cny-corner-badge">🧨 2027 歲次丁未・恭賀新禧・春節連假 2/4–2/10・祝大家平安順心、萬事如意 🍊</div>
+                <div class="cny-corner-badge">🐑 2027 歲次丁未羊年・三羊開泰・羊眉吐氣・得意羊羊・春節連假 2/4–2/10・祝大家平安喜樂、大吉大利 🍊</div>
             </div>
         </section>
 
@@ -1485,7 +1553,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-28-r49';
+        const SITE_UPDATED = '2026-12-28-r50';
 
         const TOOLS = {
             travel: {
