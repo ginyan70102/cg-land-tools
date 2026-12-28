@@ -862,6 +862,93 @@
             font-weight: 600;
         }
     </style>
+    <style id="cny-theme-style">
+        /* 2027 歲次丁未・春節限定佈置（元宵後整段移除即可恢復原版） */
+        .home-view {
+            background: radial-gradient(circle at top left, #fff1e6 0%, #fffaf5 45%, #f8fafc 100%);
+        }
+        .hero {
+            position: relative;
+            background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 48%, #dc2626 100%) !important;
+            border: 2px solid #f59e0b !important;
+            box-shadow: 0 12px 30px rgba(153, 27, 27, 0.25) !important;
+            overflow: hidden;
+        }
+        .hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(circle at 12% 20%, rgba(254, 240, 138, 0.22), transparent 36%),
+                radial-gradient(circle at 88% 80%, rgba(251, 191, 36, 0.22), transparent 40%);
+            pointer-events: none;
+        }
+        .hero > * {
+            position: relative;
+            z-index: 1;
+        }
+        .hero h1 {
+            color: #fef3c7 !important;
+            text-shadow: 0 2px 8px rgba(69, 10, 10, 0.45);
+        }
+        .hero p {
+            color: #fee2e2 !important;
+        }
+        .hero .badge {
+            background: rgba(254, 243, 199, 0.16) !important;
+            border-color: rgba(251, 191, 36, 0.55) !important;
+            color: #fef3c7 !important;
+        }
+        .hero .badge.green {
+            background: rgba(245, 158, 11, 0.28) !important;
+            border-color: #fde68a !important;
+            color: #fffbeb !important;
+        }
+        .cny-banner-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+            color: #7c2d12;
+            font-size: 12.5px;
+            font-weight: 800;
+            padding: 4px 12px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            letter-spacing: 0.4px;
+        }
+        .cny-lantern {
+            position: absolute;
+            top: -4px;
+            font-size: 32px;
+            line-height: 1;
+            filter: drop-shadow(0 4px 8px rgba(69, 10, 10, 0.4));
+            transform-origin: top center;
+            animation: cnySway 3.4s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .cny-lantern.left { left: 10px; }
+        .cny-lantern.right { right: 12px; animation-delay: -1.7s; }
+        @keyframes cnySway {
+            0%, 100% { transform: rotate(-6deg); }
+            50%      { transform: rotate(6deg); }
+        }
+        .sync-strip .sync-pill {
+            border-color: #fde68a;
+            background: #fffdf9;
+        }
+        .tool-card {
+            border-color: #f3e8d8;
+        }
+        .tool-card:hover {
+            border-color: #f59e0b;
+        }
+        @media (max-width: 720px) {
+            .cny-lantern { display: none; }
+        }
+    </style>
 </head>
 <body>
     <header class="portal-header">
@@ -906,7 +993,10 @@
         <section id="view-home" class="home-view active">
             <div class="home-inner">
                 <div class="hero">
+                    <span class="cny-lantern left" aria-hidden="true">🏮</span>
+                    <span class="cny-lantern right" aria-hidden="true">🏮</span>
                     <div>
+                        <div class="cny-banner-chip">🧧 恭賀新禧・歲次丁未羊年大吉・春節連假 2/4–2/10</div>
                         <h1>業務輔助工具平台</h1>
                         <p>個人自製之純前端輔助試算與表單排版工具（<strong>非機關官方系統</strong>）。所有輸入資料僅保留於您個人電腦的瀏覽器中，不會上傳至任何伺服器。</p>
                     </div>
@@ -1105,7 +1195,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-28-r43';
+        const SITE_UPDATED = '2026-12-28-r44';
 
         const TOOLS = {
             travel: {
