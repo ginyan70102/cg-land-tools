@@ -1054,27 +1054,110 @@
             opacity: 0.95;
         }
         .hc-center {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            min-width: 170px;
+            min-height: 118px;
+            padding: 8px 18px 4px;
+            background: radial-gradient(circle at 50% 35%, rgba(254, 240, 138, 0.32), rgba(69, 10, 10, 0.55) 75%);
+            border: 2.5px solid #fde047;
+            border-radius: 18px;
+            transform: rotate(-5deg);
+            box-shadow: 0 0 22px rgba(253, 224, 71, 0.6), 0 8px 20px rgba(0, 0, 0, 0.35), inset 0 0 18px rgba(251, 191, 36, 0.3);
+            animation: hcGlowFlash 1.5s ease-in-out infinite;
+            overflow: visible;
+        }
+        .hc-juggle-stage {
+            position: relative;
             display: flex;
             align-items: baseline;
-            gap: 5px;
-            background: rgba(69, 10, 10, 0.35);
-            border: 1.5px solid #fde047;
-            border-radius: 12px;
-            padding: 5px 16px;
-            animation: hcPulse 2.4s ease-in-out infinite;
+            justify-content: center;
+            gap: 6px;
+            animation: hcToss 1.35s cubic-bezier(0.32, 0.04, 0.68, 0.96) infinite;
+            transform-origin: center center;
+            z-index: 2;
+        }
+        .hc-sparkle {
+            position: absolute;
+            font-size: 16px;
+            pointer-events: none;
+            animation: hcSparklePop 1.1s ease-in-out infinite;
+        }
+        .hc-sparkle.s1 { top: -8px; left: -10px; }
+        .hc-sparkle.s2 { top: -10px; right: -10px; animation-delay: -0.55s; }
+        .hc-juggler-svg {
+            width: 58px;
+            height: 46px;
+            margin-top: -2px;
+            overflow: visible;
+        }
+        .hc-arm-left {
+            transform-origin: 24px 19px;
+            animation: hcArmL 1.35s ease-in-out infinite;
+        }
+        .hc-arm-right {
+            transform-origin: 36px 19px;
+            animation: hcArmR 1.35s ease-in-out infinite;
         }
         .hc-num {
-            font-size: 32px;
+            font-size: 54px;
             font-weight: 900;
-            line-height: 1;
-            color: #fef08a;
+            line-height: 0.95;
+            font-style: italic;
+            background: linear-gradient(180deg, #ffffff 0%, #fef08a 38%, #f59e0b 75%, #fde047 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
             font-variant-numeric: tabular-nums;
-            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+            filter: drop-shadow(0 3px 0 #7c2d12) drop-shadow(0 0 12px rgba(254, 240, 138, 0.95));
+            animation: hcNumFlash 0.9s steps(2, start) infinite;
         }
         .hc-unit {
-            font-size: 13px;
-            font-weight: 800;
-            color: #fffbeb;
+            font-size: 15px;
+            font-weight: 900;
+            color: #fef9c3;
+            text-shadow: 0 2px 4px rgba(69, 10, 10, 0.85);
+            transform: rotate(-4deg);
+        }
+        @keyframes hcToss {
+            0%   { transform: translateY(6px)  rotate(-8deg) scale(1.06, 0.92); }
+            18%  { transform: translateY(-22px) rotate(-14deg) scale(0.98, 1.05); }
+            48%  { transform: translateY(-32px) rotate(12deg) scale(1.12); }
+            78%  { transform: translateY(-10px) rotate(-6deg) scale(1.0); }
+            100% { transform: translateY(6px)  rotate(-8deg) scale(1.06, 0.92); }
+        }
+        @keyframes hcArmL {
+            0%, 100% { transform: rotate(22deg); }
+            25%      { transform: rotate(-46deg); }
+            55%      { transform: rotate(-18deg); }
+            85%      { transform: rotate(26deg); }
+        }
+        @keyframes hcArmR {
+            0%, 100% { transform: rotate(-22deg); }
+            25%      { transform: rotate(46deg); }
+            55%      { transform: rotate(18deg); }
+            85%      { transform: rotate(-26deg); }
+        }
+        @keyframes hcGlowFlash {
+            0%, 100% {
+                box-shadow: 0 0 18px rgba(253, 224, 71, 0.55), 0 8px 20px rgba(0, 0, 0, 0.35), inset 0 0 14px rgba(251, 191, 36, 0.25);
+                border-color: #fde047;
+            }
+            50% {
+                box-shadow: 0 0 34px rgba(254, 240, 138, 0.98), 0 0 54px rgba(239, 68, 68, 0.7), 0 10px 24px rgba(0, 0, 0, 0.4), inset 0 0 24px rgba(254, 240, 138, 0.55);
+                border-color: #ffffff;
+            }
+        }
+        @keyframes hcNumFlash {
+            0%   { filter: drop-shadow(0 3px 0 #7c2d12) drop-shadow(0 0 16px rgba(255, 255, 255, 0.98)); }
+            100% { filter: drop-shadow(0 3px 0 #7c2d12) drop-shadow(0 0 8px rgba(245, 158, 11, 0.95)); }
+        }
+        @keyframes hcSparklePop {
+            0%, 100% { transform: scale(0.75) rotate(0deg); opacity: 0.65; }
+            50%      { transform: scale(1.35) rotate(22deg); opacity: 1; }
         }
         .hc-next {
             font-size: 12.5px;
@@ -1154,9 +1237,38 @@
                         </div>
                     </div>
                     <div class="hc-center" id="hcCounterBox">
-                        <span class="hc-unit">還有</span>
-                        <span class="hc-num" id="hcDays">—</span>
-                        <span class="hc-unit">天</span>
+                        <span class="hc-sparkle s1" aria-hidden="true">✨</span>
+                        <span class="hc-sparkle s2" aria-hidden="true">🌟</span>
+                        <div class="hc-juggle-stage">
+                            <span class="hc-unit">還有</span>
+                            <span class="hc-num" id="hcDays">—</span>
+                            <span class="hc-unit">天</span>
+                        </div>
+                        <svg class="hc-juggler-svg" viewBox="0 0 60 48" aria-hidden="true">
+                            <!-- 身體與喜氣紅衣 -->
+                            <rect x="23" y="18" width="14" height="17" rx="6" fill="#dc2626" stroke="#fef08a" stroke-width="1.6"/>
+                            <!-- 頭與紅帽 -->
+                            <circle cx="30" cy="11" r="7" fill="#fde68a" stroke="#7c2d12" stroke-width="1.3"/>
+                            <path d="M23 9 C24 2, 36 2, 37 9 Z" fill="#b91c1c" stroke="#fef08a" stroke-width="1.2"/>
+                            <circle cx="30" cy="2" r="2" fill="#fef08a"/>
+                            <!-- 笑眼與開心嘴巴 -->
+                            <circle cx="27.5" cy="10.8" r="1.1" fill="#451a03"/>
+                            <circle cx="32.5" cy="10.8" r="1.1" fill="#451a03"/>
+                            <path d="M27 14 Q30 17 33 14" fill="none" stroke="#991b1b" stroke-width="1.4" stroke-linecap="round"/>
+                            <!-- 左手雜耍動畫 -->
+                            <g class="hc-arm-left">
+                                <line x1="24" y1="20" x2="10" y2="12" stroke="#fef08a" stroke-width="3.6" stroke-linecap="round"/>
+                                <circle cx="9" cy="11" r="3" fill="#fde68a" stroke="#7c2d12" stroke-width="1"/>
+                            </g>
+                            <!-- 右手雜耍動畫 -->
+                            <g class="hc-arm-right">
+                                <line x1="36" y1="20" x2="50" y2="12" stroke="#fef08a" stroke-width="3.6" stroke-linecap="round"/>
+                                <circle cx="51" cy="11" r="3" fill="#fde68a" stroke="#7c2d12" stroke-width="1"/>
+                            </g>
+                            <!-- 腳 -->
+                            <line x1="26" y1="35" x2="22" y2="45" stroke="#fef08a" stroke-width="3.4" stroke-linecap="round"/>
+                            <line x1="34" y1="35" x2="38" y2="45" stroke="#fef08a" stroke-width="3.4" stroke-linecap="round"/>
+                        </svg>
                     </div>
                     <div class="hc-next" id="hcNext" style="display:none;"></div>
                 </div>
@@ -1373,7 +1485,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-28-r48';
+        const SITE_UPDATED = '2026-12-28-r49';
 
         const TOOLS = {
             travel: {
