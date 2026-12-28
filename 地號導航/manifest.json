@@ -1,0 +1,19 @@
+{
+  "name": "地號導航 - 航照套疊與 Google 道路導航",
+  "short_name": "地號導航",
+  "description": "手機定位、航照圖與地籍圖套疊、搜尋地號並啟動 Google Maps 道路導航",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "portrait-primary",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

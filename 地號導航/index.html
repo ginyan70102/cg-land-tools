@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>地號導航｜航照套疊・Google 道路導航</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Map Containers -->
+    <div id="leaflet-map" class="map-canvas" aria-label="地圖"></div>
+    <div id="google-map" class="map-canvas hidden" aria-label="Google 地圖"></div>
+
+    <!-- Top Search Bar -->
+    <header class="top-bar">
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </span>
+        <input
+          id="parcel-search"
+          type="search"
+          inputmode="search"
+          placeholder="搜尋地號或輸入經緯度 (如 24.16, 120.64)"
+          autocomplete="off"
+        />
+        <button id="clear-search-btn" class="icon-btn-inline hidden" type="button" aria-label="清除搜尋">✕</button>
+      </div>
+      <button id="settings-btn" class="round-btn" type="button" aria-label="設定與圖資">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+
+      <!-- Search Results Dropdown -->
+      <div id="search-results" class="search-results hidden" role="listbox"></div>
+    </header>
+
+    <!-- Status Toast -->
+    <div id="status-toast" class="status-toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Right Floating Controls -->
+    <div class="floating-controls">
+      <button id="layers-btn" class="fab" type="button" title="底圖與地籍圖層" aria-label="底圖與地籍圖層">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+          <polyline points="2 17 12 22 22 17"></polyline>
+          <polyline points="2 12 12 17 22 12"></polyline>
+        </svg>
+      </button>
+      <button id="locate-btn" class="fab" type="button" title="開啟手機定位" aria-label="開啟手機定位">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <line x1="12" y1="2" x2="12" y2="6"></line>
+          <line x1="12" y1="18" x2="12" y2="22"></line>
+          <line x1="2" y1="12" x2="6" y2="12"></line>
+          <line x1="18" y1="12" x2="22" y2="12"></line>
+        </svg>
+      </button>
+      <label class="fab upload-fab" title="匯入地籍圖 (GeoJSON/KML)" aria-label="匯入地籍圖">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+        <input id="quick-file-input" type="file" accept=".geojson,.json,.kml" hidden />
+      </label>
+    </div>
+
+    <!-- Layer Switcher Popover -->
+    <section id="layers-panel" class="popover-panel hidden" aria-label="圖層控制">
+      <div class="popover-header">
+        <strong>底圖與圖層套疊</strong>
+        <button id="close-layers-btn" class="close-btn" type="button" aria-label="關閉">✕</button>
+      </div>
+
+      <div class="panel-group">
+        <div class="group-title">底圖來源</div>
+        <div class="basemap-grid">
+          <button class="chip active" data-basemap="photo2" type="button">NLSC 正射航照</button>
+          <button class="chip" data-basemap="photo_mix" type="button">航照混合圖</button>
+          <button class="chip" data-basemap="emap" type="button">通用電子地圖</button>
+          <button class="chip" data-basemap="google_hybrid" type="button">Google 衛星混合</button>
+          <button class="chip" data-basemap="google_roadmap" type="button">Google 街道圖</button>
+        </div>
+        <p id="google-key-hint" class="helper-text hidden">
+          使用 Google 底圖需先在「設定」填入 Google Maps API Key。
+        </p>
+      </div>
+
+      <div class="panel-group">
+        <div class="group-title">套疊圖層</div>
+        <label class="toggle-row">
+          <span>國土測繪段籍圖（LANDSECT）</span>
+          <input id="toggle-landsect" type="checkbox" checked />
+        </label>
+        <div class="slider-row">
+          <span>段籍圖透明度</span>
+          <input id="landsect-opacity" type="range" min="0" max="1" step="0.05" value="0.85" />
+          <span id="landsect-opacity-val" class="mono-val">85%</span>
+        </div>
+
+        <label class="toggle-row">
+          <span>地籍圖層（匯入／示範）</span>
+          <input id="toggle-parcels" type="checkbox" checked />
+        </label>
+        <div class="slider-row">
+          <span>地籍線透明度</span>
+          <input id="parcel-opacity" type="range" min="0" max="1" step="0.05" value="0.85" />
+          <span id="parcel-opacity-val" class="mono-val">85%</span>
+        </div>
+      </div>
+
+      <div class="panel-group">
+        <div class="group-title">資料狀態</div>
+        <div id="layer-data-status" class="status-pill">目前載入：示範地號（非官方真實地籍）</div>
+      </div>
+    </section>
+
+    <!-- Bottom Destination & Google Navigation Sheet -->
+    <section id="nav-sheet" class="bottom-sheet" aria-label="目的地與導航">
+      <div class="sheet-handle" aria-hidden="true"></div>
+
+      <div id="nav-empty-state" class="sheet-body">
+        <div class="sheet-title-row">
+          <div>
+            <h1>地號導航</h1>
+            <p class="subtitle">點選地號、長按／點擊地圖任一點，或上方搜尋目的地。</p>
+          </div>
+          <span id="gps-badge" class="badge badge-idle">定位未開啟</span>
+        </div>
+        <div class="quick-hint-row">
+          <span>🛣️ 導航採用 <strong>Google Maps 道路規劃</strong>（非直線）</span>
+        </div>
+      </div>
+
+      <div id="nav-target-state" class="sheet-body hidden">
+        <div class="sheet-title-row">
+          <div class="target-info">
+            <div class="target-label">目的地</div>
+            <h2 id="target-title">—</h2>
+            <p id="target-meta" class="subtitle">—</p>
+          </div>
+          <button id="clear-target-btn" class="close-btn" type="button" aria-label="清除目的地">✕</button>
+        </div>
+
+        <!-- Travel Mode Selector -->
+        <div class="mode-row" role="radiogroup" aria-label="導航交通方式">
+          <button class="mode-btn active" data-mode="driving" type="button">🚗 開車</button>
+          <button class="mode-btn" data-mode="two-wheeler" type="button">🛵 機車</button>
+          <button class="mode-btn" data-mode="walking" type="button">🚶 步行</button>
+        </div>
+
+        <!-- In-app Google route summary (only shown when Google Maps API Key is active) -->
+        <div id="google-route-summary" class="route-summary hidden">
+          <span id="route-distance">距離計算中…</span>
+          <span class="dot">•</span>
+          <span id="route-duration">—</span>
+        </div>
+
+        <div class="action-row">
+          <button id="preview-route-btn" class="btn btn-secondary hidden" type="button">
+            在地圖顯示道路路線
+          </button>
+          <button id="google-nav-btn" class="btn btn-primary" type="button">
+            開啟 Google Maps 道路導航
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="settings-title">設定與地籍圖資</h2>
+          <button id="close-settings-btn" class="close-btn" type="button" aria-label="關閉">✕</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="field-block">
+            <label for="google-api-key-input">Google Maps API Key（選填）</label>
+            <input
+              id="google-api-key-input"
+              type="password"
+              placeholder="貼上你的 AIza... 金鑰以啟用 Google 底圖與內嵌路線"
+              autocomplete="off"
+            />
+            <div class="btn-inline-row">
+              <button id="save-google-key-btn" class="btn btn-primary btn-sm" type="button">儲存並啟用</button>
+              <button id="clear-google-key-btn" class="btn btn-secondary btn-sm" type="button">清除金鑰</button>
+            </div>
+            <p class="helper-text">
+              金鑰僅儲存在你的手機瀏覽器本機。不填金鑰一樣可以一鍵開啟 <strong>Google Maps App</strong> 進行道路導航。
+            </p>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="field-block">
+            <label>匯入地籍圖資（GeoJSON / KML）</label>
+            <p class="helper-text">
+              因國土測繪中心含地號的地籍圖（<code>DMAPS</code>）與地號定位 API 需申請授權，這裡支援直接匯入你手邊的 GeoJSON 或 KML 檔套疊於航照圖上。
+            </p>
+            <div class="btn-inline-row">
+              <label class="btn btn-secondary btn-sm file-btn">
+                選擇 GeoJSON / KML 檔
+                <input id="settings-file-input" type="file" accept=".geojson,.json,.kml" hidden />
+              </label>
+              <button id="reset-demo-btn" class="btn btn-secondary btn-sm" type="button">載入示範地號</button>
+            </div>
+            <button id="clear-parcels-btn" class="btn btn-danger btn-sm full-width" type="button">清除已匯入的地籍資料</button>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="field-block note-box">
+            <strong>使用提醒</strong>
+            <ul>
+              <li>手機開啟 GPS 定位需要 <strong>HTTPS</strong> 網址環境。</li>
+              <li>一般手機 GPS 誤差約 3～10 公尺，地籍套疊僅供找地／巡查與導航參考，<strong>非地政鑑界依據</strong>。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="./app.js"></script>
+</body>
+</html>
