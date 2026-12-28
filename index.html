@@ -1012,104 +1012,95 @@
         .tool-card:hover {
             border-color: #f59e0b;
         }
-        /* 最頂端顯眼連假倒數橫條 */
+        /* 最頂端顯眼連假倒數橫條（一覽即懂＋3D 金屬立體數字） */
         .holiday-countdown-bar {
             display: flex;
             align-items: center;
             justify-content: space-between;
             flex-wrap: wrap;
-            gap: 12px;
-            background: linear-gradient(135deg, #991b1b 0%, #c2410c 55%, #d97706 100%);
+            gap: 16px;
+            background: linear-gradient(125deg, #7f1d1d 0%, #b91c1c 52%, #c2410c 100%);
             color: #fffbeb;
-            border: 2px solid #fde047;
-            border-radius: 14px;
-            padding: 13px 20px;
+            border: 2.5px solid #fde047;
+            border-radius: 16px;
+            padding: 14px 22px;
             margin-bottom: 16px;
-            box-shadow: 0 10px 26px rgba(153, 27, 27, 0.24), 0 0 0 1px rgba(254, 240, 138, 0.35) inset;
+            box-shadow: 0 10px 26px rgba(127, 29, 29, 0.28), inset 0 0 0 1px rgba(254, 240, 138, 0.35);
+            overflow: hidden;
         }
-        .hc-left {
+        .hc-main {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 16px;
             flex-wrap: wrap;
+            flex: 1;
+            min-width: 260px;
+        }
+        .hc-text-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
         }
         .hc-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            width: fit-content;
             background: #fef08a;
             color: #7c2d12;
             font-size: 12px;
             font-weight: 900;
-            padding: 3px 10px;
+            padding: 2px 10px;
             border-radius: 999px;
             letter-spacing: 0.4px;
         }
-        .hc-name {
-            font-size: 17px;
-            font-weight: 900;
-            color: #ffffff;
-            text-shadow: 0 1px 4px rgba(69, 10, 10, 0.45);
-        }
-        .hc-range {
-            font-size: 12.5px;
-            color: #fef3c7;
-            opacity: 0.95;
-        }
-        .hc-center {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-end;
-            min-width: 170px;
-            min-height: 118px;
-            padding: 8px 18px 4px;
-            background: radial-gradient(circle at 50% 35%, rgba(254, 240, 138, 0.32), rgba(69, 10, 10, 0.55) 75%);
-            border: 2.5px solid #fde047;
-            border-radius: 18px;
-            transform: rotate(-5deg);
-            box-shadow: 0 0 22px rgba(253, 224, 71, 0.6), 0 8px 20px rgba(0, 0, 0, 0.35), inset 0 0 18px rgba(251, 191, 36, 0.3);
-            animation: hcGlowFlash 1.5s ease-in-out infinite;
-            overflow: visible;
-        }
-        .hc-juggle-stage {
-            position: relative;
+        .hc-headline {
             display: flex;
             align-items: baseline;
-            justify-content: center;
+            flex-wrap: wrap;
             gap: 6px;
-            animation: hcToss 1.35s cubic-bezier(0.32, 0.04, 0.68, 0.96) infinite;
+            font-size: 19px;
+            font-weight: 800;
+            color: #fef3c7;
+            line-height: 1.25;
+        }
+        .hc-name {
+            font-size: 23px;
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 2px 6px rgba(69, 10, 10, 0.5);
+        }
+        .hc-range {
+            font-size: 13px;
+            color: #fde68a;
+            font-weight: 600;
+        }
+        .hc-count-inline {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-left: 4px;
+            padding: 2px 12px;
+            background: rgba(69, 10, 10, 0.32);
+            border: 1.5px solid rgba(253, 224, 71, 0.75);
+            border-radius: 12px;
+            transform: rotate(-3deg);
+            box-shadow: 0 0 16px rgba(253, 224, 71, 0.4);
+        }
+        .hc-juggle-stage {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 4px;
+            animation: hcToss 1.6s ease-in-out infinite;
             transform-origin: center center;
-            z-index: 2;
-        }
-        .hc-sparkle {
-            position: absolute;
-            font-size: 16px;
-            pointer-events: none;
-            animation: hcSparklePop 1.1s ease-in-out infinite;
-        }
-        .hc-sparkle.s1 { top: -8px; left: -10px; }
-        .hc-sparkle.s2 { top: -10px; right: -10px; animation-delay: -0.55s; }
-        .hc-juggler-svg {
-            width: 58px;
-            height: 46px;
-            margin-top: -2px;
-            overflow: visible;
-        }
-        .hc-arm-left {
-            transform-origin: 24px 19px;
-            animation: hcArmL 1.35s ease-in-out infinite;
-        }
-        .hc-arm-right {
-            transform-origin: 36px 19px;
-            animation: hcArmR 1.35s ease-in-out infinite;
         }
         .hc-num {
             display: inline-block;
-            font-size: 60px;
+            font-size: 52px;
             font-weight: 900;
             line-height: 0.92;
             font-style: italic;
             letter-spacing: -1px;
-            /* 多層金屬黃金反射漸層＋斜向掃光 */
             background: linear-gradient(
                 115deg,
                 #854d0e 0%,
@@ -1127,80 +1118,78 @@
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
-            -webkit-text-stroke: 1px rgba(255, 251, 235, 0.52);
+            -webkit-text-stroke: 1px rgba(255, 251, 235, 0.55);
             font-variant-numeric: tabular-nums;
-            /* 層疊式 3D 立體厚度擠出陰影（drop-shadow 不會被 text-clip 裁切） */
             filter:
                 drop-shadow(1px 1px 0 #b45309)
                 drop-shadow(1px 1px 0 #92400e)
                 drop-shadow(1px 1px 0 #78350f)
-                drop-shadow(1px 1px 0 #572506)
                 drop-shadow(1px 2px 0 #3b1704)
-                drop-shadow(0 5px 10px rgba(0, 0, 0, 0.55));
+                drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
             animation: hcMetalSweep 2.2s linear infinite;
-            padding-right: 4px;
+            padding: 0 4px;
+        }
+        .hc-unit {
+            font-size: 16px;
+            font-weight: 900;
+            color: #fef9c3;
+            text-shadow: 0 1px 4px rgba(69, 10, 10, 0.8);
+        }
+        .hc-juggler-svg {
+            width: 44px;
+            height: 38px;
+            flex-shrink: 0;
+            overflow: visible;
+        }
+        .hc-arm-left {
+            transform-origin: 24px 19px;
+            animation: hcArmL 1.6s ease-in-out infinite;
+        }
+        .hc-arm-right {
+            transform-origin: 36px 19px;
+            animation: hcArmR 1.6s ease-in-out infinite;
+        }
+        .hc-next-card {
+            background: rgba(69, 10, 10, 0.28);
+            border: 1.5px solid rgba(254, 240, 138, 0.45);
+            border-radius: 12px;
+            padding: 9px 14px;
+            min-width: 210px;
+            text-align: left;
+            line-height: 1.4;
+        }
+        .hc-next-label {
+            font-size: 11px;
+            font-weight: 800;
+            color: #fde68a;
+            letter-spacing: 0.5px;
+        }
+        .hc-next-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: #ffffff;
+        }
+        .hc-next-meta {
+            font-size: 12px;
+            color: #fef3c7;
+            opacity: 0.95;
+        }
+        @keyframes hcToss {
+            0%, 100% { transform: translateY(2px) rotate(-3deg); }
+            50%      { transform: translateY(-6px) rotate(4deg); }
+        }
+        @keyframes hcArmL {
+            0%, 100% { transform: rotate(18deg); }
+            50%      { transform: rotate(-40deg); }
+        }
+        @keyframes hcArmR {
+            0%, 100% { transform: rotate(-18deg); }
+            50%      { transform: rotate(40deg); }
         }
         @keyframes hcMetalSweep {
             0%   { background-position: 0% 50%; }
             50%  { background-position: 100% 50%; }
             100% { background-position: 0% 50%; }
-        }
-        .hc-unit {
-            font-size: 15px;
-            font-weight: 900;
-            color: #fef9c3;
-            text-shadow: 0 2px 4px rgba(69, 10, 10, 0.85);
-            transform: rotate(-4deg);
-        }
-        @keyframes hcToss {
-            0%   { transform: translateY(6px)  rotate(-8deg) scale(1.06, 0.92); }
-            18%  { transform: translateY(-22px) rotate(-14deg) scale(0.98, 1.05); }
-            48%  { transform: translateY(-32px) rotate(12deg) scale(1.12); }
-            78%  { transform: translateY(-10px) rotate(-6deg) scale(1.0); }
-            100% { transform: translateY(6px)  rotate(-8deg) scale(1.06, 0.92); }
-        }
-        @keyframes hcArmL {
-            0%, 100% { transform: rotate(22deg); }
-            25%      { transform: rotate(-46deg); }
-            55%      { transform: rotate(-18deg); }
-            85%      { transform: rotate(26deg); }
-        }
-        @keyframes hcArmR {
-            0%, 100% { transform: rotate(-22deg); }
-            25%      { transform: rotate(46deg); }
-            55%      { transform: rotate(18deg); }
-            85%      { transform: rotate(-26deg); }
-        }
-        @keyframes hcGlowFlash {
-            0%, 100% {
-                box-shadow: 0 0 18px rgba(253, 224, 71, 0.55), 0 8px 20px rgba(0, 0, 0, 0.35), inset 0 0 14px rgba(251, 191, 36, 0.25);
-                border-color: #fde047;
-            }
-            50% {
-                box-shadow: 0 0 34px rgba(254, 240, 138, 0.98), 0 0 54px rgba(239, 68, 68, 0.7), 0 10px 24px rgba(0, 0, 0, 0.4), inset 0 0 24px rgba(254, 240, 138, 0.55);
-                border-color: #ffffff;
-            }
-        }
-        @keyframes hcNumFlash {
-            0%   { filter: drop-shadow(0 3px 0 #7c2d12) drop-shadow(0 0 16px rgba(255, 255, 255, 0.98)); }
-            100% { filter: drop-shadow(0 3px 0 #7c2d12) drop-shadow(0 0 8px rgba(245, 158, 11, 0.95)); }
-        }
-        @keyframes hcSparklePop {
-            0%, 100% { transform: scale(0.75) rotate(0deg); opacity: 0.65; }
-            50%      { transform: scale(1.35) rotate(22deg); opacity: 1; }
-        }
-        .hc-next {
-            font-size: 12.5px;
-            color: #fef3c7;
-            background: rgba(255, 255, 255, 0.14);
-            border: 1px solid rgba(254, 240, 138, 0.4);
-            border-radius: 9px;
-            padding: 5px 11px;
-            font-weight: 700;
-        }
-        @keyframes hcPulse {
-            0%, 100% { box-shadow: 0 0 0 0 rgba(253, 224, 71, 0.35); }
-            50%      { box-shadow: 0 0 14px 3px rgba(253, 224, 71, 0.55); }
         }
         .cny-sheep-mascot {
             width: 82px;
@@ -1286,50 +1275,45 @@
             <div class="cny-sheep-corner left" aria-hidden="true">🐑🌸</div>
             <div class="cny-sheep-corner right" aria-hidden="true">🧧🐑</div>
             <div class="home-inner">
-                <!-- 最頂端連假倒數橫條（自動依 calendar.json 計算） -->
+                <!-- 最頂端連假倒數橫條（一覽即懂＋3D 金屬立體數字） -->
                 <div class="holiday-countdown-bar" id="holidayCountdownBar">
-                    <div class="hc-left">
-                        <span class="hc-tag">🐑 喜羊羊迎連假</span>
-                        <div>
-                            <div class="hc-name" id="hcName">讀取官方日曆表中...</div>
+                    <div class="hc-main">
+                        <div class="hc-text-group">
+                            <span class="hc-tag">🐑 喜羊羊迎連假</span>
+                            <div class="hc-headline">
+                                <span>距離</span>
+                                <span class="hc-name" id="hcName">讀取中...</span>
+                                <span>還有</span>
+                                <span class="hc-count-inline" id="hcCounterBox">
+                                    <span class="hc-juggle-stage">
+                                        <span class="hc-num" id="hcDays">—</span>
+                                    </span>
+                                    <span class="hc-unit">天</span>
+                                    <svg class="hc-juggler-svg" viewBox="0 0 60 46" aria-hidden="true">
+                                        <rect x="23" y="18" width="14" height="16" rx="6" fill="#dc2626" stroke="#fef08a" stroke-width="1.6"/>
+                                        <circle cx="30" cy="11" r="7" fill="#fde68a" stroke="#7c2d12" stroke-width="1.3"/>
+                                        <path d="M23 9 C24 2, 36 2, 37 9 Z" fill="#b91c1c" stroke="#fef08a" stroke-width="1.2"/>
+                                        <circle cx="30" cy="2" r="2" fill="#fef08a"/>
+                                        <circle cx="27.5" cy="10.8" r="1.1" fill="#451a03"/>
+                                        <circle cx="32.5" cy="10.8" r="1.1" fill="#451a03"/>
+                                        <path d="M27 14 Q30 17 33 14" fill="none" stroke="#991b1b" stroke-width="1.4" stroke-linecap="round"/>
+                                        <g class="hc-arm-left">
+                                            <line x1="24" y1="20" x2="10" y2="12" stroke="#fef08a" stroke-width="3.6" stroke-linecap="round"/>
+                                            <circle cx="9" cy="11" r="3" fill="#fde68a" stroke="#7c2d12" stroke-width="1"/>
+                                        </g>
+                                        <g class="hc-arm-right">
+                                            <line x1="36" y1="20" x2="50" y2="12" stroke="#fef08a" stroke-width="3.6" stroke-linecap="round"/>
+                                            <circle cx="51" cy="11" r="3" fill="#fde68a" stroke="#7c2d12" stroke-width="1"/>
+                                        </g>
+                                        <line x1="26" y1="34" x2="22" y2="43" stroke="#fef08a" stroke-width="3.2" stroke-linecap="round"/>
+                                        <line x1="34" y1="34" x2="38" y2="43" stroke="#fef08a" stroke-width="3.2" stroke-linecap="round"/>
+                                    </svg>
+                                </span>
+                            </div>
                             <div class="hc-range" id="hcRange"></div>
                         </div>
                     </div>
-                    <div class="hc-center" id="hcCounterBox">
-                        <span class="hc-sparkle s1" aria-hidden="true">✨</span>
-                        <span class="hc-sparkle s2" aria-hidden="true">🌟</span>
-                        <div class="hc-juggle-stage">
-                            <span class="hc-unit">還有</span>
-                            <span class="hc-num" id="hcDays">—</span>
-                            <span class="hc-unit">天</span>
-                        </div>
-                        <svg class="hc-juggler-svg" viewBox="0 0 60 48" aria-hidden="true">
-                            <!-- 身體與喜氣紅衣 -->
-                            <rect x="23" y="18" width="14" height="17" rx="6" fill="#dc2626" stroke="#fef08a" stroke-width="1.6"/>
-                            <!-- 頭與紅帽 -->
-                            <circle cx="30" cy="11" r="7" fill="#fde68a" stroke="#7c2d12" stroke-width="1.3"/>
-                            <path d="M23 9 C24 2, 36 2, 37 9 Z" fill="#b91c1c" stroke="#fef08a" stroke-width="1.2"/>
-                            <circle cx="30" cy="2" r="2" fill="#fef08a"/>
-                            <!-- 笑眼與開心嘴巴 -->
-                            <circle cx="27.5" cy="10.8" r="1.1" fill="#451a03"/>
-                            <circle cx="32.5" cy="10.8" r="1.1" fill="#451a03"/>
-                            <path d="M27 14 Q30 17 33 14" fill="none" stroke="#991b1b" stroke-width="1.4" stroke-linecap="round"/>
-                            <!-- 左手雜耍動畫 -->
-                            <g class="hc-arm-left">
-                                <line x1="24" y1="20" x2="10" y2="12" stroke="#fef08a" stroke-width="3.6" stroke-linecap="round"/>
-                                <circle cx="9" cy="11" r="3" fill="#fde68a" stroke="#7c2d12" stroke-width="1"/>
-                            </g>
-                            <!-- 右手雜耍動畫 -->
-                            <g class="hc-arm-right">
-                                <line x1="36" y1="20" x2="50" y2="12" stroke="#fef08a" stroke-width="3.6" stroke-linecap="round"/>
-                                <circle cx="51" cy="11" r="3" fill="#fde68a" stroke="#7c2d12" stroke-width="1"/>
-                            </g>
-                            <!-- 腳 -->
-                            <line x1="26" y1="35" x2="22" y2="45" stroke="#fef08a" stroke-width="3.4" stroke-linecap="round"/>
-                            <line x1="34" y1="35" x2="38" y2="45" stroke="#fef08a" stroke-width="3.4" stroke-linecap="round"/>
-                        </svg>
-                    </div>
-                    <div class="hc-next" id="hcNext" style="display:none;"></div>
+                    <div class="hc-next-card" id="hcNext" style="display:none;"></div>
                 </div>
 
                 <div class="hero">
@@ -1583,7 +1567,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-28-r51';
+        const SITE_UPDATED = '2026-12-28-r52';
 
         const TOOLS = {
             travel: {
@@ -1880,6 +1864,10 @@
                     };
                 });
             }
+            function fmtMdW(d) {
+                const ws = ['日', '一', '二', '三', '四', '五', '六'];
+                return (d.getMonth() + 1) + '/' + d.getDate() + '（' + ws[d.getDay()] + '）';
+            }
             function renderHolidayCountdown(calData) {
                 const nameEl = document.getElementById('hcName');
                 const rangeEl = document.getElementById('hcRange');
@@ -1901,18 +1889,21 @@
                 const diffDays = Math.round((first.startDate - today) / 86400000);
                 nameEl.textContent = first.title;
                 if (rangeEl) {
-                    rangeEl.textContent = first.startDate.getFullYear() + '/' + fmtMd(first.startDate) + ' – ' + fmtMd(first.endDate) + '（共 ' + first.count + ' 天）';
+                    rangeEl.textContent = '📅 假期：' + first.startDate.getFullYear() + '/' + fmtMdW(first.startDate) + ' ～ ' + fmtMdW(first.endDate) + '｜共放 ' + first.count + ' 天';
                 }
                 if (diffDays <= 0) {
-                    if (boxEl) boxEl.innerHTML = '<span class="hc-unit" style="font-size:16px;">🎉 連假進行中！</span>';
+                    if (boxEl) boxEl.innerHTML = '<span class="hc-unit" style="font-size:17px;">🎉 連假進行中！</span>';
                 } else {
                     daysEl.textContent = String(diffDays);
                 }
                 if (nextEl && upcoming.length >= 2) {
                     const sec = upcoming[1];
                     const d2 = Math.round((sec.startDate - today) / 86400000);
-                    nextEl.style.display = 'inline-block';
-                    nextEl.innerHTML = '再下一個：<strong>' + sec.title + '</strong>（' + fmtMd(sec.startDate) + '–' + fmtMd(sec.endDate) + '，' + sec.count + '天｜剩 ' + d2 + ' 天）';
+                    nextEl.style.display = 'block';
+                    nextEl.innerHTML =
+                        '<div class="hc-next-label">⏭ 再下一個連假</div>' +
+                        '<div class="hc-next-title">' + sec.title + '</div>' +
+                        '<div class="hc-next-meta">' + fmtMd(sec.startDate) + ' – ' + fmtMd(sec.endDate) + '（' + sec.count + '天）｜剩 <strong>' + d2 + '</strong> 天</div>';
                 }
             }
             fetch('./calendar.json?t=' + Date.now(), { cache: 'no-store' })
