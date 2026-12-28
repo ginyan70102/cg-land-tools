@@ -1103,17 +1103,47 @@
             animation: hcArmR 1.35s ease-in-out infinite;
         }
         .hc-num {
-            font-size: 54px;
+            display: inline-block;
+            font-size: 60px;
             font-weight: 900;
-            line-height: 0.95;
+            line-height: 0.92;
             font-style: italic;
-            background: linear-gradient(180deg, #ffffff 0%, #fef08a 38%, #f59e0b 75%, #fde047 100%);
+            letter-spacing: -1px;
+            /* 多層金屬黃金反射漸層＋斜向掃光 */
+            background: linear-gradient(
+                115deg,
+                #854d0e 0%,
+                #f59e0b 14%,
+                #fffbeb 24%,
+                #fde047 32%,
+                #92400e 42%,
+                #fef08a 52%,
+                #ffffff 58%,
+                #d97706 70%,
+                #fef9c3 84%,
+                #78350f 100%
+            );
+            background-size: 260% 260%;
             -webkit-background-clip: text;
             background-clip: text;
             color: transparent;
+            -webkit-text-stroke: 1px rgba(255, 251, 235, 0.52);
             font-variant-numeric: tabular-nums;
-            filter: drop-shadow(0 3px 0 #7c2d12) drop-shadow(0 0 12px rgba(254, 240, 138, 0.95));
-            animation: hcNumFlash 0.9s steps(2, start) infinite;
+            /* 層疊式 3D 立體厚度擠出陰影（drop-shadow 不會被 text-clip 裁切） */
+            filter:
+                drop-shadow(1px 1px 0 #b45309)
+                drop-shadow(1px 1px 0 #92400e)
+                drop-shadow(1px 1px 0 #78350f)
+                drop-shadow(1px 1px 0 #572506)
+                drop-shadow(1px 2px 0 #3b1704)
+                drop-shadow(0 5px 10px rgba(0, 0, 0, 0.55));
+            animation: hcMetalSweep 2.2s linear infinite;
+            padding-right: 4px;
+        }
+        @keyframes hcMetalSweep {
+            0%   { background-position: 0% 50%; }
+            50%  { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
         }
         .hc-unit {
             font-size: 15px;
@@ -1553,7 +1583,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-28-r50';
+        const SITE_UPDATED = '2026-12-28-r51';
 
         const TOOLS = {
             travel: {
