@@ -1105,7 +1105,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-28-r42';
+        const SITE_UPDATED = '2026-12-28-r43';
 
         const TOOLS = {
             travel: {
@@ -1613,7 +1613,7 @@
             const M2_PER_PING = 400 / 121;           // 法定精確：1 坪 = 36 平方台尺 = 400/121 ㎡
             const M2_PER_FEN  = M2_PER_PING * 293.4; // 1 分 = 293.4 坪
             const M2_PER_JIA  = M2_PER_PING * 2934;  // 1 甲 = 2934 坪
-            const CM_PER_CHI  = 100 / 33;            // 1 台尺 = 100/33 cm ≈ 30.303 cm
+            const CM_PER_CHI  = 1000 / 33;           // 1 台尺 = 10/33 m = 1000/33 cm ≈ 30.3030 cm
             let unitConvTab = 'area';
 
             function fmtNum(v, maxDec) {
