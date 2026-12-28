@@ -865,7 +865,60 @@
     <style id="cny-theme-style">
         /* 2027 歲次丁未・春節限定佈置（元宵後整段移除即可恢復原版） */
         .home-view {
-            background: radial-gradient(circle at top left, #fff1e6 0%, #fffaf5 45%, #f8fafc 100%);
+            position: relative;
+            background-color: #fff6ed;
+            background-image:
+                radial-gradient(circle at 0% 0%, rgba(220, 38, 38, 0.14) 0%, transparent 32%),
+                radial-gradient(circle at 100% 0%, rgba(245, 158, 11, 0.16) 0%, transparent 32%),
+                radial-gradient(circle at 0% 100%, rgba(245, 158, 11, 0.14) 0%, transparent 34%),
+                radial-gradient(circle at 100% 100%, rgba(185, 28, 28, 0.14) 0%, transparent 34%),
+                repeating-linear-gradient(45deg, rgba(217, 119, 6, 0.045) 0 1px, transparent 1px 28px),
+                repeating-linear-gradient(-45deg, rgba(185, 28, 28, 0.045) 0 1px, transparent 1px 28px);
+            box-shadow: inset 0 0 0 6px rgba(185, 28, 28, 0.12);
+        }
+        /* 左右直式春聯（寬螢幕自動顯示，不擋任何按鈕） */
+        .cny-couplet {
+            position: fixed;
+            top: 120px;
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            background: linear-gradient(180deg, #991b1b 0%, #dc2626 50%, #991b1b 100%);
+            color: #fef08a;
+            border: 2px solid #f59e0b;
+            border-radius: 10px;
+            padding: 14px 9px;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 6px;
+            box-shadow: 0 8px 20px rgba(127, 29, 29, 0.28), inset 0 0 0 1px rgba(254, 240, 138, 0.45);
+            pointer-events: none;
+            z-index: 4;
+            text-shadow: 0 1px 3px rgba(69, 10, 10, 0.6);
+        }
+        .cny-couplet.left  { left: 12px; }
+        .cny-couplet.right { right: 12px; }
+        @media (max-width: 1320px) {
+            .cny-couplet { display: none; }
+        }
+        .cny-corner-badge {
+            text-align: center;
+            margin: 4px 0 14px;
+            padding: 8px 14px;
+            border-radius: 10px;
+            background: linear-gradient(90deg, rgba(185, 28, 28, 0.08), rgba(245, 158, 11, 0.14), rgba(185, 28, 28, 0.08));
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            color: #991b1b;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+        }
+        .home-bus-panel,
+        .mini-tools-panel,
+        .shortcuts-panel,
+        .info-panel,
+        .changelog-box {
+            border-color: #f3d6b0 !important;
+            box-shadow: 0 4px 16px rgba(180, 83, 9, 0.07) !important;
         }
         .hero {
             position: relative;
@@ -991,6 +1044,8 @@
     <main class="portal-main">
         <!-- 總覽首頁 -->
         <section id="view-home" class="home-view active">
+            <div class="cny-couplet left" aria-hidden="true">祥羊迎春歲歲安</div>
+            <div class="cny-couplet right" aria-hidden="true">業務順遂事事興</div>
             <div class="home-inner">
                 <div class="hero">
                     <span class="cny-lantern left" aria-hidden="true">🏮</span>
@@ -1188,6 +1243,7 @@
                         <li><strong>2026-12-22</strong>｜接通 <strong>TDX 官方每日 05:00 自動更新</strong>（全台 244 個臺鐵站、1,552 條票價）；新增 <strong>2026–2027 年自動辦公日曆表</strong>與隔年缺失提醒；完成全站去識別化與搜尋引擎封鎖。</li>
                     </ul>
                 </details>
+                <div class="cny-corner-badge">🧨 2027 歲次丁未・恭賀新禧・春節連假 2/4–2/10・祝大家平安順心、萬事如意 🍊</div>
             </div>
         </section>
 
@@ -1202,7 +1258,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-28-r45';
+        const SITE_UPDATED = '2026-12-28-r46';
 
         const TOOLS = {
             travel: {
@@ -2071,35 +2127,54 @@
                 const diff = hasMeas ? (measVal - regVal) : null;
                 const absDiff = hasMeas ? Math.abs(diff) : null;
 
-                if (banner) {
-                    if (hasMeas) {
-                        banner.style.display = 'block';
-                        banner.innerHTML = '📐 登記面積 <strong>' + regVal.toFixed(2) + ' ㎡</strong>｜實測面積 <strong>' + measVal.toFixed(2) + ' ㎡</strong>｜差值：<strong>' + (diff >= 0 ? '+' : '') + diff.toFixed(2) + ' ㎡</strong>（絕對值 ' + absDiff.toFixed(2) + ' ㎡）';
-                    } else {
-                        banner.style.display = 'none';
-                    }
-                }
-
-                tbody.innerHTML = CADASTRAL_SCALES.map(function (s) {
+                let overCount = 0;
+                const rowsHtml = CADASTRAL_SCALES.map(function (s) {
                     const tol = (s.a + s.b * fourthF) * sqrtF;
                     const minA = Math.max(0, regVal - tol);
                     const maxA = regVal + tol;
+                    let rowBg = '';
+                    let diffColor = '#0f172a';
                     let judgeHtml = '<span style="color:#94a3b8;">—</span>';
                     if (hasMeas) {
                         if (absDiff <= tol) {
-                            judgeHtml = '<span style="background:#dcfce7; color:#166534; font-weight:800; font-size:0.76rem; padding:2px 7px; border-radius:999px; white-space:nowrap;">✅ 容許內</span>';
+                            rowBg = 'background:#f0fdf4;';
+                            diffColor = '#15803d';
+                            judgeHtml = '<span style="background:#dcfce7; color:#166534; border:1px solid #86efac; font-weight:800; font-size:0.76rem; padding:2px 8px; border-radius:999px; white-space:nowrap;">✅ 容許內</span>';
                         } else {
-                            judgeHtml = '<span style="background:#fee2e2; color:#b91c1c; font-weight:800; font-size:0.76rem; padding:2px 7px; border-radius:999px; white-space:nowrap;">⚠️ 超差</span>';
+                            overCount++;
+                            rowBg = 'background:#fef2f2;';
+                            diffColor = '#b91c1c';
+                            judgeHtml = '<span style="background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; font-weight:800; font-size:0.76rem; padding:2px 8px; border-radius:999px; white-space:nowrap;">⚠️ 超過公差</span>';
                         }
                     }
-                    return '<tr style="border-bottom:1px solid #e2e8f0;">' +
+                    return '<tr style="border-bottom:1px solid #e2e8f0; ' + rowBg + '">' +
                         '<td style="padding:8px 9px; font-weight:800; color:#9f1239; white-space:nowrap;">' + s.scale + '</td>' +
                         '<td style="padding:8px 9px; font-family:monospace; font-size:0.76rem; color:#475569; white-space:nowrap;">' + s.formula + '</td>' +
-                        '<td style="padding:8px 9px; text-align:right; font-weight:800; color:#0f172a; font-variant-numeric:tabular-nums;">± ' + tol.toFixed(2) + '</td>' +
+                        '<td style="padding:8px 9px; text-align:right; font-weight:800; color:' + diffColor + '; font-variant-numeric:tabular-nums;">± ' + tol.toFixed(2) + '</td>' +
                         '<td style="padding:8px 9px; text-align:right; font-size:0.8rem; color:#334155; font-variant-numeric:tabular-nums; white-space:nowrap;">' + minA.toFixed(2) + ' ～ ' + maxA.toFixed(2) + '</td>' +
                         '<td style="padding:8px 9px; text-align:center;">' + judgeHtml + '</td>' +
                     '</tr>';
                 }).join('');
+                tbody.innerHTML = rowsHtml;
+
+                if (banner) {
+                    if (hasMeas) {
+                        banner.style.display = 'block';
+                        if (overCount > 0) {
+                            banner.style.background = '#fef2f2';
+                            banner.style.border = '1.5px solid #f87171';
+                            banner.style.color = '#991b1b';
+                            banner.innerHTML = '⚠️ 差值 <strong>' + (diff >= 0 ? '+' : '') + diff.toFixed(2) + ' ㎡</strong>（絕對值 ' + absDiff.toFixed(2) + ' ㎡）— 有 <strong>' + overCount + ' 種比例尺超過公差</strong>！請檢核原測量與計算。';
+                        } else {
+                            banner.style.background = '#f0fdf4';
+                            banner.style.border = '1.5px solid #4ade80';
+                            banner.style.color = '#166534';
+                            banner.innerHTML = '✅ 差值 <strong>' + (diff >= 0 ? '+' : '') + diff.toFixed(2) + ' ㎡</strong>（絕對值 ' + absDiff.toFixed(2) + ' ㎡）— <strong>全部比例尺均在容許誤差內</strong>（可按比例配賦）。';
+                        }
+                    } else {
+                        banner.style.display = 'none';
+                    }
+                }
             };
         })();
     </script>
