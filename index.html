@@ -1486,6 +1486,45 @@
             box-shadow: 0 3px 0 rgba(15, 23, 42, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.52) !important;
             overflow: hidden;
         }
+        /* 三個主要工具頁籤：各自獨立彩色金屬底色＋專屬幾何造型 */
+        .nav-tab[data-tab="travel"] {
+            background: linear-gradient(180deg, #60a5fa 0%, #2563eb 50%, #1d4ed8 100%) !important;
+            border: 1.5px solid #93c5fd !important;
+            border-radius: 999px !important; /* 公路膠囊車票造型 */
+            padding-left: 16px !important;
+            padding-right: 16px !important;
+            color: #ffffff !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+            box-shadow: 0 4px 0 #1e3a8a, inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+        }
+        .nav-tab[data-tab="area"] {
+            background: linear-gradient(180deg, #2dd4bf 0%, #0d9488 50%, #0f766e 100%) !important;
+            border: 1.5px solid #5eead4 !important;
+            border-radius: 6px !important;
+            clip-path: polygon(11px 0, 100% 0, calc(100% - 11px) 100%, 0 100%); /* 三角板斜切平行四邊形造型 */
+            padding-left: 20px !important;
+            padding-right: 20px !important;
+            color: #ffffff !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+            box-shadow: 0 4px 0 #134e4a, inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+        }
+        .nav-tab[data-tab="farm"] {
+            background: linear-gradient(180deg, #34d399 0%, #059669 50%, #047857 100%) !important;
+            border: 1.5px solid #6ee7b7 !important;
+            border-radius: 14px 14px 3px 3px !important; /* 公文資料夾頁籤造型 */
+            padding-left: 15px !important;
+            padding-right: 15px !important;
+            color: #ffffff !important;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+            box-shadow: 0 4px 0 #064e3b, inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+        }
+        .nav-tab[data-tab="travel"].active,
+        .nav-tab[data-tab="area"].active,
+        .nav-tab[data-tab="farm"].active {
+            border-color: #fef08a !important;
+            filter: brightness(1.14);
+            box-shadow: 0 0 0 2px #fde047, 0 0 18px rgba(254, 240, 138, 0.8), 0 4px 0 rgba(15, 23, 42, 0.45), inset 0 1px 0 #ffffff !important;
+        }
         .nav-tab.nav-jump:nth-of-type(5) {
             background: linear-gradient(180deg, #38bdf8 0%, #0284c7 52%, #0369a1 100%) !important;
             border-color: #7dd3fc !important;
@@ -1943,7 +1982,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-28-r59';
+        const SITE_UPDATED = '2026-12-28-r60';
 
         const TOOLS = {
             travel: {
