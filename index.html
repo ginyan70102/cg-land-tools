@@ -998,6 +998,83 @@
         .tool-card:hover {
             border-color: #f59e0b;
         }
+        /* 最頂端顯眼連假倒數橫條 */
+        .holiday-countdown-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: linear-gradient(135deg, #991b1b 0%, #c2410c 55%, #d97706 100%);
+            color: #fffbeb;
+            border: 2px solid #fde047;
+            border-radius: 14px;
+            padding: 13px 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 10px 26px rgba(153, 27, 27, 0.24), 0 0 0 1px rgba(254, 240, 138, 0.35) inset;
+        }
+        .hc-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .hc-tag {
+            background: #fef08a;
+            color: #7c2d12;
+            font-size: 12px;
+            font-weight: 900;
+            padding: 3px 10px;
+            border-radius: 999px;
+            letter-spacing: 0.4px;
+        }
+        .hc-name {
+            font-size: 17px;
+            font-weight: 900;
+            color: #ffffff;
+            text-shadow: 0 1px 4px rgba(69, 10, 10, 0.45);
+        }
+        .hc-range {
+            font-size: 12.5px;
+            color: #fef3c7;
+            opacity: 0.95;
+        }
+        .hc-center {
+            display: flex;
+            align-items: baseline;
+            gap: 5px;
+            background: rgba(69, 10, 10, 0.35);
+            border: 1.5px solid #fde047;
+            border-radius: 12px;
+            padding: 5px 16px;
+            animation: hcPulse 2.4s ease-in-out infinite;
+        }
+        .hc-num {
+            font-size: 32px;
+            font-weight: 900;
+            line-height: 1;
+            color: #fef08a;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+        }
+        .hc-unit {
+            font-size: 13px;
+            font-weight: 800;
+            color: #fffbeb;
+        }
+        .hc-next {
+            font-size: 12.5px;
+            color: #fef3c7;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(254, 240, 138, 0.4);
+            border-radius: 9px;
+            padding: 5px 11px;
+            font-weight: 700;
+        }
+        @keyframes hcPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(253, 224, 71, 0.35); }
+            50%      { box-shadow: 0 0 14px 3px rgba(253, 224, 71, 0.55); }
+        }
         @media (max-width: 720px) {
             .cny-lantern { display: none; }
         }
@@ -1047,6 +1124,23 @@
             <div class="cny-couplet left" aria-hidden="true">祥羊迎春歲歲安</div>
             <div class="cny-couplet right" aria-hidden="true">業務順遂事事興</div>
             <div class="home-inner">
+                <!-- 最頂端連假倒數橫條（自動依 calendar.json 計算） -->
+                <div class="holiday-countdown-bar" id="holidayCountdownBar">
+                    <div class="hc-left">
+                        <span class="hc-tag">⏳ 連假倒數</span>
+                        <div>
+                            <div class="hc-name" id="hcName">讀取官方日曆表中...</div>
+                            <div class="hc-range" id="hcRange"></div>
+                        </div>
+                    </div>
+                    <div class="hc-center" id="hcCounterBox">
+                        <span class="hc-unit">還有</span>
+                        <span class="hc-num" id="hcDays">—</span>
+                        <span class="hc-unit">天</span>
+                    </div>
+                    <div class="hc-next" id="hcNext" style="display:none;"></div>
+                </div>
+
                 <div class="hero">
                     <span class="cny-lantern left" aria-hidden="true">🏮</span>
                     <span class="cny-lantern right" aria-hidden="true">🏮</span>
@@ -1258,7 +1352,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-28-r46';
+        const SITE_UPDATED = '2026-12-28-r47';
 
         const TOOLS = {
             travel: {
@@ -1492,6 +1586,96 @@
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (d) { homeBusData = d; renderHomeBusSchedule(); })
                 .catch(function () { homeBusData = null; renderHomeBusSchedule(); });
+
+            // =========================================================================
+            // ⏳ 最頂端連假倒數橫條（自動讀取 calendar.json 找出接下來 3 天以上連假）
+            // =========================================================================
+            function parseYmd(k) {
+                return new Date(parseInt(k.slice(0, 4), 10), parseInt(k.slice(4, 6), 10) - 1, parseInt(k.slice(6, 8), 10));
+            }
+            function fmtMd(d) {
+                return (d.getMonth() + 1) + '/' + d.getDate();
+            }
+            function addDays(d, n) {
+                const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                x.setDate(x.getDate() + n);
+                return x;
+            }
+            function buildHolidayRuns(daysMap) {
+                const keys = Object.keys(daysMap || {}).filter(function (k) {
+                    return /^\d{8}$/.test(k) && daysMap[k] && daysMap[k].isHoliday;
+                }).sort();
+                const runs = [];
+                let cur = null;
+                keys.forEach(function (k) {
+                    const d = parseYmd(k);
+                    const info = daysMap[k];
+                    if (cur && Math.round((d - cur.endDate) / 86400000) === 1) {
+                        cur.endDate = d;
+                        cur.days.push(info);
+                    } else {
+                        if (cur) runs.push(cur);
+                        cur = { startDate: d, endDate: d, days: [info] };
+                    }
+                });
+                if (cur) runs.push(cur);
+                return runs.filter(function (r) { return r.days.length >= 3; }).map(function (r) {
+                    const names = r.days.map(function (x) { return String(x.name || ''); });
+                    const joined = names.join(' ');
+                    let title = '';
+                    if (joined.indexOf('春節') !== -1 || joined.indexOf('除夕') !== -1) {
+                        title = r.startDate.getFullYear() + ' 農曆春節連假';
+                    } else {
+                        const nat = r.days.find(function (x) { return x.category && x.category !== '例假日' && x.name; });
+                        title = nat ? nat.name.replace(/（[^）]*）/, '') + '連假' : '連續假期';
+                    }
+                    return {
+                        title: title,
+                        startDate: r.startDate,
+                        endDate: r.endDate,
+                        count: r.days.length
+                    };
+                });
+            }
+            function renderHolidayCountdown(calData) {
+                const nameEl = document.getElementById('hcName');
+                const rangeEl = document.getElementById('hcRange');
+                const daysEl = document.getElementById('hcDays');
+                const boxEl = document.getElementById('hcCounterBox');
+                const nextEl = document.getElementById('hcNext');
+                if (!nameEl || !daysEl) return;
+                const runs = buildHolidayRuns(calData && calData.days ? calData.days : {});
+                const now = new Date();
+                const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                const upcoming = runs.filter(function (r) { return r.endDate >= today; });
+                if (upcoming.length === 0) {
+                    nameEl.textContent = '尚無後續連假資料（請更新辦公日曆表）';
+                    if (rangeEl) rangeEl.textContent = '';
+                    daysEl.textContent = '—';
+                    return;
+                }
+                const first = upcoming[0];
+                const diffDays = Math.round((first.startDate - today) / 86400000);
+                nameEl.textContent = first.title;
+                if (rangeEl) {
+                    rangeEl.textContent = first.startDate.getFullYear() + '/' + fmtMd(first.startDate) + ' – ' + fmtMd(first.endDate) + '（共 ' + first.count + ' 天）';
+                }
+                if (diffDays <= 0) {
+                    if (boxEl) boxEl.innerHTML = '<span class="hc-unit" style="font-size:16px;">🎉 連假進行中！</span>';
+                } else {
+                    daysEl.textContent = String(diffDays);
+                }
+                if (nextEl && upcoming.length >= 2) {
+                    const sec = upcoming[1];
+                    const d2 = Math.round((sec.startDate - today) / 86400000);
+                    nextEl.style.display = 'inline-block';
+                    nextEl.innerHTML = '再下一個：<strong>' + sec.title + '</strong>（' + fmtMd(sec.startDate) + '–' + fmtMd(sec.endDate) + '，' + sec.count + '天｜剩 ' + d2 + ' 天）';
+                }
+            }
+            fetch('./calendar.json?t=' + Date.now(), { cache: 'no-store' })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (d) { renderHolidayCountdown(d); })
+                .catch(function () { renderHolidayCountdown(null); });
 
             // =========================================================================
             // ⌨️ 無蝦米免安裝查碼小幫手（官方查碼直連 + 本機自訂/匯入 .cin 碼表）
