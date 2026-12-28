@@ -920,6 +920,20 @@
             border-color: #f3d6b0 !important;
             box-shadow: 0 4px 16px rgba(180, 83, 9, 0.07) !important;
         }
+        #section-bus,
+        #section-tools {
+            scroll-margin-top: 78px;
+        }
+        .nav-tab.nav-jump {
+            border-color: rgba(254, 240, 138, 0.45);
+            background: rgba(255, 255, 255, 0.08);
+            color: #fef3c7;
+        }
+        .nav-tab.nav-jump:hover {
+            background: rgba(245, 158, 11, 0.28);
+            border-color: #fde047;
+            color: #ffffff;
+        }
         .hero {
             position: relative;
             background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 48%, #dc2626 100%) !important;
@@ -1103,6 +1117,12 @@
             <button type="button" class="nav-tab" data-tab="farm" onclick="switchTab('farm')">
                 <span>📋</span><span>農建地查詢聯繫單</span><span class="tab-dot" title="已開啟（資料保留中）"></span>
             </button>
+            <button type="button" class="nav-tab nav-jump" onclick="jumpHomeSection('section-bus')" title="跳至首頁興東客運公車時刻表">
+                <span>🕒</span><span>公車時刻表</span>
+            </button>
+            <button type="button" class="nav-tab nav-jump" onclick="jumpHomeSection('section-tools')" title="跳至首頁常用小工具與實用網頁">
+                <span>🧰</span><span>常用小工具</span>
+            </button>
         </nav>
 
         <div class="nav-actions">
@@ -1238,7 +1258,7 @@
                 </div>
 
                 <!-- 興東客運公車時刻表（每日凌晨 05:00 自動同步 TDX） -->
-                <div class="home-bus-panel">
+                <div class="home-bus-panel" id="section-bus">
                     <div class="home-bus-header">
                         <div class="home-bus-title">🕒 興東客運公車時刻表（成功 ⇄ 台東／玉里）</div>
                         <div class="home-bus-updated" id="homeBusUpdated">每日凌晨 05:00 自動同步 TDX</div>
@@ -1259,7 +1279,7 @@
                 </div>
 
                 <!-- 常用小工具與實用網頁 -->
-                <div class="mini-tools-panel">
+                <div class="mini-tools-panel" id="section-tools">
                     <div class="mini-tools-title">
                         <span>🧰 常用小工具與實用網頁</span>
                         <span style="font-size:11.5px; color:#64748b; font-weight:600;">免安裝・點開即用</span>
@@ -1282,7 +1302,7 @@
                         <button type="button" class="mini-tool-btn" onclick="openUnitConvModal()" style="border-color:#fde68a; background:linear-gradient(135deg,#fffbeb,#fef3c7);">
                             <div class="mini-tool-icon">📐</div>
                             <div>
-                                <div class="mini-tool-name">面積／台尺·間換算</div>
+                                <div class="mini-tool-name">面積／長度換算</div>
                                 <div class="mini-tool-sub">㎡・坪・分・甲・持分・台尺・間・公分</div>
                             </div>
                         </button>
@@ -1332,6 +1352,7 @@
                         <span style="font-size:12px; color:#64748b; font-weight:600;">點擊展開 ▾</span>
                     </summary>
                     <ul class="changelog-list">
+                        <li><strong>2026-12-28</strong>｜首頁新增<strong>連假倒數橫條</strong>、<strong>2027 歲次丁未春節佈置（含左右春聯與菱格宣紙底紋）</strong>；頂部導覽列新增<strong>公車時刻表</strong>與<strong>常用小工具</strong>直達鈕；小工具新增<strong>無蝦米免安裝查碼</strong>、<strong>國土測繪圖資服務雲（含右鍵 Google 導航步驟）</strong>、<strong>面積／長度／持分換算（含台尺·間）</strong>、<strong>金額轉中文大寫</strong>、<strong>圖解區容許誤差計算（超差紅燈／容許內綠燈）</strong>。</li>
                         <li><strong>2026-12-24</strong>｜首頁升級（即時雲端狀態條、交通捷徑、更新紀錄）；差勤計算器新增<strong>簽辦意見範本一鍵複製</strong>、<strong>去回程留宿選項</strong>、修正<strong>假日不計入公差上班天數</strong>與<strong>中彰投雲嘉 2/3 日標準規定</strong>；導覽列升級為四色主題頁籤。</li>
                         <li><strong>2026-12-23</strong>｜新增<strong>興東客運「成功出發」各站全票每日自動同步</strong>（<code>bus_fares.json</code>）與搜尋一覽表、公車即時帶價。</li>
                         <li><strong>2026-12-22</strong>｜接通 <strong>TDX 官方每日 05:00 自動更新</strong>（全台 244 個臺鐵站、1,552 條票價）；新增 <strong>2026–2027 年自動辦公日曆表</strong>與隔年缺失提醒；完成全站去識別化與搜尋引擎封鎖。</li>
@@ -1352,7 +1373,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-28-r47';
+        const SITE_UPDATED = '2026-12-28-r48';
 
         const TOOLS = {
             travel: {
@@ -1498,6 +1519,18 @@
                         history.replaceState(null, '', targetHash || location.pathname + location.search);
                     }
                 }
+            };
+
+            window.jumpHomeSection = function (sectionId) {
+                if (currentTab !== 'home') {
+                    window.switchTab('home');
+                }
+                setTimeout(function () {
+                    const el = document.getElementById(sectionId);
+                    if (el && el.scrollIntoView) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                }, 60);
             };
 
             window.printActiveTool = function () {
