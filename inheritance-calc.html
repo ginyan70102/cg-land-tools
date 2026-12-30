@@ -489,7 +489,7 @@
 <body>
     <header class="topbar">
         <div>
-            <h1>🌳 繼承系統表與應繼分試算器 <span style="font-size:12px; opacity:0.85; font-weight:600;">V2.2 尊親屬←被繼承人/配偶→子女/兄弟姊妹</span></h1>
+            <h1>🌳 繼承系統表與應繼分試算器 <span style="font-size:12px; opacity:0.85; font-weight:600;">V2.3 尊親屬←被繼承人/配偶→子女/兄弟姊妹</span></h1>
             <div class="sub">直接在系統表上點節點編輯與新增親屬｜《民法》§§1138・1140・1141・1144 精確分數（自動暫存本機・個資絕不上傳）</div>
         </div>
         <div class="top-actions">
@@ -789,19 +789,36 @@
                 return subNodes;
             }
 
+            function buildPendingSubs(person, reasonText) {
+                const subNodes = [];
+                if (person.subSpouse && person.subSpouse.enabled) {
+                    const ss = person.subSpouse;
+                    subNodes.push({ kind: 'subSpouse', parentId: person.id, obj: ss, rel: (person.relLabel || '繼承人') + '之配偶', name: ss.name || (person.name + '配偶'), stCls: 'waive', share: frac(0,1), reason: reasonText });
+                }
+                (person.children || []).forEach(gc => {
+                    subNodes.push({ kind: 'sub', parentId: person.id, subId: gc.id, obj: gc, rel: gc.relLabel || '子女', name: gc.name || '子女', stCls: 'waive', share: frac(0,1), reason: reasonText });
+                });
+                return subNodes;
+            }
+
             if (spouseEval.length > 0) {
                 const eachSp = hasSpouse ? fDivInt(spousePool, activeSpouses.length) : frac(0, 1);
                 const nodes = spouseEval.map(({ p, st }) => {
                     if (!st.ok) {
                         summary.push({ name: p.name || '配偶', rel: p.relLabel || '配偶', reason: st.text, stCls: st.code === 'waive' ? 'waive' : 'out', share: frac(0,1), absShare: frac(0,1) });
-                        return { p, share: frac(0,1), reason: st.text, stCls: st.code === 'waive' ? 'waive' : 'out', sub: [] };
+                        const sub = buildPendingSubs(p, '未發生再轉');
+                        return { p, share: frac(0,1), reason: st.text, stCls: st.code === 'waive' ? 'waive' : 'out', sub };
                     }
                     if (st.code === 'postdead') {
                         const sub = buildTransmissiveSubs(p, eachSp, p.relLabel || '配偶');
                         return { p, share: eachSp, reason: '再轉繼承（後死亡）', stCls: 'trans', sub };
                     }
                     summary.push({ name: p.name || '配偶', rel: p.relLabel || '配偶', reason: st.text, stCls: 'normal', share: eachSp, absShare: fMul(eachSp, origShare) });
-                    return { p, share: eachSp, reason: st.text, stCls: 'normal', sub: [] };
+                    const sub = buildPendingSubs(p, '需後死亡才再轉');
+                    if (sub.length > 0) {
+                        notes.push(`「${p.name || '配偶'}」尚未填寫晚於被繼承人之死亡日期，其名下子女僅於「再轉繼承（後死亡）」時分配配偶持分。若要新增被繼承人之共同子女，請點紅金框「★ 本案被繼承人 ★」上的「＋子女」。`);
+                    }
+                    return { p, share: eachSp, reason: st.text, stCls: 'normal', sub };
                 });
                 groups.push({ key: 'spouse', title: '配偶', nodes });
             }
@@ -846,18 +863,22 @@
                     if (!st.ok) {
                         const cls = st.code === 'waive' ? 'waive' : 'out';
                         summary.push({ name: p.name || p.relLabel, rel: p.relLabel, reason: st.text, stCls: cls, share: frac(0,1), absShare: frac(0,1) });
-                        return { p, share: frac(0,1), reason: st.text, stCls: cls, sub: [] };
+                        return { p, share: frac(0,1), reason: st.text, stCls: cls, sub: buildPendingSubs(p, '未發生再轉') };
                     }
                     if (activeRank !== rankNo) {
                         summary.push({ name: p.name || p.relLabel, rel: p.relLabel, reason: `未輪到（由第${activeRank}順位繼承）`, stCls: 'waive', share: frac(0,1), absShare: frac(0,1) });
-                        return { p, share: frac(0,1), reason: '未輪到', stCls: 'waive', sub: [] };
+                        return { p, share: frac(0,1), reason: '未輪到', stCls: 'waive', sub: buildPendingSubs(p, '未輪到') };
                     }
                     if (st.code === 'postdead') {
                         const sub = buildTransmissiveSubs(p, each, p.relLabel);
                         return { p, share: each, reason: '再轉繼承（後死亡）', stCls: 'trans', sub };
                     }
                     summary.push({ name: p.name || p.relLabel, rel: p.relLabel, reason: st.text, stCls: 'normal', share: each, absShare: fMul(each, origShare) });
-                    return { p, share: each, reason: st.text, stCls: 'normal', sub: [] };
+                    const pendingSub = buildPendingSubs(p, '需後死亡才再轉');
+                    if (pendingSub.length > 0) {
+                        notes.push(`「${p.name || p.relLabel}」尚未填寫晚於被繼承人之死亡日期，其名下子女僅於「再轉繼承（後死亡）」時才會分配持分。`);
+                    }
+                    return { p, share: each, reason: st.text, stCls: 'normal', sub: pendingSub };
                 });
                 groups.push({ key, title, nodes });
             }
@@ -912,7 +933,7 @@
                         <span class="nb-reason rb-${n.stCls}">${esc(n.reason)}</span>
                         <div class="hn-actions" onclick="event.stopPropagation()">
                             <button type="button" class="btn btn-xs" onclick="openEditPerson(${p.id})">✏️ 編輯</button>
-                            <button type="button" class="btn btn-xs" style="background:#ede9fe; color:#5b21b6; border-color:#c4b5fd;" onclick="addSub(${p.id})">＋孫/子</button>
+                            <button type="button" class="btn btn-xs" style="background:#ede9fe; color:#5b21b6; border-color:#c4b5fd;" onclick="addSub(${p.id})" title="${p.group === 'r1' ? '新增代位繼承孫子女，或再轉繼承子女' : '僅用於後死亡之再轉繼承；若為被繼承人之子女，請點被繼承人卡片的「＋子女」'}">${p.group === 'r1' ? '＋孫/子' : '＋再轉子女'}</button>
                             ${(!isSp && !hasSubSp) ? `<button type="button" class="btn btn-xs" style="background:#fce7f3; color:#9d174d; border-color:#f9a8d4;" onclick="addSubSpouse(${p.id})">＋再轉配偶</button>` : ''}
                             <button type="button" class="btn btn-xs btn-danger" onclick="removePerson(${p.id})">刪除</button>
                         </div>
@@ -1019,7 +1040,7 @@
             document.getElementById('h-tree-root').innerHTML = leftHtml + centerHtml + rightHtml;
 
             document.getElementById('logic-notes').innerHTML = res.notes.map(msg =>
-                `<div class="${msg.indexOf('請確認') !== -1 || msg.indexOf('不發生') !== -1 || msg.indexOf('未填') !== -1 ? 'warn-line' : 'info-line'}">💡 ${esc(msg)}</div>`
+                `<div class="${msg.indexOf('請確認') !== -1 || msg.indexOf('不發生') !== -1 || msg.indexOf('未填') !== -1 || msg.indexOf('尚未填寫') !== -1 ? 'warn-line' : 'info-line'}">💡 ${esc(msg)}</div>`
             ).join('');
 
             let totalRel = frac(0, 1), totalAbs = frac(0, 1);
