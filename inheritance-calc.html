@@ -489,7 +489,7 @@
 <body>
     <header class="topbar">
         <div>
-            <h1>🌳 繼承系統表與應繼分試算器 <span style="font-size:12px; opacity:0.85; font-weight:600;">V2.4 尊親屬←被繼承人/配偶→子女/兄弟姊妹</span></h1>
+            <h1>🌳 繼承系統表與應繼分試算器 <span style="font-size:12px; opacity:0.85; font-weight:600;">V2.5 尊親屬←被繼承人/配偶→子女/兄弟姊妹</span></h1>
             <div class="sub">直接在系統表上點節點編輯與新增親屬｜《民法》§§1138・1140・1141・1144 精確分數（自動暫存本機・個資絕不上傳）</div>
         </div>
         <div class="top-actions">
@@ -759,29 +759,56 @@
 
             function buildTransmissiveSubs(person, share, roleLabel) {
                 const subNodes = [];
-                const activeTargets = [];
+                let spNode = null;
                 if (person.subSpouse && person.subSpouse.enabled) {
                     const ss = person.subSpouse;
                     const sSt = evalStatusAtDeath(Object.assign({ group: 'spouse' }, ss), person.death);
-                    const node = { kind: 'subSpouse', parentId: person.id, obj: ss, rel: roleLabel + '之配偶', name: ss.name || (person.name + '配偶'), st: sSt, stCls: sSt.ok ? 'trans' : (sSt.code === 'waive' ? 'waive' : 'out'), share: frac(0,1), reason: sSt.ok ? '再轉繼承' : sSt.text };
-                    subNodes.push(node);
-                    if (sSt.ok) activeTargets.push(node);
+                    spNode = { kind: 'subSpouse', parentId: person.id, obj: ss, rel: roleLabel + '之配偶', name: ss.name || (person.name + '配偶'), st: sSt, stCls: sSt.ok ? 'trans' : (sSt.code === 'waive' ? 'waive' : 'out'), share: frac(0,1), reason: sSt.ok ? '再轉繼承' : sSt.text };
+                    subNodes.push(spNode);
                 }
-                (person.children || []).forEach(gc => {
+                const childNodes = (person.children || []).map(gc => {
                     const gSt = evalStatusAtDeath(gc, person.death);
                     const node = { kind: 'sub', parentId: person.id, subId: gc.id, obj: gc, rel: gc.relLabel || '子女', name: gc.name || '子女', st: gSt, stCls: gSt.ok ? 'trans' : (gSt.code === 'waive' ? 'waive' : 'out'), share: frac(0,1), reason: gSt.ok ? '再轉繼承' : gSt.text };
                     subNodes.push(node);
-                    if (gSt.ok) activeTargets.push(node);
+                    return node;
                 });
-                if (activeTargets.length === 0) {
-                    summary.push({ name: person.name || roleLabel, rel: roleLabel, reason: '再轉繼承（請點「＋孫/子女」或「＋再轉配偶」）', stCls: 'trans', share, absShare: fMul(share, origShare) });
+                const parentNodes = (person.subParents || []).map(gp => {
+                    const pSt = evalStatusAtDeath(gp, person.death);
+                    const node = { kind: 'subParent', parentId: person.id, subId: gp.id, obj: gp, rel: gp.relLabel || (roleLabel + '之父母'), name: gp.name || (person.name + '父母'), st: pSt, stCls: pSt.ok ? 'trans' : (pSt.code === 'waive' ? 'waive' : 'out'), share: frac(0,1), reason: pSt.ok ? '再轉繼承' : pSt.text };
+                    subNodes.push(node);
+                    return node;
+                });
+
+                const spActive = spNode && spNode.st.ok;
+                const activeChildren = childNodes.filter(n => n.st.ok);
+                const activeParents = parentNodes.filter(n => n.st.ok);
+
+                if (!spActive && activeChildren.length === 0 && activeParents.length === 0) {
+                    summary.push({ name: person.name || roleLabel, rel: roleLabel, reason: '再轉繼承（請點「＋再轉子女」「＋再婚/再轉配偶」或「＋再轉父母」）', stCls: 'trans', share, absShare: fMul(share, origShare) });
                 } else {
-                    const each = fDivInt(share, activeTargets.length);
-                    activeTargets.forEach(n => { n.share = each; });
+                    if (activeChildren.length > 0) {
+                        // 第一順位：配偶與子女均分（《民法》§1144）
+                        const targets = spActive ? [spNode, ...activeChildren] : activeChildren;
+                        const each = fDivInt(share, targets.length);
+                        targets.forEach(n => { n.share = each; });
+                        parentNodes.forEach(n => {
+                            if (n.st.ok) { n.reason = '未輪到（已有第一順位子女）'; n.stCls = 'waive'; }
+                        });
+                    } else if (activeParents.length > 0) {
+                        // 第二順位：無子女時由配偶 1/2 ＋ 父母 1/2（無配偶則父母均分全部）
+                        const spShare = spActive ? fDivInt(share, 2) : frac(0, 1);
+                        const pPool = spActive ? fDivInt(share, 2) : share;
+                        const eachP = fDivInt(pPool, activeParents.length);
+                        if (spActive) spNode.share = spShare;
+                        activeParents.forEach(n => { n.share = eachP; });
+                    } else if (spActive) {
+                        // 無子女亦無父母：配偶單獨再轉繼承全部
+                        spNode.share = share;
+                    }
                     subNodes.forEach(n => {
                         summary.push({
                             name: n.name, rel: n.rel,
-                            reason: n.st.ok ? `再轉繼承（承自${person.name || roleLabel}）` : n.st.text,
+                            reason: n.share.n > 0n ? `再轉繼承（承自${person.name || roleLabel}）` : n.reason,
                             stCls: n.stCls, share: n.share, absShare: fMul(n.share, origShare)
                         });
                     });
@@ -797,6 +824,9 @@
                 }
                 (person.children || []).forEach(gc => {
                     subNodes.push({ kind: 'sub', parentId: person.id, subId: gc.id, obj: gc, rel: gc.relLabel || '子女', name: gc.name || '子女', stCls: 'waive', share: frac(0,1), reason: reasonText });
+                });
+                (person.subParents || []).forEach(gp => {
+                    subNodes.push({ kind: 'subParent', parentId: person.id, subId: gp.id, obj: gp, rel: gp.relLabel || ((person.relLabel || '繼承人') + '之父母'), name: gp.name || (person.name + '父母'), stCls: 'waive', share: frac(0,1), reason: reasonText });
                 });
                 return subNodes;
             }
@@ -935,6 +965,7 @@
                             <button type="button" class="btn btn-xs" onclick="openEditPerson(${p.id})">✏️ 編輯</button>
                             <button type="button" class="btn btn-xs" style="background:#ede9fe; color:#5b21b6; border-color:#c4b5fd;" onclick="addSub(${p.id})" title="${p.group === 'r1' ? '新增代位繼承孫子女，或再轉繼承子女' : '僅用於後死亡之再轉繼承；若為被繼承人之子女，請點被繼承人卡片的「＋子女」'}">${p.group === 'r1' ? '＋孫/子' : '＋再轉子女'}</button>
                             ${!hasSubSp ? `<button type="button" class="btn btn-xs" style="background:#fce7f3; color:#9d174d; border-color:#f9a8d4;" onclick="addSubSpouse(${p.id})" title="${isSp ? '若配偶於被繼承人死亡後再婚，且後於被繼承人死亡，由再婚配偶參與再轉繼承' : '若此繼承人後於被繼承人死亡，由其配偶參與再轉繼承'}">${isSp ? '＋再婚配偶' : '＋再轉配偶'}</button>` : ''}
+                            <button type="button" class="btn btn-xs" style="background:#ccfbf1; color:#0f766e; border-color:#5eead4;" onclick="addSubParent(${p.id})" title="若此人後於被繼承人死亡且無子女，由其父母（第二順位）再轉繼承">＋再轉父母</button>
                             <button type="button" class="btn btn-xs btn-danger" onclick="removePerson(${p.id})">刪除</button>
                         </div>
                     </div>
@@ -948,8 +979,8 @@
                     <div class="h-sub-line"></div>
                     <div class="h-sub-col">
                         ${n.sub.map(sn => {
-                            const clickFn = sn.kind === 'subSpouse' ? `openEditSubSpouse(${p.id})` : `openEditSub(${p.id},${sn.subId})`;
-                            const delFn = sn.kind === 'subSpouse' ? `removeSubSpouse(${p.id})` : `removeSub(${p.id},${sn.subId})`;
+                            const clickFn = sn.kind === 'subSpouse' ? `openEditSubSpouse(${p.id})` : (sn.kind === 'subParent' ? `openEditSubParent(${p.id},${sn.subId})` : `openEditSub(${p.id},${sn.subId})`);
+                            const delFn = sn.kind === 'subSpouse' ? `removeSubSpouse(${p.id})` : (sn.kind === 'subParent' ? `removeSubParent(${p.id},${sn.subId})` : `removeSub(${p.id},${sn.subId})`);
                             return `
                                 <div class="h-sub-row">
                                     <div class="h-node sub-node st-${sn.stCls}" onclick="${clickFn}" title="點擊編輯此人資料">
@@ -1161,6 +1192,26 @@
                 </div>
             `, true);
         }
+        function openEditSubParent(parentId, subId) {
+            const p = state.people.find(x => x.id === parentId);
+            const gp = p && (p.subParents || []).find(x => x.id === subId);
+            if (!gp) return;
+            editingCtx = { kind: 'subParent', id: parentId, subId };
+            openModalShell(`✏️ 編輯再轉父母（${p.name || '繼承人'}之父母）`, `
+                <div class="field-row">
+                    <div class="field"><label>姓名／代稱</label><input id="f-name" type="text" value="${esc(gp.name)}"></div>
+                    <div class="field"><label>稱謂</label><input id="f-rel" type="text" value="${esc(gp.relLabel)}"></div>
+                </div>
+                <div class="field-row">
+                    <div class="field"><label>出生日期</label><input id="f-birth" type="date" value="${esc(gp.birth || '')}"></div>
+                    <div class="field"><label>死亡日期（若已歿）</label><input id="f-death" type="date" value="${esc(gp.death || '')}"></div>
+                </div>
+                <div class="checks-row">
+                    <label><input id="f-waived" type="checkbox" ${gp.waived ? 'checked' : ''}> 拋棄繼承</label>
+                    <label><input id="f-disq" type="checkbox" ${gp.disqualified ? 'checked' : ''}> 喪失繼承權</label>
+                </div>
+            `, true);
+        }
         function saveEditModal() {
             if (!editingCtx) return;
             if (editingCtx.kind === 'dec') {
@@ -1194,6 +1245,17 @@
                     c.waived = document.getElementById('f-waived').checked;
                     c.disqualified = document.getElementById('f-disq').checked;
                 }
+            } else if (editingCtx.kind === 'subParent') {
+                const p = state.people.find(x => x.id === editingCtx.id);
+                const gp = p && (p.subParents || []).find(x => x.id === editingCtx.subId);
+                if (gp) {
+                    gp.name = document.getElementById('f-name').value;
+                    gp.relLabel = document.getElementById('f-rel').value;
+                    gp.birth = document.getElementById('f-birth').value;
+                    gp.death = document.getElementById('f-death').value;
+                    gp.waived = document.getElementById('f-waived').checked;
+                    gp.disqualified = document.getElementById('f-disq').checked;
+                }
             } else if (editingCtx.kind === 'subSpouse') {
                 const p = state.people.find(x => x.id === editingCtx.id);
                 if (p && p.subSpouse) {
@@ -1213,6 +1275,7 @@
             if (editingCtx.kind === 'person') removePerson(editingCtx.id);
             else if (editingCtx.kind === 'sub') removeSub(editingCtx.id, editingCtx.subId);
             else if (editingCtx.kind === 'subSpouse') removeSubSpouse(editingCtx.id);
+            else if (editingCtx.kind === 'subParent') removeSubParent(editingCtx.id, editingCtx.subId);
             closeEditModal();
         }
 
@@ -1265,6 +1328,28 @@
             const p = state.people.find(x => x.id === parentId);
             if (!p) return;
             p.subSpouse = null;
+            renderAll();
+        }
+        function addSubParent(parentId) {
+            const p = state.people.find(x => x.id === parentId);
+            if (!p) return;
+            if (!p.subParents) p.subParents = [];
+            const subId = nextId++;
+            const idx = p.subParents.length + 1;
+            const label = idx === 1 ? '父' : (idx === 2 ? '母' : '父/母');
+            p.subParents.push({
+                id: subId,
+                relLabel: (p.relLabel || '繼承人') + '之' + label,
+                name: (p.name || '繼承人') + label,
+                birth: '', death: '', waived: false, disqualified: false
+            });
+            renderAll();
+            openEditSubParent(parentId, subId);
+        }
+        function removeSubParent(parentId, subId) {
+            const p = state.people.find(x => x.id === parentId);
+            if (!p) return;
+            p.subParents = (p.subParents || []).filter(x => x.id !== subId);
             renderAll();
         }
         function clearAll() {
