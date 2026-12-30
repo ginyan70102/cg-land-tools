@@ -1792,7 +1792,7 @@
                     <div class="sync-pill" id="pill-tra">
                         <div class="sp-icon">🚆</div>
                         <div>
-                            <div class="sp-title">臺鐵／客運票價（TDX 每日 05:00）</div>
+                            <div class="sp-title">臺鐵／客運票價（TDX 每日清晨）</div>
                             <div class="sp-val" id="status-tra">讀取中...</div>
                         </div>
                     </div>
@@ -1872,7 +1872,7 @@
                 <div class="home-bus-panel" id="section-bus">
                     <div class="home-bus-header">
                         <div class="home-bus-title">🕒 興東客運公車時刻表（成功 ⇄ 台東／玉里）</div>
-                        <div class="home-bus-updated" id="homeBusUpdated">每日凌晨 05:00 自動同步 TDX</div>
+                        <div class="home-bus-updated" id="homeBusUpdated">每日清晨自動同步 TDX</div>
                     </div>
                     <div class="home-bus-tabs">
                         <button type="button" class="home-bus-tab active-td" id="hbTab_cg_to_td" onclick="switchHomeBusTab('cg_to_td')">成功 ➔ 台東</button>
@@ -1984,7 +1984,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-28-r61';
+        const SITE_UPDATED = '2026-12-30-r62';
 
         const TOOLS = {
             travel: {
@@ -2188,7 +2188,7 @@
                     return;
                 }
                 if (upd && homeBusData.updatedAt) {
-                    upd.textContent = '● 時刻表更新：' + homeBusData.updatedAt + '（每日 05:00 同步）';
+                    upd.textContent = '● 時刻表更新：' + homeBusData.updatedAt + '（每日清晨同步）';
                 }
                 const rows = homeBusData[homeBusTab] || [];
                 if (rows.length === 0) {

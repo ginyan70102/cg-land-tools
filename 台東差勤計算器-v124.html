@@ -1684,7 +1684,7 @@
                         🕒 公車時刻表（成功 ⇄ 台東／玉里）
                     </button>
                     <div style="margin-top:6px; text-align:center; font-size:0.78rem; color:#64748b;">
-                        ⏰ 臺鐵與興東客運官方票價／時刻表於<strong>每日凌晨 05:00</strong> 自動更新（同步 TDX）
+                        ⏰ 臺鐵與興東客運官方票價／時刻表於<strong>每日清晨</strong>自動更新（同步 TDX，避開整點排程塞車）
                     </div>
                 </div>
             </div>
@@ -5308,7 +5308,7 @@
             return;
         }
         if (lbl && BUS_SCHEDULES_DATA.updatedAt) {
-            lbl.textContent = '資料更新日期：' + BUS_SCHEDULES_DATA.updatedAt + '（每日凌晨 05:00 自動同步 TDX）';
+            lbl.textContent = '資料更新日期：' + BUS_SCHEDULES_DATA.updatedAt + '（每日清晨自動同步 TDX）';
         }
         const rows = BUS_SCHEDULES_DATA[busScheduleActiveTab] || [];
         if (rows.length === 0) {
