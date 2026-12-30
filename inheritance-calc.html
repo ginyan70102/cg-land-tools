@@ -12,12 +12,12 @@
             font-family: "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
             background: #f1f5f9;
             color: #0f172a;
-            line-height: 1.5;
+            line-height: 1.45;
         }
         .topbar {
             background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
             color: #fff;
-            padding: 14px 20px;
+            padding: 13px 20px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -40,24 +40,25 @@
             transition: all 0.14s;
             font-family: inherit;
         }
-        .btn:hover { filter: brightness(0.97); transform: translateY(-1px); }
+        .btn:hover { filter: brightness(0.96); transform: translateY(-1px); }
         .btn-primary { background: #2563eb; border-color: #1d4ed8; color: #fff; }
         .btn-teal { background: #0d9488; border-color: #0f766e; color: #fff; }
         .btn-amber { background: #d97706; border-color: #b45309; color: #fff; }
         .btn-danger { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
         .btn-sm { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
+        .btn-xs { padding: 2px 7px; font-size: 11px; border-radius: 5px; font-weight: 700; }
         .btn-ghost { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.35); color: #fff; }
 
-        .wrap { max-width: 1220px; margin: 18px auto; padding: 0 16px 40px; }
+        .wrap { max-width: 1380px; margin: 16px auto; padding: 0 16px 40px; }
         .notice {
             background: #fffbeb;
             border: 1px solid #fde68a;
             border-left: 4px solid #f59e0b;
             border-radius: 10px;
-            padding: 10px 14px;
+            padding: 9px 14px;
             font-size: 12.5px;
             color: #92400e;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
         }
         .demo-bar {
             display: flex;
@@ -67,27 +68,18 @@
             background: #fff;
             border: 1px solid #e2e8f0;
             border-radius: 10px;
-            padding: 10px 14px;
-            margin-bottom: 16px;
+            padding: 9px 14px;
+            margin-bottom: 14px;
         }
         .demo-bar span { font-size: 12.5px; font-weight: 800; color: #334155; }
 
-        .grid-main {
-            display: grid;
-            grid-template-columns: 440px 1fr;
-            gap: 16px;
-            align-items: start;
-        }
-        @media (max-width: 980px) {
-            .grid-main { grid-template-columns: 1fr; }
-        }
         .panel {
             background: #fff;
             border: 1px solid #e2e8f0;
             border-radius: 14px;
-            padding: 16px;
+            padding: 16px 18px;
             box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-            margin-bottom: 14px;
+            margin-bottom: 16px;
         }
         .panel-title {
             font-size: 15px;
@@ -97,178 +89,192 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            flex-wrap: wrap;
             gap: 8px;
             border-bottom: 1.5px solid #e2e8f0;
             padding-bottom: 8px;
         }
-        .decedent-box {
-            background: linear-gradient(135deg, #eff6ff, #f8fafc);
-            border: 2px solid #2563eb;
-            border-radius: 12px;
-            padding: 12px;
-            margin-bottom: 12px;
-        }
-        .field-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-bottom: 8px;
-        }
-        .field label {
-            display: block;
-            font-size: 11.5px;
-            font-weight: 700;
-            color: #475569;
-            margin-bottom: 3px;
-        }
-        .field input, .field select {
-            width: 100%;
-            padding: 6px 8px;
-            border: 1px solid #cbd5e1;
-            border-radius: 7px;
-            font-size: 13px;
-            font-family: inherit;
-            background: #fff;
-        }
-        .field input:focus, .field select:focus {
-            outline: none;
-            border-color: #2563eb;
-            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
-        }
 
-        .add-grid {
+        /* ==================== 由左至右水平樹狀系統圖（直接點節點編排） ==================== */
+        .h-tree-scroll {
+            overflow-x: auto;
+            padding: 14px 10px 18px;
+            background:
+                radial-gradient(circle at 1px 1px, #cbd5e1 1px, transparent 0) 0 0 / 22px 22px,
+                #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+        }
+        .h-tree-root {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            min-width: max-content;
+            padding: 8px;
+        }
+        .dec-node {
+            width: 225px;
+            background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+            color: #fff;
+            border: 2.5px solid #93c5fd;
+            border-radius: 14px;
+            padding: 14px;
+            box-shadow: 0 10px 24px rgba(37, 99, 235, 0.25);
+            cursor: pointer;
+            transition: transform 0.14s, box-shadow 0.14s;
+            flex-shrink: 0;
+        }
+        .dec-node:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(37, 99, 235, 0.32); }
+        .dec-tag { font-size: 11px; font-weight: 800; letter-spacing: 0.8px; color: #dbeafe; }
+        .dec-name { font-size: 19px; font-weight: 900; margin: 3px 0; }
+        .dec-meta { font-size: 11.5px; color: #eff6ff; line-height: 1.5; }
+        .dec-add-wrap {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed rgba(255,255,255,0.4);
             display: flex;
             flex-wrap: wrap;
-            gap: 6px;
-            margin-bottom: 12px;
+            gap: 5px;
         }
-        .person-card {
-            border: 1px solid #cbd5e1;
-            border-radius: 10px;
-            padding: 10px;
-            margin-bottom: 10px;
-            background: #f8fafc;
+        .dec-add-btn {
+            background: rgba(255,255,255,0.18);
+            border: 1px solid rgba(255,255,255,0.48);
+            color: #fff;
+            border-radius: 6px;
+            padding: 3px 7px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
         }
-        .person-card.sub-card {
-            margin: 8px 0 0 18px;
+        .dec-add-btn:hover { background: rgba(255,255,255,0.32); }
+
+        .h-line-main {
+            width: 30px;
+            height: 2.5px;
+            background: #475569;
+            flex-shrink: 0;
+        }
+        .h-branches {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            border-left: 2.5px solid #475569;
+            padding-left: 20px;
+            position: relative;
+        }
+        .h-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            position: relative;
+        }
+        .h-group-label {
+            font-size: 11px;
+            font-weight: 800;
+            color: #475569;
+            background: #e2e8f0;
+            padding: 2px 10px;
+            border-radius: 999px;
+            width: fit-content;
+            margin-left: 2px;
+        }
+        .h-row {
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+        .h-row::before {
+            content: "";
+            position: absolute;
+            left: -20px;
+            top: 50%;
+            width: 20px;
+            height: 2px;
+            background: #475569;
+        }
+        .h-node {
+            width: 222px;
+            border-radius: 12px;
+            padding: 10px 12px;
+            border: 2px solid #cbd5e1;
             background: #fff;
-            border-left: 3px solid #8b5cf6;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+            cursor: pointer;
+            transition: transform 0.14s, box-shadow 0.14s, border-color 0.14s;
+            flex-shrink: 0;
         }
-        .pc-head {
+        .h-node:hover { transform: translateY(-2px); box-shadow: 0 7px 16px rgba(15, 23, 42, 0.12); }
+        .h-node.st-normal { border-color: #2563eb; background: #eff6ff; }
+        .h-node.st-rep    { border-color: #d97706; background: #fffbeb; }
+        .h-node.st-trans  { border-color: #7c3aed; background: #f5f3ff; }
+        .h-node.st-waive  { border-color: #94a3b8; background: #f1f5f9; opacity: 0.86; }
+        .h-node.st-out    { border-color: #f87171; background: #fef2f2; opacity: 0.84; }
+        .h-node.sub-node  { width: 196px; padding: 9px 10px; }
+
+        .hn-top {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 6px;
-            margin-bottom: 8px;
         }
-        .role-pill {
-            font-size: 11.5px;
-            font-weight: 800;
-            padding: 2px 8px;
-            border-radius: 999px;
-            background: #e0f2fe;
-            color: #0369a1;
-        }
-        .role-pill.spouse { background: #fce7f3; color: #be185d; }
-        .role-pill.r1 { background: #dbeafe; color: #1d4ed8; }
-        .role-pill.r2 { background: #fef3c7; color: #b45309; }
-        .role-pill.r3 { background: #ede9fe; color: #6d28d9; }
-        .role-pill.r4 { background: #dcfce7; color: #15803d; }
-        .checks-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-            font-size: 12px;
-            color: #334155;
-            margin-top: 4px;
-        }
-        .checks-row label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-weight: 600; }
-
-        /* Visual Tree / Radial Chart */
-        .tree-stage {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 18px 14px;
-            text-align: center;
-        }
-        .tree-center {
-            display: inline-block;
-            background: linear-gradient(135deg, #1e3a8a, #2563eb);
-            color: #fff;
-            border: 2px solid #93c5fd;
-            border-radius: 14px;
-            padding: 12px 22px;
-            min-width: 220px;
-            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.22);
-        }
-        .tree-center .tc-title { font-size: 11px; opacity: 0.88; font-weight: 700; letter-spacing: 1px; }
-        .tree-center .tc-name { font-size: 18px; font-weight: 900; margin: 2px 0; }
-        .tree-center .tc-meta { font-size: 11.5px; opacity: 0.92; }
-        .tree-connector {
-            width: 2px;
-            height: 22px;
-            background: #64748b;
-            margin: 0 auto;
-        }
-        .tree-group-title {
-            font-size: 12px;
-            font-weight: 800;
-            color: #475569;
-            background: #e2e8f0;
-            display: inline-block;
-            padding: 2px 12px;
-            border-radius: 999px;
-            margin-bottom: 10px;
-        }
-        .tree-nodes {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 10px;
-            margin-bottom: 12px;
-        }
-        .node-wrap {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        .node-box {
-            min-width: 152px;
-            max-width: 205px;
-            border-radius: 11px;
-            padding: 9px 11px;
-            border: 2px solid #cbd5e1;
-            background: #fff;
-            text-align: center;
-            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
-        }
-        .node-box.st-normal { border-color: #2563eb; background: #eff6ff; }
-        .node-box.st-rep { border-color: #d97706; background: #fffbeb; }
-        .node-box.st-trans { border-color: #7c3aed; background: #f5f3ff; }
-        .node-box.st-waive { border-color: #94a3b8; background: #f1f5f9; opacity: 0.82; }
-        .node-box.st-out { border-color: #fca5a5; background: #fef2f2; opacity: 0.78; }
-        .nb-role { font-size: 11px; font-weight: 700; color: #64748b; }
-        .nb-name { font-size: 14.5px; font-weight: 900; color: #0f172a; margin: 1px 0; }
-        .nb-share { font-size: 16px; font-weight: 900; color: #1d4ed8; font-variant-numeric: tabular-nums; }
+        .hn-role { font-size: 11px; font-weight: 800; color: #475569; }
+        .hn-share { font-size: 15px; font-weight: 900; color: #1d4ed8; font-variant-numeric: tabular-nums; }
+        .hn-name { font-size: 15px; font-weight: 900; color: #0f172a; margin: 2px 0; }
+        .hn-dates { font-size: 11px; color: #64748b; min-height: 15px; }
         .nb-reason {
             display: inline-block;
-            margin-top: 4px;
+            margin-top: 5px;
             font-size: 11px;
             font-weight: 800;
             padding: 1px 7px;
             border-radius: 999px;
         }
         .rb-normal { background: #dbeafe; color: #1e40af; }
-        .rb-rep { background: #fef3c7; color: #92400e; }
-        .rb-trans { background: #ede9fe; color: #5b21b6; }
-        .rb-waive { background: #e2e8f0; color: #475569; }
-        .rb-out { background: #fee2e2; color: #b91c1c; }
-        .sub-connector { width: 2px; height: 14px; background: #8b5cf6; }
-        .sub-nodes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 2px; }
+        .rb-rep    { background: #fef3c7; color: #92400e; }
+        .rb-trans  { background: #ede9fe; color: #5b21b6; }
+        .rb-waive  { background: #e2e8f0; color: #475569; }
+        .rb-out    { background: #fee2e2; color: #b91c1c; }
+
+        .hn-actions {
+            margin-top: 7px;
+            padding-top: 6px;
+            border-top: 1px dashed rgba(100, 116, 139, 0.28);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .h-sub-line {
+            width: 24px;
+            height: 2px;
+            background: #8b5cf6;
+            flex-shrink: 0;
+        }
+        .h-sub-col {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            border-left: 2px solid #8b5cf6;
+            padding-left: 16px;
+        }
+        .h-sub-row {
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+        .h-sub-row::before {
+            content: "";
+            position: absolute;
+            left: -16px;
+            top: 50%;
+            width: 16px;
+            height: 2px;
+            background: #8b5cf6;
+        }
 
         table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        th, td { padding: 8px 9px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+        th, td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
         th { background: #f1f5f9; color: #334155; font-weight: 800; font-size: 12.5px; }
         .num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 800; }
         .sum-ok { background: #f0fdf4; color: #166534; font-weight: 800; }
@@ -294,11 +300,63 @@
             font-weight: 700;
         }
 
+        /* 彈出式節點編輯視窗 */
+        .modal-bg {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.56);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-bg.open { display: flex; }
+        .modal-card {
+            background: #fff;
+            border-radius: 14px;
+            width: 460px;
+            max-width: 96vw;
+            box-shadow: 0 22px 48px rgba(0,0,0,0.28);
+            overflow: hidden;
+        }
+        .modal-head {
+            padding: 13px 18px;
+            background: linear-gradient(135deg, #1e3a8a, #2563eb);
+            color: #fff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-head h3 { margin: 0; font-size: 15.5px; }
+        .modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+        .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .field label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 3px; }
+        .field input {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 13.5px;
+            font-family: inherit;
+        }
+        .field input:focus { outline: none; border-color: #2563eb; }
+        .checks-row { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; font-weight: 700; color: #334155; padding-top: 4px; }
+        .checks-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+        .modal-foot {
+            padding: 11px 18px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
         @media print {
             body { background: #fff; }
-            .topbar, .no-print, .input-col { display: none !important; }
-            .grid-main { grid-template-columns: 1fr !important; }
+            .topbar, .no-print, .dec-add-wrap, .hn-actions, .modal-bg { display: none !important; }
             .wrap { max-width: 100%; margin: 0; padding: 0; }
+            .h-tree-scroll { overflow: visible; background: #fff; border: none; padding: 0; }
             .panel { box-shadow: none; border: 1px solid #94a3b8; break-inside: avoid; }
         }
     </style>
@@ -306,11 +364,11 @@
 <body>
     <header class="topbar">
         <div>
-            <h1>🌳 繼承系統表與應繼分試算器 <span style="font-size:12px; opacity:0.8; font-weight:600;">V1.1</span></h1>
-            <div class="sub">依《民法》§§1138・1140・1141・1144 精確分數運算（自動暫存本機・個資絕不上傳）</div>
+            <h1>🌳 繼承系統表與應繼分試算器 <span style="font-size:12px; opacity:0.85; font-weight:600;">V2.0 由左至右直覺編排</span></h1>
+            <div class="sub">直接在系統表上點節點編輯與新增親屬｜《民法》§§1138・1140・1141・1144 精確分數（自動暫存本機・個資絕不上傳）</div>
         </div>
         <div class="top-actions">
-            <button type="button" class="btn btn-ghost" onclick="exportInheritanceJson()" title="下載 JSON 檔備份，方便隔天或換電腦匯入續填">💾 匯出檔案</button>
+            <button type="button" class="btn btn-ghost" onclick="exportInheritanceJson()" title="下載 JSON 備份檔">💾 匯出檔案</button>
             <label class="btn btn-ghost" style="display:inline-flex; align-items:center;" title="匯入先前儲存的 JSON 備份檔">📂 匯入檔案<input type="file" accept=".json" style="display:none;" onchange="importInheritanceJson(event)"></label>
             <button type="button" class="btn btn-ghost" onclick="window.print()">🖨️ 列印 / 匯出 PDF</button>
             <button type="button" class="btn btn-ghost" onclick="clearAll()">🧹 清空重填</button>
@@ -319,91 +377,61 @@
 
     <main class="wrap">
         <div class="notice no-print">
-            ⚠️ <strong>使用提醒：</strong>本工具僅供內部輔助試算與草擬繼承系統表參考（<strong>非官方系統</strong>），不涉及遺囑／特留分／認領／收養終止等個案爭議；實際登記仍請依戶籍謄本、除戶謄本與法院核准拋棄繼承文件審核。所有輸入資料<strong>僅留在您的瀏覽器本機</strong>，不會上傳。
+            💡 <strong>操作方式：</strong>直接從左側 <strong>「被繼承人」</strong> 卡片按 <strong>＋ 新增親屬</strong> 向右發散，<strong>點任一張卡片</strong>即可修改姓名、出生／死亡／離婚日期、拋棄繼承等資料，系統立即自動重算應繼分！
+            （本工具僅供內部輔助試算，實際登記仍請依戶籍謄本與法院文件審核。）
         </div>
 
         <div class="demo-bar no-print">
-            <span>🧪 快速載入範例（可先點來看效果）：</span>
+            <span>🧪 快速載入範例：</span>
             <button type="button" class="btn btn-sm btn-primary" onclick="loadDemo('rep')">範例1：一般＋代位繼承</button>
             <button type="button" class="btn btn-sm btn-teal" onclick="loadDemo('sibling')">範例2：離婚無子女→兄弟姊妹</button>
             <button type="button" class="btn btn-sm btn-amber" onclick="loadDemo('trans')">範例3：再轉繼承（後死亡）</button>
         </div>
 
-        <div class="grid-main">
-            <!-- 左側輸入區 -->
-            <div class="input-col">
-                <div class="panel">
-                    <h2 class="panel-title"><span>🎯 中心：被繼承人</span></h2>
-                    <div class="decedent-box">
-                        <div class="field-row">
-                            <div class="field">
-                                <label>姓名／代稱</label>
-                                <input id="dec-name" type="text" placeholder="例：甲（被繼承人）" oninput="syncDec('name', this.value)">
-                            </div>
-                            <div class="field">
-                                <label>原持分（分子 / 分母）</label>
-                                <div style="display:flex; gap:4px; align-items:center;">
-                                    <input id="dec-num" type="number" min="1" value="1" oninput="syncDec('num', this.value)" style="width:50%;">
-                                    <span>/</span>
-                                    <input id="dec-den" type="number" min="1" value="1" oninput="syncDec('den', this.value)" style="width:50%;">
-                                </div>
-                            </div>
-                        </div>
-                        <div class="field-row">
-                            <div class="field">
-                                <label>出生日期</label>
-                                <input id="dec-birth" type="date" oninput="syncDec('birth', this.value)">
-                            </div>
-                            <div class="field">
-                                <label>死亡日期 *</label>
-                                <input id="dec-death" type="date" oninput="syncDec('death', this.value)">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div style="font-size:12px; font-weight:800; color:#475569; margin-bottom:6px;">➕ 從被繼承人向外新增親屬：</div>
-                    <div class="add-grid">
-                        <button type="button" class="btn btn-sm" style="background:#fce7f3; border-color:#f9a8d4; color:#9d174d;" onclick="addPerson('spouse')">＋ 配偶</button>
-                        <button type="button" class="btn btn-sm" style="background:#dbeafe; border-color:#93c5fd; color:#1e40af;" onclick="addPerson('r1')">＋ 子女(第1順位)</button>
-                        <button type="button" class="btn btn-sm" style="background:#fef3c7; border-color:#fcd34d; color:#92400e;" onclick="addPerson('r2')">＋ 父母(第2順位)</button>
-                        <button type="button" class="btn btn-sm" style="background:#ede9fe; border-color:#c4b5fd; color:#5b21b6;" onclick="addPerson('r3')">＋ 兄弟姊妹(第3順位)</button>
-                        <button type="button" class="btn btn-sm" style="background:#dcfce7; border-color:#86efac; color:#166534;" onclick="addPerson('r4')">＋ 祖父母(第4順位)</button>
-                    </div>
-
-                    <div id="people-list"></div>
-                </div>
+        <div class="panel">
+            <h2 class="panel-title">
+                <span>🌳 繼承系統表（由左至右・直接點擊編排）</span>
+                <span id="active-rank-badge" style="font-size:12px; background:#eff6ff; color:#1d4ed8; padding:2px 11px; border-radius:999px; border:1px solid #bfdbfe;">—</span>
+            </h2>
+            <div class="h-tree-scroll">
+                <div id="h-tree-root" class="h-tree-root"></div>
             </div>
+            <div id="logic-notes"></div>
+        </div>
 
-            <!-- 右側結果區 -->
-            <div>
-                <div class="panel">
-                    <h2 class="panel-title">
-                        <span>🌳 繼承系統表（自動判定）</span>
-                        <span id="active-rank-badge" style="font-size:12px; background:#eff6ff; color:#1d4ed8; padding:2px 10px; border-radius:999px; border:1px solid #bfdbfe;">—</span>
-                    </h2>
-                    <div id="tree-stage" class="tree-stage"></div>
-                    <div id="logic-notes"></div>
-                </div>
-
-                <div class="panel">
-                    <h2 class="panel-title"><span>📊 最終應繼分彙總表（精確分數）</span></h2>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>繼承人</th>
-                                <th>關係</th>
-                                <th>繼承原因／狀態</th>
-                                <th class="num">應繼分</th>
-                                <th class="num">取得持分</th>
-                                <th class="num">比例</th>
-                            </tr>
-                        </thead>
-                        <tbody id="summary-tbody"></tbody>
-                    </table>
-                </div>
-            </div>
+        <div class="panel">
+            <h2 class="panel-title"><span>📊 最終應繼分彙總表（精確分數）</span></h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>繼承人</th>
+                        <th>關係</th>
+                        <th>繼承原因／狀態</th>
+                        <th class="num">應繼分</th>
+                        <th class="num">取得持分</th>
+                        <th class="num">比例</th>
+                    </tr>
+                </thead>
+                <tbody id="summary-tbody"></tbody>
+            </table>
         </div>
     </main>
+
+    <!-- 節點編輯 Modal -->
+    <div id="editModal" class="modal-bg" onclick="if(event.target===this) closeEditModal()">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h3 id="em-title">編輯資料</h3>
+                <button type="button" class="btn btn-xs btn-ghost" onclick="closeEditModal()">✕</button>
+            </div>
+            <div class="modal-body" id="em-body"></div>
+            <div class="modal-foot">
+                <button type="button" class="btn btn-sm btn-danger" id="em-del-btn" onclick="deleteEditingNode()" style="margin-right:auto;">🗑️ 刪除此人</button>
+                <button type="button" class="btn btn-sm" onclick="closeEditModal()">取消</button>
+                <button type="button" class="btn btn-sm btn-primary" onclick="saveEditModal()">✓ 儲存並重算</button>
+            </div>
+        </div>
+    </div>
 
     <script>
         // ===================== 精確分數引擎 (BigInt) =====================
@@ -437,16 +465,37 @@
         const STORAGE_KEY = 'cg_inheritance_draft_v1';
         let nextId = 1;
         let state = {
-            decedent: { name: '被繼承人 甲', birth: '', death: '2026-06-01', num: 1, den: 1 },
-            people: [] // { id, group: 'spouse'|'r1'|'r2'|'r3'|'r4', relLabel, name, birth, death, marriage, divorce, waived, disqualified, children: [], subSpouse: null }
+            decedent: { name: '甲（被繼承人）', birth: '1945-03-10', death: '2026-06-01', num: 1, den: 1 },
+            people: []
+        };
+        let editingCtx = null; // { kind: 'dec'|'person'|'sub'|'subSpouse', id, subId }
+
+        const GROUP_META = {
+            spouse: { label: '配偶', defaultRel: '配偶' },
+            r1: { label: '第1順位・子女', defaultRel: '子女' },
+            r2: { label: '第2順位・父母', defaultRel: '父/母' },
+            r3: { label: '第3順位・兄弟姊妹', defaultRel: '兄/弟/姊/妹' },
+            r4: { label: '第4順位・祖父母', defaultRel: '祖父/祖母' }
         };
 
-        function saveDraft() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify({ nextId, state }));
-            } catch (e) {}
+        function esc(s) {
+            return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+        }
+        function fmtDateShort(p) {
+            const parts = [];
+            if (p.birth) parts.push('生 ' + p.birth);
+            if (p.death) parts.push('歿 ' + p.death);
+            if (p.divorce) parts.push('離 ' + p.divorce);
+            return parts.join('｜');
+        }
+        function dateDiffDays(aStr, bStr) {
+            if (!aStr || !bStr) return null;
+            return Math.round((new Date(aStr + 'T00:00:00') - new Date(bStr + 'T00:00:00')) / 86400000);
         }
 
+        function saveDraft() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ nextId, state })); } catch (e) {}
+        }
         function loadDraft() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
@@ -456,33 +505,20 @@
                 state = parsed.state;
                 nextId = Math.max(1, parseInt(parsed.nextId, 10) || 1);
                 return true;
-            } catch (e) {
-                return false;
-            }
+            } catch (e) { return false; }
         }
-
         function exportInheritanceJson() {
             const safeName = (state.decedent.name || '未命名').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 24);
             const now = new Date();
             const dStr = now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0');
-            const payload = JSON.stringify({
-                tool: 'cg-inheritance-calc',
-                version: '1.1',
-                exportedAt: now.toISOString(),
-                nextId,
-                state
-            }, null, 2);
+            const payload = JSON.stringify({ tool: 'cg-inheritance-calc', version: '2.0', exportedAt: now.toISOString(), nextId, state }, null, 2);
             const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            a.href = url;
-            a.download = `繼承試算_${safeName}_${dStr}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
+            a.href = url; a.download = `繼承試算_${safeName}_${dStr}.json`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
             URL.revokeObjectURL(url);
         }
-
         function importInheritanceJson(event) {
             const file = event && event.target && event.target.files && event.target.files[0];
             if (!file) return;
@@ -497,8 +533,7 @@
                     state = parsed.state;
                     nextId = Math.max(1, parseInt(parsed.nextId, 10) || 100);
                     saveDraft();
-                    renderInputs();
-                    renderResults();
+                    renderAll();
                     alert('✅ 已成功匯入案件資料！');
                 } catch (e) {
                     alert('無法讀取此 JSON 檔：' + e.message);
@@ -509,24 +544,6 @@
             reader.readAsText(file, 'utf-8');
         }
 
-        const GROUP_META = {
-            spouse: { label: '配偶', cls: 'spouse', defaultRel: '配偶' },
-            r1: { label: '第1順位・子女', cls: 'r1', defaultRel: '子女' },
-            r2: { label: '第2順位・父母', cls: 'r2', defaultRel: '父/母' },
-            r3: { label: '第3順位・兄弟姊妹', cls: 'r3', defaultRel: '兄/弟/姊/妹' },
-            r4: { label: '第4順位・祖父母', cls: 'r4', defaultRel: '祖父/祖母' }
-        };
-
-        function esc(s) {
-            return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-        }
-        function dateDiffDays(aStr, bStr) {
-            if (!aStr || !bStr) return null;
-            const a = new Date(aStr + 'T00:00:00');
-            const b = new Date(bStr + 'T00:00:00');
-            return Math.round((a - b) / 86400000);
-        }
-
         // ===================== 繼承判定核心引擎 =====================
         function evalStatusAtDeath(p, refDeath) {
             if (!refDeath) {
@@ -534,28 +551,21 @@
                 if (p.disqualified) return { ok: false, code: 'disq', text: '喪失繼承權' };
                 return { ok: true, code: 'alive', text: '一般繼承' };
             }
-            // 配偶離婚判定
             if (p.group === 'spouse' && p.divorce && p.divorce <= refDeath) {
                 return { ok: false, code: 'divorce', text: '已離婚（無繼承權）' };
             }
-            // 死亡先後判定
             if (p.death && p.death <= refDeath) {
                 return { ok: false, code: 'predead', text: '先於被繼承人死亡' };
             }
-            // 出生日晚於死亡日檢查（胎兒）
             let fetusWarn = false;
             if (p.birth && p.birth > refDeath) {
                 const diff = dateDiffDays(p.birth, refDeath);
-                if (diff !== null && diff > 302) {
-                    return { ok: false, code: 'notborn', text: '死亡後逾302日出生（無繼承權）' };
-                }
+                if (diff !== null && diff > 302) return { ok: false, code: 'notborn', text: '死亡後逾302日出生（無繼承權）' };
                 fetusWarn = true;
             }
             if (p.waived) return { ok: false, code: 'waive', text: '拋棄繼承' };
             if (p.disqualified) return { ok: false, code: 'disq', text: '喪失繼承權' };
-            if (p.death && p.death > refDeath) {
-                return { ok: true, code: 'postdead', text: '再轉繼承（後死亡）', fetusWarn };
-            }
+            if (p.death && p.death > refDeath) return { ok: true, code: 'postdead', text: '再轉繼承（後死亡）', fetusWarn };
             return { ok: true, code: 'alive', text: fetusWarn ? '一般繼承（胎兒請確認）' : '一般繼承', fetusWarn };
         }
 
@@ -564,65 +574,44 @@
             const decDeath = dec.death;
             const origShare = frac(Math.max(1, parseInt(dec.num, 10) || 1), Math.max(1, parseInt(dec.den, 10) || 1));
             const notes = [];
-            const summary = []; // { name, rel, reason, stCls, share (relative to 1/1), absShare }
-            const visualGroups = []; // { title, nodes: [] }
+            const summary = [];
+            const groups = [];
 
-            const spouses = state.people.filter(p => p.group === 'spouse');
-            const r1 = state.people.filter(p => p.group === 'r1');
-            const r2 = state.people.filter(p => p.group === 'r2');
-            const r3 = state.people.filter(p => p.group === 'r3');
-            const r4 = state.people.filter(p => p.group === 'r4');
-
-            // 1. 配偶資格
-            const spouseEval = spouses.map(p => ({ p, st: evalStatusAtDeath(p, decDeath) }));
+            const byG = g => state.people.filter(p => p.group === g);
+            const spouseEval = byG('spouse').map(p => ({ p, st: evalStatusAtDeath(p, decDeath) }));
             const activeSpouses = spouseEval.filter(x => x.st.ok);
 
-            // 2. 第一順位判定（含代位繼承 §1140）
-            const r1Eval = r1.map(child => {
+            const r1Eval = byG('r1').map(child => {
                 const st = evalStatusAtDeath(child, decDeath);
                 if (st.fetusWarn) notes.push(`「${child.name || '子女'}」出生晚於死亡日（302日內），請確認是否適用胎兒繼承（§7）。`);
-                if (st.ok) {
-                    return { p: child, st, branchActive: true, mode: st.code === 'postdead' ? 'trans' : 'normal', sub: [] };
-                }
+                if (st.ok) return { p: child, st, branchActive: true, mode: st.code === 'postdead' ? 'trans' : 'normal', sub: [] };
                 if (st.code === 'predead' || st.code === 'disq') {
-                    // 代位繼承只發生在先亡或喪失繼承權（拋棄繼承不代位）
                     const gkids = (child.children || []).map(gc => ({ p: gc, st: evalStatusAtDeath(gc, decDeath) }));
-                    const activeGkids = gkids.filter(g => g.st.ok);
-                    if (activeGkids.length > 0) {
-                        return { p: child, st, branchActive: true, mode: 'rep', sub: gkids, activeSubCount: activeGkids.length };
-                    }
+                    const actG = gkids.filter(g => g.st.ok);
+                    if (actG.length > 0) return { p: child, st, branchActive: true, mode: 'rep', sub: gkids, activeSubCount: actG.length };
                     return { p: child, st, branchActive: false, mode: 'out', sub: gkids };
                 }
-                // 拋棄繼承不發生代位
                 if (st.code === 'waive' && (child.children || []).length > 0) {
                     notes.push(`「${child.name || '子女'}」為拋棄繼承，依《民法》第1140條不發生代位繼承。`);
                 }
-                return { p: child, st, branchActive: false, mode: st.code === 'waive' ? 'waive' : 'out', sub: [] };
+                return { p: child, st, branchActive: false, mode: st.code === 'waive' ? 'waive' : 'out', sub: child.children || [] };
             });
             const activeR1 = r1Eval.filter(x => x.branchActive);
 
-            // 3. 其他順位
-            const r2Eval = r2.map(p => ({ p, st: evalStatusAtDeath(p, decDeath) }));
-            const activeR2 = r2Eval.filter(x => x.st.ok);
-            const r3Eval = r3.map(p => ({ p, st: evalStatusAtDeath(p, decDeath) }));
-            const activeR3 = r3Eval.filter(x => x.st.ok);
-            const r4Eval = r4.map(p => ({ p, st: evalStatusAtDeath(p, decDeath) }));
-            const activeR4 = r4Eval.filter(x => x.st.ok);
+            const r2Eval = byG('r2').map(p => ({ p, st: evalStatusAtDeath(p, decDeath) }));
+            const r3Eval = byG('r3').map(p => ({ p, st: evalStatusAtDeath(p, decDeath) }));
+            const r4Eval = byG('r4').map(p => ({ p, st: evalStatusAtDeath(p, decDeath) }));
 
             let activeRank = 0;
             if (activeR1.length > 0) activeRank = 1;
-            else if (activeR2.length > 0) activeRank = 2;
-            else if (activeR3.length > 0) activeRank = 3;
-            else if (activeR4.length > 0) activeRank = 4;
+            else if (r2Eval.some(x => x.st.ok)) activeRank = 2;
+            else if (r3Eval.some(x => x.st.ok)) activeRank = 3;
+            else if (r4Eval.some(x => x.st.ok)) activeRank = 4;
 
             const hasSpouse = activeSpouses.length > 0;
-            if (activeSpouses.length > 1) {
-                notes.push('偵測到超過 1 位婚姻存續中之配偶，請確認是否有重婚或未填離婚／死亡日期。');
-            }
+            if (activeSpouses.length > 1) notes.push('偵測到超過 1 位婚姻存續中之配偶，請確認是否有未填離婚／死亡日期。');
 
-            // 分配應繼分 (相對於 1/1)
-            let spousePool = frac(0, 1);
-            let rankPool = frac(0, 1);
+            let spousePool = frac(0, 1), rankPool = frac(0, 1);
             if (activeRank === 0 && hasSpouse) {
                 spousePool = frac(1, 1);
                 notes.push('四順位皆無合法繼承人（或全數拋棄），依《民法》第1144條由配偶單獨繼承全部（1/1）。');
@@ -631,9 +620,7 @@
                     const denom = activeSpouses.length + activeR1.length;
                     spousePool = frac(activeSpouses.length, denom);
                     rankPool = frac(activeR1.length, denom);
-                } else {
-                    rankPool = frac(1, 1);
-                }
+                } else rankPool = frac(1, 1);
             } else if (activeRank === 2 || activeRank === 3) {
                 if (hasSpouse) { spousePool = frac(1, 2); rankPool = frac(1, 2); }
                 else rankPool = frac(1, 1);
@@ -644,64 +631,55 @@
                 notes.push('目前尚無合法繼承人（若全數不存在或拋棄，則屬無人承認繼承）。');
             }
 
-            // 處理再轉繼承展開（簡單一層：該繼承人的配偶 + 子女均分）
-            function distributeTransmissive(person, share, roleLabel) {
-                const subPeople = [];
+            function buildTransmissiveSubs(person, share, roleLabel) {
+                const subNodes = [];
+                const activeTargets = [];
                 if (person.subSpouse && person.subSpouse.enabled) {
                     const ss = person.subSpouse;
                     const sSt = evalStatusAtDeath(Object.assign({ group: 'spouse' }, ss), person.death);
-                    if (sSt.ok) subPeople.push({ name: ss.name || (person.name + '配偶'), rel: roleLabel + '之配偶', kind: 'spouse' });
+                    const node = { kind: 'subSpouse', parentId: person.id, obj: ss, rel: roleLabel + '之配偶', name: ss.name || (person.name + '配偶'), st: sSt, stCls: sSt.ok ? 'trans' : (sSt.code === 'waive' ? 'waive' : 'out'), share: frac(0,1), reason: sSt.ok ? '再轉繼承' : sSt.text };
+                    subNodes.push(node);
+                    if (sSt.ok) activeTargets.push(node);
                 }
-                const kids = (person.children || []).filter(gc => evalStatusAtDeath(gc, person.death).ok);
-                kids.forEach(gc => {
-                    subPeople.push({ name: gc.name || '子女', rel: roleLabel + '之子女', kind: 'child' });
+                (person.children || []).forEach(gc => {
+                    const gSt = evalStatusAtDeath(gc, person.death);
+                    const node = { kind: 'sub', parentId: person.id, subId: gc.id, obj: gc, rel: gc.relLabel || '子女', name: gc.name || '子女', st: gSt, stCls: gSt.ok ? 'trans' : (gSt.code === 'waive' ? 'waive' : 'out'), share: frac(0,1), reason: gSt.ok ? '再轉繼承' : gSt.text };
+                    subNodes.push(node);
+                    if (gSt.ok) activeTargets.push(node);
                 });
-                if (subPeople.length === 0) {
-                    summary.push({
-                        name: person.name || roleLabel,
-                        rel: roleLabel,
-                        reason: '再轉繼承（請補充其配偶/子女）',
-                        stCls: 'trans',
-                        share,
-                        absShare: fMul(share, origShare)
+                if (activeTargets.length === 0) {
+                    summary.push({ name: person.name || roleLabel, rel: roleLabel, reason: '再轉繼承（請點「＋孫/子女」或「＋再轉配偶」）', stCls: 'trans', share, absShare: fMul(share, origShare) });
+                } else {
+                    const each = fDivInt(share, activeTargets.length);
+                    activeTargets.forEach(n => { n.share = each; });
+                    subNodes.forEach(n => {
+                        summary.push({
+                            name: n.name, rel: n.rel,
+                            reason: n.st.ok ? `再轉繼承（承自${person.name || roleLabel}）` : n.st.text,
+                            stCls: n.stCls, share: n.share, absShare: fMul(n.share, origShare)
+                        });
                     });
-                    return [];
                 }
-                const each = fDivInt(share, subPeople.length);
-                const subVisual = [];
-                subPeople.forEach(sp => {
-                    summary.push({
-                        name: sp.name,
-                        rel: sp.rel,
-                        reason: `再轉繼承（承自${person.name || roleLabel}）`,
-                        stCls: 'trans',
-                        share: each,
-                        absShare: fMul(each, origShare)
-                    });
-                    subVisual.push({ name: sp.name, rel: sp.rel, share: each, reason: '再轉繼承', stCls: 'trans' });
-                });
-                return subVisual;
+                return subNodes;
             }
 
-            // 配偶群組輸出
             if (spouseEval.length > 0) {
                 const eachSp = hasSpouse ? fDivInt(spousePool, activeSpouses.length) : frac(0, 1);
                 const nodes = spouseEval.map(({ p, st }) => {
                     if (!st.ok) {
                         summary.push({ name: p.name || '配偶', rel: p.relLabel || '配偶', reason: st.text, stCls: st.code === 'waive' ? 'waive' : 'out', share: frac(0,1), absShare: frac(0,1) });
-                        return { name: p.name || '配偶', rel: p.relLabel || '配偶', share: frac(0,1), reason: st.text, stCls: st.code === 'waive' ? 'waive' : 'out', sub: [] };
+                        return { p, share: frac(0,1), reason: st.text, stCls: st.code === 'waive' ? 'waive' : 'out', sub: [] };
                     }
                     if (st.code === 'postdead') {
-                        const subV = distributeTransmissive(p, eachSp, p.relLabel || '配偶');
-                        return { name: p.name || '配偶', rel: p.relLabel || '配偶', share: eachSp, reason: '再轉繼承', stCls: 'trans', sub: subV };
+                        const sub = buildTransmissiveSubs(p, eachSp, p.relLabel || '配偶');
+                        return { p, share: eachSp, reason: '再轉繼承（後死亡）', stCls: 'trans', sub };
                     }
                     summary.push({ name: p.name || '配偶', rel: p.relLabel || '配偶', reason: st.text, stCls: 'normal', share: eachSp, absShare: fMul(eachSp, origShare) });
-                    return { name: p.name || '配偶', rel: p.relLabel || '配偶', share: eachSp, reason: st.text, stCls: 'normal', sub: [] };
+                    return { p, share: eachSp, reason: st.text, stCls: 'normal', sub: [] };
                 });
-                visualGroups.push({ title: '配偶', nodes });
+                groups.push({ title: '配偶', nodes });
             }
 
-            // 第1順位輸出
             if (r1Eval.length > 0) {
                 const eachR1 = (activeRank === 1 && activeR1.length > 0) ? fDivInt(rankPool, activeR1.length) : frac(0, 1);
                 const nodes = r1Eval.map(item => {
@@ -709,32 +687,32 @@
                     if (!item.branchActive) {
                         const cls = item.st.code === 'waive' ? 'waive' : 'out';
                         summary.push({ name: p.name || '子女', rel: p.relLabel || '子女', reason: item.st.text, stCls: cls, share: frac(0,1), absShare: frac(0,1) });
-                        return { name: p.name || '子女', rel: p.relLabel || '子女', share: frac(0,1), reason: item.st.text, stCls: cls, sub: [] };
+                        const subDisp = (p.children || []).map(gc => ({ kind: 'sub', parentId: p.id, subId: gc.id, obj: gc, rel: gc.relLabel || '孫子女', name: gc.name || '孫子女', stCls: 'waive', share: frac(0,1), reason: '無代位權' }));
+                        return { p, share: frac(0,1), reason: item.st.text, stCls: cls, sub: subDisp };
                     }
                     if (item.mode === 'rep') {
                         const eachGc = fDivInt(eachR1, item.activeSubCount);
-                        const subV = item.sub.map(g => {
+                        const subDisp = item.sub.map(g => {
                             if (!g.st.ok) {
                                 summary.push({ name: g.p.name || '孫子女', rel: g.p.relLabel || '孫子女', reason: g.st.text, stCls: g.st.code === 'waive' ? 'waive' : 'out', share: frac(0,1), absShare: frac(0,1) });
-                                return { name: g.p.name || '孫子女', rel: g.p.relLabel || '孫子女', share: frac(0,1), reason: g.st.text, stCls: g.st.code === 'waive' ? 'waive' : 'out' };
+                                return { kind: 'sub', parentId: p.id, subId: g.p.id, obj: g.p, rel: g.p.relLabel || '孫子女', name: g.p.name || '孫子女', stCls: g.st.code === 'waive' ? 'waive' : 'out', share: frac(0,1), reason: g.st.text };
                             }
                             summary.push({ name: g.p.name || '孫子女', rel: g.p.relLabel || '孫子女', reason: `代位繼承（代位${p.name || '子女'}）`, stCls: 'rep', share: eachGc, absShare: fMul(eachGc, origShare) });
-                            return { name: g.p.name || '孫子女', rel: g.p.relLabel || '孫子女', share: eachGc, reason: '代位繼承', stCls: 'rep' };
+                            return { kind: 'sub', parentId: p.id, subId: g.p.id, obj: g.p, rel: g.p.relLabel || '孫子女', name: g.p.name || '孫子女', stCls: 'rep', share: eachGc, reason: '代位繼承' };
                         });
-                        return { name: p.name || '子女', rel: p.relLabel || '子女', share: eachR1, reason: item.st.text + ' → 由子女代位', stCls: 'rep', sub: subV };
+                        return { p, share: eachR1, reason: item.st.text + ' → 代位', stCls: 'rep', sub: subDisp };
                     }
                     if (item.mode === 'trans') {
-                        const subV = distributeTransmissive(p, eachR1, p.relLabel || '子女');
-                        return { name: p.name || '子女', rel: p.relLabel || '子女', share: eachR1, reason: '再轉繼承（後死亡）', stCls: 'trans', sub: subV };
+                        const sub = buildTransmissiveSubs(p, eachR1, p.relLabel || '子女');
+                        return { p, share: eachR1, reason: '再轉繼承（後死亡）', stCls: 'trans', sub };
                     }
                     summary.push({ name: p.name || '子女', rel: p.relLabel || '子女', reason: item.st.text, stCls: 'normal', share: eachR1, absShare: fMul(eachR1, origShare) });
-                    return { name: p.name || '子女', rel: p.relLabel || '子女', share: eachR1, reason: item.st.text, stCls: 'normal', sub: [] };
+                    return { p, share: eachR1, reason: item.st.text, stCls: 'normal', sub: [] };
                 });
-                visualGroups.push({ title: '第一順位：直系血親卑親屬（子女／孫子女）', nodes });
+                groups.push({ title: '第一順位：直系血親卑親屬', nodes });
             }
 
-            // 第2/3/4順位共用輸出
-            function emitSimpleRank(evalList, rankNo, title) {
+            function emitSimple(evalList, rankNo, title) {
                 if (evalList.length === 0) return;
                 const activeCount = evalList.filter(x => x.st.ok).length;
                 const each = (activeRank === rankNo && activeCount > 0) ? fDivInt(rankPool, activeCount) : frac(0, 1);
@@ -742,169 +720,123 @@
                     if (!st.ok) {
                         const cls = st.code === 'waive' ? 'waive' : 'out';
                         summary.push({ name: p.name || p.relLabel, rel: p.relLabel, reason: st.text, stCls: cls, share: frac(0,1), absShare: frac(0,1) });
-                        return { name: p.name || p.relLabel, rel: p.relLabel, share: frac(0,1), reason: st.text, stCls: cls, sub: [] };
+                        return { p, share: frac(0,1), reason: st.text, stCls: cls, sub: [] };
                     }
                     if (activeRank !== rankNo) {
                         summary.push({ name: p.name || p.relLabel, rel: p.relLabel, reason: `未輪到（由第${activeRank}順位繼承）`, stCls: 'waive', share: frac(0,1), absShare: frac(0,1) });
-                        return { name: p.name || p.relLabel, rel: p.relLabel, share: frac(0,1), reason: `未輪到`, stCls: 'waive', sub: [] };
+                        return { p, share: frac(0,1), reason: '未輪到', stCls: 'waive', sub: [] };
                     }
                     if (st.code === 'postdead') {
-                        const subV = distributeTransmissive(p, each, p.relLabel);
-                        return { name: p.name || p.relLabel, rel: p.relLabel, share: each, reason: '再轉繼承（後死亡）', stCls: 'trans', sub: subV };
+                        const sub = buildTransmissiveSubs(p, each, p.relLabel);
+                        return { p, share: each, reason: '再轉繼承（後死亡）', stCls: 'trans', sub };
                     }
                     summary.push({ name: p.name || p.relLabel, rel: p.relLabel, reason: st.text, stCls: 'normal', share: each, absShare: fMul(each, origShare) });
-                    return { name: p.name || p.relLabel, rel: p.relLabel, share: each, reason: st.text, stCls: 'normal', sub: [] };
+                    return { p, share: each, reason: st.text, stCls: 'normal', sub: [] };
                 });
-                visualGroups.push({ title, nodes });
+                groups.push({ title, nodes });
             }
-            emitSimpleRank(r2Eval, 2, '第二順位：父母');
-            emitSimpleRank(r3Eval, 3, '第三順位：兄弟姊妹');
-            emitSimpleRank(r4Eval, 4, '第四順位：祖父母');
+            emitSimple(r2Eval, 2, '第二順位：父母');
+            emitSimple(r3Eval, 3, '第三順位：兄弟姊妹');
+            emitSimple(r4Eval, 4, '第四順位：祖父母');
 
-            return { activeRank, hasSpouse, origShare, notes, summary, visualGroups };
+            return { activeRank, hasSpouse, origShare, notes, summary, groups };
         }
 
-        // ===================== 畫面渲染 =====================
-        function renderInputs() {
-            const d = state.decedent;
-            document.getElementById('dec-name').value = d.name;
-            document.getElementById('dec-num').value = d.num;
-            document.getElementById('dec-den').value = d.den;
-            document.getElementById('dec-birth').value = d.birth;
-            document.getElementById('dec-death').value = d.death;
-
-            const box = document.getElementById('people-list');
-            if (state.people.length === 0) {
-                box.innerHTML = '<div style="padding:14px; text-align:center; color:#94a3b8; font-size:12.5px; border:1px dashed #cbd5e1; border-radius:9px;">尚未新增親屬，請點上方按鈕新增或載入範例。</div>';
-                return;
-            }
-            box.innerHTML = state.people.map(p => {
-                const gm = GROUP_META[p.group];
-                const isSpouse = p.group === 'spouse';
-                const canHaveSub = (p.group === 'r1' || p.group === 'spouse' || p.group === 'r2' || p.group === 'r3' || p.group === 'r4');
-                const subHtml = (p.children || []).map(gc => `
-                    <div class="person-card sub-card">
-                        <div class="pc-head">
-                            <span class="role-pill" style="background:#ede9fe; color:#5b21b6;">${p.group === 'r1' ? '孫輩／代位或再轉' : '再轉子女'}</span>
-                            <button type="button" class="btn btn-sm btn-danger" onclick="removeSub(${p.id}, ${gc.id})">刪除</button>
-                        </div>
-                        <div class="field-row">
-                            <div class="field"><label>姓名／代稱</label><input type="text" value="${esc(gc.name)}" oninput="updateSub(${p.id},${gc.id},'name',this.value)"></div>
-                            <div class="field"><label>稱謂</label><input type="text" value="${esc(gc.relLabel)}" oninput="updateSub(${p.id},${gc.id},'relLabel',this.value)"></div>
-                        </div>
-                        <div class="field-row">
-                            <div class="field"><label>出生日期</label><input type="date" value="${esc(gc.birth)}" oninput="updateSub(${p.id},${gc.id},'birth',this.value)"></div>
-                            <div class="field"><label>死亡日期</label><input type="date" value="${esc(gc.death)}" oninput="updateSub(${p.id},${gc.id},'death',this.value)"></div>
-                        </div>
-                        <div class="checks-row">
-                            <label><input type="checkbox" ${gc.waived ? 'checked' : ''} onchange="updateSub(${p.id},${gc.id},'waived',this.checked)"> 拋棄繼承</label>
-                            <label><input type="checkbox" ${gc.disqualified ? 'checked' : ''} onchange="updateSub(${p.id},${gc.id},'disqualified',this.checked)"> 喪失繼承權</label>
-                        </div>
-                    </div>
-                `).join('');
-
-                const subSpHtml = (p.subSpouse && p.subSpouse.enabled) ? `
-                    <div class="person-card sub-card" style="border-left-color:#ec4899;">
-                        <div class="pc-head">
-                            <span class="role-pill spouse">再轉用・${esc(p.name || '此人')}之配偶</span>
-                            <button type="button" class="btn btn-sm btn-danger" onclick="removeSubSpouse(${p.id})">移除</button>
-                        </div>
-                        <div class="field-row">
-                            <div class="field"><label>姓名／代稱</label><input type="text" value="${esc(p.subSpouse.name)}" oninput="updateSubSpouse(${p.id},'name',this.value)"></div>
-                            <div class="field"><label>離婚日期（若有）</label><input type="date" value="${esc(p.subSpouse.divorce)}" oninput="updateSubSpouse(${p.id},'divorce',this.value)"></div>
-                        </div>
-                    </div>
-                ` : '';
-
-                return `
-                    <div class="person-card">
-                        <div class="pc-head">
-                            <span class="role-pill ${gm.cls}">${gm.label}</span>
-                            <div style="display:flex; gap:4px; flex-wrap:wrap;">
-                                ${canHaveSub ? `<button type="button" class="btn btn-sm" style="background:#ede9fe; color:#5b21b6; border-color:#c4b5fd;" onclick="addSub(${p.id})">＋ 孫/子女</button>` : ''}
-                                ${(!isSpouse && !(p.subSpouse && p.subSpouse.enabled)) ? `<button type="button" class="btn btn-sm" style="background:#fce7f3; color:#9d174d; border-color:#f9a8d4;" onclick="addSubSpouse(${p.id})">＋ 再轉配偶</button>` : ''}
-                                <button type="button" class="btn btn-sm btn-danger" onclick="removePerson(${p.id})">刪除</button>
-                            </div>
-                        </div>
-                        <div class="field-row">
-                            <div class="field"><label>姓名／代稱</label><input type="text" value="${esc(p.name)}" oninput="updatePerson(${p.id},'name',this.value)"></div>
-                            <div class="field"><label>稱謂</label><input type="text" value="${esc(p.relLabel)}" oninput="updatePerson(${p.id},'relLabel',this.value)"></div>
-                        </div>
-                        <div class="field-row">
-                            <div class="field"><label>出生日期</label><input type="date" value="${esc(p.birth)}" oninput="updatePerson(${p.id},'birth',this.value)"></div>
-                            <div class="field"><label>死亡日期</label><input type="date" value="${esc(p.death)}" oninput="updatePerson(${p.id},'death',this.value)"></div>
-                        </div>
-                        ${isSpouse ? `
-                        <div class="field-row">
-                            <div class="field"><label>結婚日期（選填）</label><input type="date" value="${esc(p.marriage)}" oninput="updatePerson(${p.id},'marriage',this.value)"></div>
-                            <div class="field"><label>離婚日期（若有）</label><input type="date" value="${esc(p.divorce)}" oninput="updatePerson(${p.id},'divorce',this.value)"></div>
-                        </div>` : ''}
-                        <div class="checks-row">
-                            <label><input type="checkbox" ${p.waived ? 'checked' : ''} onchange="updatePerson(${p.id},'waived',this.checked)"> 拋棄繼承</label>
-                            <label><input type="checkbox" ${p.disqualified ? 'checked' : ''} onchange="updatePerson(${p.id},'disqualified',this.checked)"> 喪失繼承權</label>
-                        </div>
-                        ${subSpHtml}
-                        ${subHtml}
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function renderResults() {
+        // ===================== 渲染水平樹與彙總表 =====================
+        function renderAll() {
             const res = computeInheritance();
-            const badge = document.getElementById('active-rank-badge');
-            const rankText = res.activeRank > 0 ? `目前繼承順位：第 ${res.activeRank} 順位${res.hasSpouse ? ' ＋ 配偶' : ''}` : (res.hasSpouse ? '配偶單獨繼承' : '尚無合法繼承人');
-            if (badge) badge.textContent = rankText;
-
             const dec = state.decedent;
-            let treeHtml = `
-                <div class="tree-center">
-                    <div class="tc-title">被繼承人（原持分 ${fStr(res.origShare)}）</div>
-                    <div class="tc-name">${esc(dec.name || '被繼承人')}</div>
-                    <div class="tc-meta">生：${dec.birth || '—'}｜歿：${dec.death || '未填'}</div>
+            const badge = document.getElementById('active-rank-badge');
+            if (badge) {
+                badge.textContent = res.activeRank > 0
+                    ? `目前繼承順位：第 ${res.activeRank} 順位${res.hasSpouse ? ' ＋ 配偶' : ''}`
+                    : (res.hasSpouse ? '配偶單獨繼承' : '尚無合法繼承人');
+            }
+
+            const decHtml = `
+                <div class="dec-node" onclick="openEditDec()" title="點擊編輯被繼承人資料">
+                    <div class="dec-tag">被繼承人（原持分 ${fStr(res.origShare)}）</div>
+                    <div class="dec-name">${esc(dec.name || '未命名')}</div>
+                    <div class="dec-meta">生：${dec.birth || '未填'}<br>歿：${dec.death || '未填'}</div>
+                    <div class="dec-add-wrap" onclick="event.stopPropagation()">
+                        <button type="button" class="dec-add-btn" onclick="addPerson('spouse')">＋配偶</button>
+                        <button type="button" class="dec-add-btn" onclick="addPerson('r1')">＋子女</button>
+                        <button type="button" class="dec-add-btn" onclick="addPerson('r2')">＋父母</button>
+                        <button type="button" class="dec-add-btn" onclick="addPerson('r3')">＋兄弟姊妹</button>
+                        <button type="button" class="dec-add-btn" onclick="addPerson('r4')">＋祖父母</button>
+                    </div>
                 </div>
             `;
-            if (res.visualGroups.length === 0) {
-                treeHtml += `<div style="margin-top:16px; color:#94a3b8; font-size:13px;">請於左側新增親屬或點上方「範例」查看發散系統圖。</div>`;
+
+            let branchesHtml = '';
+            if (res.groups.length === 0) {
+                branchesHtml = `<div class="h-line-main"></div><div style="padding:14px 18px; border:1.5px dashed #94a3b8; border-radius:10px; color:#64748b; font-size:13px; background:#fff;">點左側「被繼承人」卡片上的 <strong>＋按鈕</strong> 開始向右新增親屬 →</div>`;
             } else {
-                res.visualGroups.forEach(g => {
-                    const cards = g.nodes.map(n => {
+                const groupsInner = res.groups.map(g => {
+                    const rowsHtml = g.nodes.map(n => {
+                        const p = n.p;
                         const subHtml = (n.sub && n.sub.length > 0) ? `
-                            <div class="sub-connector"></div>
-                            <div class="sub-nodes">
-                                ${n.sub.map(sn => `
-                                    <div class="node-box st-${sn.stCls}" style="min-width:128px; padding:7px 9px;">
-                                        <div class="nb-role">${esc(sn.rel)}</div>
-                                        <div class="nb-name" style="font-size:13px;">${esc(sn.name)}</div>
-                                        <div class="nb-share" style="font-size:14px;">${fStr(sn.share)}</div>
-                                        <span class="nb-reason rb-${sn.stCls}">${esc(sn.reason)}</span>
-                                    </div>
-                                `).join('')}
+                            <div class="h-sub-line"></div>
+                            <div class="h-sub-col">
+                                ${n.sub.map(sn => {
+                                    const clickFn = sn.kind === 'subSpouse' ? `openEditSubSpouse(${p.id})` : `openEditSub(${p.id},${sn.subId})`;
+                                    const delFn = sn.kind === 'subSpouse' ? `removeSubSpouse(${p.id})` : `removeSub(${p.id},${sn.subId})`;
+                                    return `
+                                        <div class="h-sub-row">
+                                            <div class="h-node sub-node st-${sn.stCls}" onclick="${clickFn}" title="點擊編輯此人資料">
+                                                <div class="hn-top">
+                                                    <span class="hn-role">${esc(sn.rel)}</span>
+                                                    <span class="hn-share" style="font-size:13.5px;">${fStr(sn.share)}</span>
+                                                </div>
+                                                <div class="hn-name" style="font-size:13.5px;">${esc(sn.name)}</div>
+                                                <div class="hn-dates">${esc(fmtDateShort(sn.obj))}</div>
+                                                <span class="nb-reason rb-${sn.stCls}">${esc(sn.reason)}</span>
+                                                <div class="hn-actions" onclick="event.stopPropagation()">
+                                                    <button type="button" class="btn btn-xs" onclick="${clickFn}">✏️ 編輯</button>
+                                                    <button type="button" class="btn btn-xs btn-danger" onclick="${delFn}">刪除</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
                             </div>
                         ` : '';
+
+                        const isSp = p.group === 'spouse';
+                        const hasSubSp = p.subSpouse && p.subSpouse.enabled;
                         return `
-                            <div class="node-wrap">
-                                <div class="node-box st-${n.stCls}">
-                                    <div class="nb-role">${esc(n.rel)}</div>
-                                    <div class="nb-name">${esc(n.name)}</div>
-                                    <div class="nb-share">${fStr(n.share)}</div>
+                            <div class="h-row">
+                                <div class="h-node st-${n.stCls}" onclick="openEditPerson(${p.id})" title="點擊編輯此人資料">
+                                    <div class="hn-top">
+                                        <span class="hn-role">${esc(p.relLabel || GROUP_META[p.group].defaultRel)}</span>
+                                        <span class="hn-share">${fStr(n.share)}</span>
+                                    </div>
+                                    <div class="hn-name">${esc(p.name || '未命名')}</div>
+                                    <div class="hn-dates">${esc(fmtDateShort(p))}</div>
                                     <span class="nb-reason rb-${n.stCls}">${esc(n.reason)}</span>
+                                    <div class="hn-actions" onclick="event.stopPropagation()">
+                                        <button type="button" class="btn btn-xs" onclick="openEditPerson(${p.id})">✏️ 編輯</button>
+                                        <button type="button" class="btn btn-xs" style="background:#ede9fe; color:#5b21b6; border-color:#c4b5fd;" onclick="addSub(${p.id})">＋孫/子</button>
+                                        ${(!isSp && !hasSubSp) ? `<button type="button" class="btn btn-xs" style="background:#fce7f3; color:#9d174d; border-color:#f9a8d4;" onclick="addSubSpouse(${p.id})">＋再轉配偶</button>` : ''}
+                                        <button type="button" class="btn btn-xs btn-danger" onclick="removePerson(${p.id})">刪除</button>
+                                    </div>
                                 </div>
                                 ${subHtml}
                             </div>
                         `;
                     }).join('');
-                    treeHtml += `<div class="tree-connector"></div><div class="tree-group-title">${esc(g.title)}</div><div class="tree-nodes">${cards}</div>`;
-                });
+                    return `<div class="h-group"><div class="h-group-label">${esc(g.title)}</div>${rowsHtml}</div>`;
+                }).join('');
+                branchesHtml = `<div class="h-line-main"></div><div class="h-branches">${groupsInner}</div>`;
             }
-            document.getElementById('tree-stage').innerHTML = treeHtml;
 
-            const notesEl = document.getElementById('logic-notes');
-            notesEl.innerHTML = res.notes.map(msg => `<div class="${msg.indexOf('請確認') !== -1 || msg.indexOf('不發生') !== -1 || msg.indexOf('重婚') !== -1 ? 'warn-line' : 'info-line'}">💡 ${esc(msg)}</div>`).join('');
+            document.getElementById('h-tree-root').innerHTML = decHtml + branchesHtml;
 
-            const tbody = document.getElementById('summary-tbody');
-            let totalRel = frac(0, 1);
-            let totalAbs = frac(0, 1);
+            document.getElementById('logic-notes').innerHTML = res.notes.map(msg =>
+                `<div class="${msg.indexOf('請確認') !== -1 || msg.indexOf('不發生') !== -1 || msg.indexOf('未填') !== -1 ? 'warn-line' : 'info-line'}">💡 ${esc(msg)}</div>`
+            ).join('');
+
+            let totalRel = frac(0, 1), totalAbs = frac(0, 1);
             const rows = res.summary.map(r => {
                 totalRel = fAdd(totalRel, r.share);
                 totalAbs = fAdd(totalAbs, r.absShare);
@@ -920,7 +852,8 @@
                 `;
             }).join('');
             const isOk = totalRel.n === 1n && totalRel.d === 1n;
-            tbody.innerHTML = (rows || '<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:16px;">尚無資料</td></tr>') + `
+            document.getElementById('summary-tbody').innerHTML =
+                (rows || '<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:16px;">尚無資料</td></tr>') + `
                 <tr class="${isOk ? 'sum-ok' : 'sum-warn'}">
                     <td colspan="3">合計驗算 ${isOk ? '✅ 正確等於 1/1' : '⚠️ 未達 1/1'}</td>
                     <td class="num">${fStr(totalRel)}</td>
@@ -931,88 +864,207 @@
             saveDraft();
         }
 
-        // ===================== 操作函式 =====================
-        function syncDec(field, val) {
-            state.decedent[field] = val;
-            renderResults();
+        // ===================== 彈出式編輯視窗 =====================
+        function openModalShell(title, bodyHtml, showDel) {
+            document.getElementById('em-title').textContent = title;
+            document.getElementById('em-body').innerHTML = bodyHtml;
+            document.getElementById('em-del-btn').style.display = showDel ? '' : 'none';
+            document.getElementById('editModal').classList.add('open');
         }
+        function closeEditModal() {
+            document.getElementById('editModal').classList.remove('open');
+            editingCtx = null;
+        }
+        function openEditDec() {
+            editingCtx = { kind: 'dec' };
+            const d = state.decedent;
+            openModalShell('✏️ 編輯被繼承人', `
+                <div class="field-row">
+                    <div class="field"><label>姓名／代稱</label><input id="f-name" type="text" value="${esc(d.name)}"></div>
+                    <div class="field"><label>原持分（分子 / 分母）</label><div style="display:flex; gap:5px; align-items:center;"><input id="f-num" type="number" min="1" value="${d.num}"><span style="font-weight:800;">/</span><input id="f-den" type="number" min="1" value="${d.den}"></div></div>
+                </div>
+                <div class="field-row">
+                    <div class="field"><label>出生日期</label><input id="f-birth" type="date" value="${esc(d.birth)}"></div>
+                    <div class="field"><label>死亡日期 *</label><input id="f-death" type="date" value="${esc(d.death)}"></div>
+                </div>
+            `, false);
+        }
+        function openEditPerson(id) {
+            const p = state.people.find(x => x.id === id);
+            if (!p) return;
+            editingCtx = { kind: 'person', id };
+            const isSp = p.group === 'spouse';
+            openModalShell(`✏️ 編輯「${p.name || GROUP_META[p.group].defaultRel}」`, `
+                <div class="field-row">
+                    <div class="field"><label>姓名／代稱</label><input id="f-name" type="text" value="${esc(p.name)}"></div>
+                    <div class="field"><label>稱謂</label><input id="f-rel" type="text" value="${esc(p.relLabel)}"></div>
+                </div>
+                <div class="field-row">
+                    <div class="field"><label>出生日期</label><input id="f-birth" type="date" value="${esc(p.birth)}"></div>
+                    <div class="field"><label>死亡日期（若已歿）</label><input id="f-death" type="date" value="${esc(p.death)}"></div>
+                </div>
+                ${isSp ? `
+                <div class="field-row">
+                    <div class="field"><label>結婚日期（選填）</label><input id="f-marriage" type="date" value="${esc(p.marriage)}"></div>
+                    <div class="field"><label>離婚日期（若有）</label><input id="f-divorce" type="date" value="${esc(p.divorce)}"></div>
+                </div>` : ''}
+                <div class="checks-row">
+                    <label><input id="f-waived" type="checkbox" ${p.waived ? 'checked' : ''}> 拋棄繼承</label>
+                    <label><input id="f-disq" type="checkbox" ${p.disqualified ? 'checked' : ''}> 喪失繼承權</label>
+                </div>
+            `, true);
+        }
+        function openEditSub(parentId, subId) {
+            const p = state.people.find(x => x.id === parentId);
+            const c = p && (p.children || []).find(x => x.id === subId);
+            if (!c) return;
+            editingCtx = { kind: 'sub', id: parentId, subId };
+            openModalShell(`✏️ 編輯「${c.name || '孫/子女'}」`, `
+                <div class="field-row">
+                    <div class="field"><label>姓名／代稱</label><input id="f-name" type="text" value="${esc(c.name)}"></div>
+                    <div class="field"><label>稱謂</label><input id="f-rel" type="text" value="${esc(c.relLabel)}"></div>
+                </div>
+                <div class="field-row">
+                    <div class="field"><label>出生日期</label><input id="f-birth" type="date" value="${esc(c.birth)}"></div>
+                    <div class="field"><label>死亡日期（若已歿）</label><input id="f-death" type="date" value="${esc(c.death)}"></div>
+                </div>
+                <div class="checks-row">
+                    <label><input id="f-waived" type="checkbox" ${c.waived ? 'checked' : ''}> 拋棄繼承</label>
+                    <label><input id="f-disq" type="checkbox" ${c.disqualified ? 'checked' : ''}> 喪失繼承權</label>
+                </div>
+            `, true);
+        }
+        function openEditSubSpouse(parentId) {
+            const p = state.people.find(x => x.id === parentId);
+            if (!p || !p.subSpouse) return;
+            editingCtx = { kind: 'subSpouse', id: parentId };
+            const s = p.subSpouse;
+            openModalShell(`✏️ 編輯再轉配偶（${p.name || '繼承人'}之配偶）`, `
+                <div class="field-row">
+                    <div class="field"><label>姓名／代稱</label><input id="f-name" type="text" value="${esc(s.name)}"></div>
+                    <div class="field"><label>離婚日期（若有）</label><input id="f-divorce" type="date" value="${esc(s.divorce)}"></div>
+                </div>
+                <div class="field-row">
+                    <div class="field"><label>出生日期</label><input id="f-birth" type="date" value="${esc(s.birth || '')}"></div>
+                    <div class="field"><label>死亡日期（若已歿）</label><input id="f-death" type="date" value="${esc(s.death || '')}"></div>
+                </div>
+                <div class="checks-row">
+                    <label><input id="f-waived" type="checkbox" ${s.waived ? 'checked' : ''}> 拋棄繼承</label>
+                    <label><input id="f-disq" type="checkbox" ${s.disqualified ? 'checked' : ''}> 喪失繼承權</label>
+                </div>
+            `, true);
+        }
+        function saveEditModal() {
+            if (!editingCtx) return;
+            if (editingCtx.kind === 'dec') {
+                state.decedent.name = document.getElementById('f-name').value;
+                state.decedent.num = Math.max(1, parseInt(document.getElementById('f-num').value, 10) || 1);
+                state.decedent.den = Math.max(1, parseInt(document.getElementById('f-den').value, 10) || 1);
+                state.decedent.birth = document.getElementById('f-birth').value;
+                state.decedent.death = document.getElementById('f-death').value;
+            } else if (editingCtx.kind === 'person') {
+                const p = state.people.find(x => x.id === editingCtx.id);
+                if (p) {
+                    p.name = document.getElementById('f-name').value;
+                    p.relLabel = document.getElementById('f-rel').value;
+                    p.birth = document.getElementById('f-birth').value;
+                    p.death = document.getElementById('f-death').value;
+                    const mEl = document.getElementById('f-marriage');
+                    const dvEl = document.getElementById('f-divorce');
+                    if (mEl) p.marriage = mEl.value;
+                    if (dvEl) p.divorce = dvEl.value;
+                    p.waived = document.getElementById('f-waived').checked;
+                    p.disqualified = document.getElementById('f-disq').checked;
+                }
+            } else if (editingCtx.kind === 'sub') {
+                const p = state.people.find(x => x.id === editingCtx.id);
+                const c = p && (p.children || []).find(x => x.id === editingCtx.subId);
+                if (c) {
+                    c.name = document.getElementById('f-name').value;
+                    c.relLabel = document.getElementById('f-rel').value;
+                    c.birth = document.getElementById('f-birth').value;
+                    c.death = document.getElementById('f-death').value;
+                    c.waived = document.getElementById('f-waived').checked;
+                    c.disqualified = document.getElementById('f-disq').checked;
+                }
+            } else if (editingCtx.kind === 'subSpouse') {
+                const p = state.people.find(x => x.id === editingCtx.id);
+                if (p && p.subSpouse) {
+                    p.subSpouse.name = document.getElementById('f-name').value;
+                    p.subSpouse.divorce = document.getElementById('f-divorce').value;
+                    p.subSpouse.birth = document.getElementById('f-birth').value;
+                    p.subSpouse.death = document.getElementById('f-death').value;
+                    p.subSpouse.waived = document.getElementById('f-waived').checked;
+                    p.subSpouse.disqualified = document.getElementById('f-disq').checked;
+                }
+            }
+            closeEditModal();
+            renderAll();
+        }
+        function deleteEditingNode() {
+            if (!editingCtx) return;
+            if (editingCtx.kind === 'person') removePerson(editingCtx.id);
+            else if (editingCtx.kind === 'sub') removeSub(editingCtx.id, editingCtx.subId);
+            else if (editingCtx.kind === 'subSpouse') removeSubSpouse(editingCtx.id);
+            closeEditModal();
+        }
+
+        // ===================== 新增／刪除親屬 =====================
         function addPerson(group) {
             const gm = GROUP_META[group];
+            const id = nextId++;
             state.people.push({
-                id: nextId++,
-                group,
+                id, group,
                 relLabel: gm.defaultRel,
                 name: gm.defaultRel + (state.people.filter(x => x.group === group).length + 1),
-                birth: '',
-                death: '',
-                marriage: '',
-                divorce: '',
-                waived: false,
-                disqualified: false,
-                children: [],
-                subSpouse: null
+                birth: '', death: '', marriage: '', divorce: '',
+                waived: false, disqualified: false, children: [], subSpouse: null
             });
-            renderInputs(); renderResults();
+            renderAll();
+            openEditPerson(id);
         }
         function removePerson(id) {
             state.people = state.people.filter(p => p.id !== id);
-            renderInputs(); renderResults();
-        }
-        function updatePerson(id, field, val) {
-            const p = state.people.find(x => x.id === id);
-            if (!p) return;
-            p[field] = val;
-            renderResults();
+            renderAll();
         }
         function addSub(parentId) {
             const p = state.people.find(x => x.id === parentId);
             if (!p) return;
             if (!p.children) p.children = [];
+            const subId = nextId++;
             p.children.push({
-                id: nextId++,
+                id: subId,
                 relLabel: p.group === 'r1' ? '孫子女' : '子女',
                 name: (p.group === 'r1' ? '孫' : '再轉子') + (p.children.length + 1),
                 birth: '', death: '', waived: false, disqualified: false
             });
-            renderInputs(); renderResults();
+            renderAll();
+            openEditSub(parentId, subId);
         }
         function removeSub(parentId, subId) {
             const p = state.people.find(x => x.id === parentId);
             if (!p) return;
             p.children = (p.children || []).filter(c => c.id !== subId);
-            renderInputs(); renderResults();
-        }
-        function updateSub(parentId, subId, field, val) {
-            const p = state.people.find(x => x.id === parentId);
-            if (!p) return;
-            const c = (p.children || []).find(x => x.id === subId);
-            if (!c) return;
-            c[field] = val;
-            renderResults();
+            renderAll();
         }
         function addSubSpouse(parentId) {
             const p = state.people.find(x => x.id === parentId);
             if (!p) return;
-            p.subSpouse = { enabled: true, name: (p.name || '繼承人') + '配偶', divorce: '', death: '', waived: false, disqualified: false };
-            renderInputs(); renderResults();
+            p.subSpouse = { enabled: true, name: (p.name || '繼承人') + '配偶', birth: '', death: '', divorce: '', waived: false, disqualified: false };
+            renderAll();
+            openEditSubSpouse(parentId);
         }
         function removeSubSpouse(parentId) {
             const p = state.people.find(x => x.id === parentId);
             if (!p) return;
             p.subSpouse = null;
-            renderInputs(); renderResults();
-        }
-        function updateSubSpouse(parentId, field, val) {
-            const p = state.people.find(x => x.id === parentId);
-            if (!p || !p.subSpouse) return;
-            p.subSpouse[field] = val;
-            renderResults();
+            renderAll();
         }
         function clearAll() {
             if (!confirm('確定要清空全部資料重填嗎？')) return;
             state.decedent = { name: '', birth: '', death: '', num: 1, den: 1 };
             state.people = [];
-            renderInputs(); renderResults();
+            renderAll();
         }
 
         function loadDemo(kind) {
@@ -1044,7 +1096,7 @@
                 state.people = [
                     { id: nextId++, group: 'spouse', relLabel: '配偶', name: '乙（配偶）', birth: '1948-01-01', death: '', marriage: '1970-01-01', divorce: '', waived: false, disqualified: false, children: [], subSpouse: null },
                     { id: nextId++, group: 'r1', relLabel: '長子', name: '丙（後亡）', birth: '1972-03-01', death: '2026-02-10', marriage: '', divorce: '', waived: false, disqualified: false,
-                      subSpouse: { enabled: true, name: '丙配偶', divorce: '', death: '', waived: false, disqualified: false },
+                      subSpouse: { enabled: true, name: '丙配偶', birth: '', death: '', divorce: '', waived: false, disqualified: false },
                       children: [
                           { id: nextId++, relLabel: '長孫', name: '丙1', birth: '2000-05-05', death: '', waived: false, disqualified: false }
                       ]
@@ -1052,15 +1104,11 @@
                     { id: nextId++, group: 'r1', relLabel: '次女', name: '丁', birth: '1975-09-09', death: '', marriage: '', divorce: '', waived: false, disqualified: false, children: [], subSpouse: null }
                 ];
             }
-            renderInputs(); renderResults();
+            renderAll();
         }
 
-        // 優先還原瀏覽器自動暫存資料，若無紀錄則預設載入範例 1
-        if (loadDraft()) {
-            renderInputs(); renderResults();
-        } else {
-            loadDemo('rep');
-        }
+        if (loadDraft()) renderAll();
+        else loadDemo('rep');
     </script>
 </body>
 </html>
