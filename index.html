@@ -1420,6 +1420,11 @@
             border-color: #9f1239 !important;
             box-shadow: 0 5px 0 #881337, 0 9px 18px rgba(225, 29, 72, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.62) !important;
         }
+        .mini-tool-btn:nth-child(6) {
+            background: linear-gradient(180deg, #22d3ee 0%, #0891b2 50%, #155e75 100%) !important;
+            border-color: #164e63 !important;
+            box-shadow: 0 5px 0 #083344, 0 9px 18px rgba(8, 145, 178, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.62) !important;
+        }
         .mini-tool-btn:hover {
             transform: translateY(-3px) !important;
             filter: brightness(1.08);
@@ -1931,6 +1936,13 @@
                                 <div class="mini-tool-sub">1/500・600・1000・1200・3000</div>
                             </div>
                         </button>
+                        <a class="mini-tool-btn" href="./inheritance-calc.html" target="_blank" rel="noopener">
+                            <div class="mini-tool-icon">🌳</div>
+                            <div>
+                                <div class="mini-tool-name">繼承人持分試算 ↗</div>
+                                <div class="mini-tool-sub">代位・再轉・拋棄・精確分數</div>
+                            </div>
+                        </a>
                         <div class="mini-tool-slot">＋ 預留欄位（日後新增小工具／網頁）</div>
                     </div>
                 </div>
@@ -1984,7 +1996,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-30-r62';
+        const SITE_UPDATED = '2026-12-30-r63';
 
         const TOOLS = {
             travel: {
