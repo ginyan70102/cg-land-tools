@@ -489,7 +489,7 @@
 <body>
     <header class="topbar">
         <div>
-            <h1>🌳 繼承系統表與應繼分試算器 <span style="font-size:12px; opacity:0.85; font-weight:600;">V2.3 尊親屬←被繼承人/配偶→子女/兄弟姊妹</span></h1>
+            <h1>🌳 繼承系統表與應繼分試算器 <span style="font-size:12px; opacity:0.85; font-weight:600;">V2.4 尊親屬←被繼承人/配偶→子女/兄弟姊妹</span></h1>
             <div class="sub">直接在系統表上點節點編輯與新增親屬｜《民法》§§1138・1140・1141・1144 精確分數（自動暫存本機・個資絕不上傳）</div>
         </div>
         <div class="top-actions">
@@ -934,7 +934,7 @@
                         <div class="hn-actions" onclick="event.stopPropagation()">
                             <button type="button" class="btn btn-xs" onclick="openEditPerson(${p.id})">✏️ 編輯</button>
                             <button type="button" class="btn btn-xs" style="background:#ede9fe; color:#5b21b6; border-color:#c4b5fd;" onclick="addSub(${p.id})" title="${p.group === 'r1' ? '新增代位繼承孫子女，或再轉繼承子女' : '僅用於後死亡之再轉繼承；若為被繼承人之子女，請點被繼承人卡片的「＋子女」'}">${p.group === 'r1' ? '＋孫/子' : '＋再轉子女'}</button>
-                            ${(!isSp && !hasSubSp) ? `<button type="button" class="btn btn-xs" style="background:#fce7f3; color:#9d174d; border-color:#f9a8d4;" onclick="addSubSpouse(${p.id})">＋再轉配偶</button>` : ''}
+                            ${!hasSubSp ? `<button type="button" class="btn btn-xs" style="background:#fce7f3; color:#9d174d; border-color:#f9a8d4;" onclick="addSubSpouse(${p.id})" title="${isSp ? '若配偶於被繼承人死亡後再婚，且後於被繼承人死亡，由再婚配偶參與再轉繼承' : '若此繼承人後於被繼承人死亡，由其配偶參與再轉繼承'}">${isSp ? '＋再婚配偶' : '＋再轉配偶'}</button>` : ''}
                             <button type="button" class="btn btn-xs btn-danger" onclick="removePerson(${p.id})">刪除</button>
                         </div>
                     </div>
