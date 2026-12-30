@@ -95,10 +95,10 @@
             padding-bottom: 8px;
         }
 
-        /* ==================== 由左至右水平樹狀系統圖（直接點節點編排） ==================== */
+        /* ==================== 由左至右水平樹狀系統圖（尊親屬←被繼承人→配偶/子女/兄弟姊妹） ==================== */
         .h-tree-scroll {
             overflow-x: auto;
-            padding: 14px 10px 18px;
+            padding: 18px 14px 20px;
             background:
                 radial-gradient(circle at 1px 1px, #cbd5e1 1px, transparent 0) 0 0 / 22px 22px,
                 #f8fafc;
@@ -110,35 +110,117 @@
             align-items: center;
             gap: 0;
             min-width: max-content;
-            padding: 8px;
+            padding: 8px 10px;
+            margin: 0 auto;
+        }
+        /* 左側尊親屬（父母 / 祖父母） */
+        .h-left-branches {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            border-right: 2.5px solid #0f766e;
+            padding-right: 20px;
+            position: relative;
+        }
+        .h-left-row {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            position: relative;
+        }
+        .h-left-row::after {
+            content: "";
+            position: absolute;
+            right: -20px;
+            top: 50%;
+            width: 20px;
+            height: 2px;
+            background: #0f766e;
+        }
+        .h-left-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: flex-end;
+        }
+        .h-line-left {
+            width: 28px;
+            height: 2.5px;
+            background: #0f766e;
+            flex-shrink: 0;
+        }
+        .h-zone-label {
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 10px;
+            border-radius: 999px;
+            width: fit-content;
+            letter-spacing: 0.4px;
+        }
+        .h-zone-left { background: #ccfbf1; color: #0f766e; border: 1px solid #5eead4; }
+        .h-zone-right { background: #e2e8f0; color: #334155; border: 1px solid #cbd5e1; }
+
+        /* 中心焦點：被繼承人（醒目高亮主軸） */
+        .dec-stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 14px;
+            border-radius: 18px;
+            background: linear-gradient(180deg, rgba(254, 243, 199, 0.75) 0%, rgba(254, 226, 226, 0.55) 100%);
+            border: 2px dashed #dc2626;
+            box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.22);
+            flex-shrink: 0;
+        }
+        .dec-stage-banner {
+            background: linear-gradient(135deg, #f59e0b 0%, #facc15 50%, #f59e0b 100%);
+            color: #7f1d1d;
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            padding: 3px 14px;
+            border-radius: 999px;
+            box-shadow: 0 2px 8px rgba(180, 83, 9, 0.3);
+            border: 1.5px solid #fff;
+            white-space: nowrap;
         }
         .dec-node {
-            width: 225px;
-            background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+            width: 242px;
+            background: linear-gradient(145deg, #7f1d1d 0%, #b91c1c 55%, #991b1b 100%);
             color: #fff;
-            border: 2.5px solid #93c5fd;
-            border-radius: 14px;
-            padding: 14px;
-            box-shadow: 0 10px 24px rgba(37, 99, 235, 0.25);
+            border: 3.5px solid #facc15;
+            border-radius: 15px;
+            padding: 15px 14px;
+            box-shadow:
+                0 12px 28px rgba(127, 29, 29, 0.38),
+                0 0 0 3px rgba(250, 204, 21, 0.32),
+                inset 0 1px 0 rgba(255, 255, 255, 0.28);
             cursor: pointer;
             transition: transform 0.14s, box-shadow 0.14s;
             flex-shrink: 0;
+            position: relative;
         }
-        .dec-node:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(37, 99, 235, 0.32); }
-        .dec-tag { font-size: 11px; font-weight: 800; letter-spacing: 0.8px; color: #dbeafe; }
-        .dec-name { font-size: 19px; font-weight: 900; margin: 3px 0; }
-        .dec-meta { font-size: 11.5px; color: #eff6ff; line-height: 1.5; }
+        .dec-node:hover {
+            transform: translateY(-2px) scale(1.015);
+            box-shadow:
+                0 16px 34px rgba(127, 29, 29, 0.45),
+                0 0 0 5px rgba(250, 204, 21, 0.45);
+        }
+        .dec-tag { font-size: 11.5px; font-weight: 800; letter-spacing: 0.6px; color: #fde68a; }
+        .dec-name { font-size: 21px; font-weight: 900; margin: 4px 0; text-shadow: 0 1px 2px rgba(0,0,0,0.28); }
+        .dec-meta { font-size: 12px; color: #fef2f2; line-height: 1.5; }
         .dec-add-wrap {
-            margin-top: 10px;
-            padding-top: 8px;
-            border-top: 1px dashed rgba(255,255,255,0.4);
+            margin-top: 11px;
+            padding-top: 9px;
+            border-top: 1px dashed rgba(254, 240, 138, 0.55);
             display: flex;
             flex-wrap: wrap;
             gap: 5px;
         }
         .dec-add-btn {
-            background: rgba(255,255,255,0.18);
-            border: 1px solid rgba(255,255,255,0.48);
+            background: rgba(255,255,255,0.16);
+            border: 1px solid rgba(254, 240, 138, 0.65);
             color: #fff;
             border-radius: 6px;
             padding: 3px 7px;
@@ -147,7 +229,7 @@
             cursor: pointer;
             font-family: inherit;
         }
-        .dec-add-btn:hover { background: rgba(255,255,255,0.32); }
+        .dec-add-btn:hover { background: rgba(250, 204, 21, 0.3); color: #fffbeb; }
 
         .h-line-main {
             width: 30px;
@@ -364,7 +446,7 @@
 <body>
     <header class="topbar">
         <div>
-            <h1>🌳 繼承系統表與應繼分試算器 <span style="font-size:12px; opacity:0.85; font-weight:600;">V2.0 由左至右直覺編排</span></h1>
+            <h1>🌳 繼承系統表與應繼分試算器 <span style="font-size:12px; opacity:0.85; font-weight:600;">V2.1 尊親屬←被繼承人→卑親屬/兄弟姊妹</span></h1>
             <div class="sub">直接在系統表上點節點編輯與新增親屬｜《民法》§§1138・1140・1141・1144 精確分數（自動暫存本機・個資絕不上傳）</div>
         </div>
         <div class="top-actions">
@@ -377,7 +459,8 @@
 
     <main class="wrap">
         <div class="notice no-print">
-            💡 <strong>操作方式：</strong>直接從左側 <strong>「被繼承人」</strong> 卡片按 <strong>＋ 新增親屬</strong> 向右發散，<strong>點任一張卡片</strong>即可修改姓名、出生／死亡／離婚日期、拋棄繼承等資料，系統立即自動重算應繼分！
+            💡 <strong>操作方式：</strong>中間紅金框即為 <strong>「★ 本案被繼承人 ★」</strong>，<strong>父母／祖父母</strong>往<strong>左邊</strong>展開，<strong>配偶／子女／兄弟姊妹</strong>往<strong>右邊</strong>展開（代位與再轉繼承再往更右側延伸）。
+            <strong>點任一張卡片</strong>即可修改姓名、出生／死亡／離婚日期、拋棄繼承等資料，系統立即自動重算應繼分！
             （本工具僅供內部輔助試算，實際登記仍請依戶籍謄本與法院文件審核。）
         </div>
 
@@ -390,7 +473,7 @@
 
         <div class="panel">
             <h2 class="panel-title">
-                <span>🌳 繼承系統表（由左至右・直接點擊編排）</span>
+                <span>🌳 繼承系統表（尊親屬在左 ← ★被繼承人置中★ → 配偶／子女／兄弟姊妹在右）</span>
                 <span id="active-rank-badge" style="font-size:12px; background:#eff6ff; color:#1d4ed8; padding:2px 11px; border-radius:999px; border:1px solid #bfdbfe;">—</span>
             </h2>
             <div class="h-tree-scroll">
@@ -677,7 +760,7 @@
                     summary.push({ name: p.name || '配偶', rel: p.relLabel || '配偶', reason: st.text, stCls: 'normal', share: eachSp, absShare: fMul(eachSp, origShare) });
                     return { p, share: eachSp, reason: st.text, stCls: 'normal', sub: [] };
                 });
-                groups.push({ title: '配偶', nodes });
+                groups.push({ key: 'spouse', title: '配偶', nodes });
             }
 
             if (r1Eval.length > 0) {
@@ -709,10 +792,10 @@
                     summary.push({ name: p.name || '子女', rel: p.relLabel || '子女', reason: item.st.text, stCls: 'normal', share: eachR1, absShare: fMul(eachR1, origShare) });
                     return { p, share: eachR1, reason: item.st.text, stCls: 'normal', sub: [] };
                 });
-                groups.push({ title: '第一順位：直系血親卑親屬', nodes });
+                groups.push({ key: 'r1', title: '第一順位：直系血親卑親屬', nodes });
             }
 
-            function emitSimple(evalList, rankNo, title) {
+            function emitSimple(evalList, rankNo, key, title) {
                 if (evalList.length === 0) return;
                 const activeCount = evalList.filter(x => x.st.ok).length;
                 const each = (activeRank === rankNo && activeCount > 0) ? fDivInt(rankPool, activeCount) : frac(0, 1);
@@ -733,11 +816,11 @@
                     summary.push({ name: p.name || p.relLabel, rel: p.relLabel, reason: st.text, stCls: 'normal', share: each, absShare: fMul(each, origShare) });
                     return { p, share: each, reason: st.text, stCls: 'normal', sub: [] };
                 });
-                groups.push({ title, nodes });
+                groups.push({ key, title, nodes });
             }
-            emitSimple(r2Eval, 2, '第二順位：父母');
-            emitSimple(r3Eval, 3, '第三順位：兄弟姊妹');
-            emitSimple(r4Eval, 4, '第四順位：祖父母');
+            emitSimple(r2Eval, 2, 'r2', '第二順位：父母');
+            emitSimple(r3Eval, 3, 'r3', '第三順位：兄弟姊妹');
+            emitSimple(r4Eval, 4, 'r4', '第四順位：祖父母');
 
             return { activeRank, hasSpouse, origShare, notes, summary, groups };
         }
@@ -754,83 +837,127 @@
             }
 
             const decHtml = `
-                <div class="dec-node" onclick="openEditDec()" title="點擊編輯被繼承人資料">
-                    <div class="dec-tag">被繼承人（原持分 ${fStr(res.origShare)}）</div>
-                    <div class="dec-name">${esc(dec.name || '未命名')}</div>
-                    <div class="dec-meta">生：${dec.birth || '未填'}<br>歿：${dec.death || '未填'}</div>
-                    <div class="dec-add-wrap" onclick="event.stopPropagation()">
-                        <button type="button" class="dec-add-btn" onclick="addPerson('spouse')">＋配偶</button>
-                        <button type="button" class="dec-add-btn" onclick="addPerson('r1')">＋子女</button>
-                        <button type="button" class="dec-add-btn" onclick="addPerson('r2')">＋父母</button>
-                        <button type="button" class="dec-add-btn" onclick="addPerson('r3')">＋兄弟姊妹</button>
-                        <button type="button" class="dec-add-btn" onclick="addPerson('r4')">＋祖父母</button>
+                <div class="dec-stage">
+                    <div class="dec-stage-banner">★ 本案被繼承人 ★</div>
+                    <div class="dec-node" onclick="openEditDec()" title="點擊編輯被繼承人資料">
+                        <div class="dec-tag">被繼承人・原持分 ${fStr(res.origShare)}</div>
+                        <div class="dec-name">${esc(dec.name || '未命名')}</div>
+                        <div class="dec-meta">生：${dec.birth || '未填'}<br>歿：${dec.death || '未填'}</div>
+                        <div class="dec-add-wrap" onclick="event.stopPropagation()">
+                            <button type="button" class="dec-add-btn" onclick="addPerson('r4')">＋祖父母(左)</button>
+                            <button type="button" class="dec-add-btn" onclick="addPerson('r2')">＋父母(左)</button>
+                            <button type="button" class="dec-add-btn" onclick="addPerson('spouse')">＋配偶</button>
+                            <button type="button" class="dec-add-btn" onclick="addPerson('r1')">＋子女</button>
+                            <button type="button" class="dec-add-btn" onclick="addPerson('r3')">＋兄弟姊妹</button>
+                        </div>
                     </div>
                 </div>
             `;
 
-            let branchesHtml = '';
-            if (res.groups.length === 0) {
-                branchesHtml = `<div class="h-line-main"></div><div style="padding:14px 18px; border:1.5px dashed #94a3b8; border-radius:10px; color:#64748b; font-size:13px; background:#fff;">點左側「被繼承人」卡片上的 <strong>＋按鈕</strong> 開始向右新增親屬 →</div>`;
-            } else {
-                const groupsInner = res.groups.map(g => {
-                    const rowsHtml = g.nodes.map(n => {
-                        const p = n.p;
-                        const subHtml = (n.sub && n.sub.length > 0) ? `
-                            <div class="h-sub-line"></div>
-                            <div class="h-sub-col">
-                                ${n.sub.map(sn => {
-                                    const clickFn = sn.kind === 'subSpouse' ? `openEditSubSpouse(${p.id})` : `openEditSub(${p.id},${sn.subId})`;
-                                    const delFn = sn.kind === 'subSpouse' ? `removeSubSpouse(${p.id})` : `removeSub(${p.id},${sn.subId})`;
-                                    return `
-                                        <div class="h-sub-row">
-                                            <div class="h-node sub-node st-${sn.stCls}" onclick="${clickFn}" title="點擊編輯此人資料">
-                                                <div class="hn-top">
-                                                    <span class="hn-role">${esc(sn.rel)}</span>
-                                                    <span class="hn-share" style="font-size:13.5px;">${fStr(sn.share)}</span>
-                                                </div>
-                                                <div class="hn-name" style="font-size:13.5px;">${esc(sn.name)}</div>
-                                                <div class="hn-dates">${esc(fmtDateShort(sn.obj))}</div>
-                                                <span class="nb-reason rb-${sn.stCls}">${esc(sn.reason)}</span>
-                                                <div class="hn-actions" onclick="event.stopPropagation()">
-                                                    <button type="button" class="btn btn-xs" onclick="${clickFn}">✏️ 編輯</button>
-                                                    <button type="button" class="btn btn-xs btn-danger" onclick="${delFn}">刪除</button>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    `;
-                                }).join('')}
-                            </div>
-                        ` : '';
-
-                        const isSp = p.group === 'spouse';
-                        const hasSubSp = p.subSpouse && p.subSpouse.enabled;
-                        return `
-                            <div class="h-row">
-                                <div class="h-node st-${n.stCls}" onclick="openEditPerson(${p.id})" title="點擊編輯此人資料">
-                                    <div class="hn-top">
-                                        <span class="hn-role">${esc(p.relLabel || GROUP_META[p.group].defaultRel)}</span>
-                                        <span class="hn-share">${fStr(n.share)}</span>
-                                    </div>
-                                    <div class="hn-name">${esc(p.name || '未命名')}</div>
-                                    <div class="hn-dates">${esc(fmtDateShort(p))}</div>
-                                    <span class="nb-reason rb-${n.stCls}">${esc(n.reason)}</span>
-                                    <div class="hn-actions" onclick="event.stopPropagation()">
-                                        <button type="button" class="btn btn-xs" onclick="openEditPerson(${p.id})">✏️ 編輯</button>
-                                        <button type="button" class="btn btn-xs" style="background:#ede9fe; color:#5b21b6; border-color:#c4b5fd;" onclick="addSub(${p.id})">＋孫/子</button>
-                                        ${(!isSp && !hasSubSp) ? `<button type="button" class="btn btn-xs" style="background:#fce7f3; color:#9d174d; border-color:#f9a8d4;" onclick="addSubSpouse(${p.id})">＋再轉配偶</button>` : ''}
-                                        <button type="button" class="btn btn-xs btn-danger" onclick="removePerson(${p.id})">刪除</button>
-                                    </div>
-                                </div>
-                                ${subHtml}
-                            </div>
-                        `;
-                    }).join('');
-                    return `<div class="h-group"><div class="h-group-label">${esc(g.title)}</div>${rowsHtml}</div>`;
-                }).join('');
-                branchesHtml = `<div class="h-line-main"></div><div class="h-branches">${groupsInner}</div>`;
+            function renderNodeCard(n) {
+                const p = n.p;
+                const isSp = p.group === 'spouse';
+                const hasSubSp = p.subSpouse && p.subSpouse.enabled;
+                return `
+                    <div class="h-node st-${n.stCls}" onclick="openEditPerson(${p.id})" title="點擊編輯此人資料">
+                        <div class="hn-top">
+                            <span class="hn-role">${esc(p.relLabel || GROUP_META[p.group].defaultRel)}</span>
+                            <span class="hn-share">${fStr(n.share)}</span>
+                        </div>
+                        <div class="hn-name">${esc(p.name || '未命名')}</div>
+                        <div class="hn-dates">${esc(fmtDateShort(p))}</div>
+                        <span class="nb-reason rb-${n.stCls}">${esc(n.reason)}</span>
+                        <div class="hn-actions" onclick="event.stopPropagation()">
+                            <button type="button" class="btn btn-xs" onclick="openEditPerson(${p.id})">✏️ 編輯</button>
+                            <button type="button" class="btn btn-xs" style="background:#ede9fe; color:#5b21b6; border-color:#c4b5fd;" onclick="addSub(${p.id})">＋孫/子</button>
+                            ${(!isSp && !hasSubSp) ? `<button type="button" class="btn btn-xs" style="background:#fce7f3; color:#9d174d; border-color:#f9a8d4;" onclick="addSubSpouse(${p.id})">＋再轉配偶</button>` : ''}
+                            <button type="button" class="btn btn-xs btn-danger" onclick="removePerson(${p.id})">刪除</button>
+                        </div>
+                    </div>
+                `;
             }
 
-            document.getElementById('h-tree-root').innerHTML = decHtml + branchesHtml;
+            function renderSubCol(n) {
+                const p = n.p;
+                if (!n.sub || n.sub.length === 0) return '';
+                return `
+                    <div class="h-sub-line"></div>
+                    <div class="h-sub-col">
+                        ${n.sub.map(sn => {
+                            const clickFn = sn.kind === 'subSpouse' ? `openEditSubSpouse(${p.id})` : `openEditSub(${p.id},${sn.subId})`;
+                            const delFn = sn.kind === 'subSpouse' ? `removeSubSpouse(${p.id})` : `removeSub(${p.id},${sn.subId})`;
+                            return `
+                                <div class="h-sub-row">
+                                    <div class="h-node sub-node st-${sn.stCls}" onclick="${clickFn}" title="點擊編輯此人資料">
+                                        <div class="hn-top">
+                                            <span class="hn-role">${esc(sn.rel)}</span>
+                                            <span class="hn-share" style="font-size:13.5px;">${fStr(sn.share)}</span>
+                                        </div>
+                                        <div class="hn-name" style="font-size:13.5px;">${esc(sn.name)}</div>
+                                        <div class="hn-dates">${esc(fmtDateShort(sn.obj))}</div>
+                                        <span class="nb-reason rb-${sn.stCls}">${esc(sn.reason)}</span>
+                                        <div class="hn-actions" onclick="event.stopPropagation()">
+                                            <button type="button" class="btn btn-xs" onclick="${clickFn}">✏️ 編輯</button>
+                                            <button type="button" class="btn btn-xs btn-danger" onclick="${delFn}">刪除</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            }
+
+            const gR4 = res.groups.find(g => g.key === 'r4');
+            const gR2 = res.groups.find(g => g.key === 'r2');
+            const leftGroups = [gR4, gR2].filter(Boolean);
+            const rightGroups = res.groups.filter(g => g.key !== 'r4' && g.key !== 'r2');
+
+            // 左側：祖父母（更左）← 父母（靠左）← 被繼承人
+            let leftHtml = '';
+            if (gR4) {
+                leftHtml += `
+                    <div class="h-left-branches">
+                        <div class="h-left-group">
+                            <div class="h-zone-label h-zone-left">◀ ${esc(gR4.title)}</div>
+                            ${gR4.nodes.map(n => `<div class="h-left-row">${renderNodeCard(n)}</div>`).join('')}
+                        </div>
+                    </div>
+                    <div class="h-line-left"></div>
+                `;
+            }
+            if (gR2) {
+                leftHtml += `
+                    <div class="h-left-branches">
+                        <div class="h-left-group">
+                            <div class="h-zone-label h-zone-left">◀ ${esc(gR2.title)}</div>
+                            ${gR2.nodes.map(n => `<div class="h-left-row">${renderNodeCard(n)}</div>`).join('')}
+                        </div>
+                    </div>
+                    <div class="h-line-left"></div>
+                `;
+            }
+
+            // 右側：配偶 / 子女 / 兄弟姊妹（及代位・再轉）
+            let rightHtml = '';
+            if (rightGroups.length === 0) {
+                if (leftGroups.length === 0) {
+                    rightHtml = `<div class="h-line-main"></div><div style="padding:14px 18px; border:1.5px dashed #94a3b8; border-radius:10px; color:#64748b; font-size:13px; background:#fff;">點「★ 本案被繼承人 ★」卡片上的 <strong>＋按鈕</strong> 開始向左（父母／祖父母）或向右（配偶／子女／兄弟姊妹）展開</div>`;
+                }
+            } else {
+                const groupsInner = rightGroups.map(g => {
+                    const rowsHtml = g.nodes.map(n => `
+                        <div class="h-row">
+                            ${renderNodeCard(n)}
+                            ${renderSubCol(n)}
+                        </div>
+                    `).join('');
+                    return `<div class="h-group"><div class="h-zone-label h-zone-right">${esc(g.title)} ▶</div>${rowsHtml}</div>`;
+                }).join('');
+                rightHtml = `<div class="h-line-main"></div><div class="h-branches">${groupsInner}</div>`;
+            }
+
+            document.getElementById('h-tree-root').innerHTML = leftHtml + decHtml + rightHtml;
 
             document.getElementById('logic-notes').innerHTML = res.notes.map(msg =>
                 `<div class="${msg.indexOf('請確認') !== -1 || msg.indexOf('不發生') !== -1 || msg.indexOf('未填') !== -1 ? 'warn-line' : 'info-line'}">💡 ${esc(msg)}</div>`
