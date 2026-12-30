@@ -2,8 +2,8 @@ name: Daily TDX Fare Sync
 
 on:
   schedule:
-    # 每天台灣時間清晨 05:00 自動執行一次 (UTC 21:00)
-    - cron: '0 21 * * *'
+    # 每天台灣時間清晨 03:17 自動執行一次 (UTC 19:17，避開整點全球排程塞車)
+    - cron: '17 19 * * *'
   workflow_dispatch:
 
 permissions:
