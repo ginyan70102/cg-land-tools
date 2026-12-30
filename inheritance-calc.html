@@ -306,10 +306,12 @@
 <body>
     <header class="topbar">
         <div>
-            <h1>🌳 繼承系統表與應繼分試算器 <span style="font-size:12px; opacity:0.8; font-weight:600;">V1.0</span></h1>
-            <div class="sub">依《民法》§§1138・1140・1141・1144 精確分數運算（純前端運作・個資絕不上傳）</div>
+            <h1>🌳 繼承系統表與應繼分試算器 <span style="font-size:12px; opacity:0.8; font-weight:600;">V1.1</span></h1>
+            <div class="sub">依《民法》§§1138・1140・1141・1144 精確分數運算（自動暫存本機・個資絕不上傳）</div>
         </div>
         <div class="top-actions">
+            <button type="button" class="btn btn-ghost" onclick="exportInheritanceJson()" title="下載 JSON 檔備份，方便隔天或換電腦匯入續填">💾 匯出檔案</button>
+            <label class="btn btn-ghost" style="display:inline-flex; align-items:center;" title="匯入先前儲存的 JSON 備份檔">📂 匯入檔案<input type="file" accept=".json" style="display:none;" onchange="importInheritanceJson(event)"></label>
             <button type="button" class="btn btn-ghost" onclick="window.print()">🖨️ 列印 / 匯出 PDF</button>
             <button type="button" class="btn btn-ghost" onclick="clearAll()">🧹 清空重填</button>
         </div>
@@ -431,12 +433,81 @@
             return (Number(a.n * 1000000n / a.d) / 10000).toFixed(2) + '%';
         }
 
-        // ===================== 資料狀態 =====================
+        // ===================== 資料狀態與本機自動暫存 =====================
+        const STORAGE_KEY = 'cg_inheritance_draft_v1';
         let nextId = 1;
         let state = {
             decedent: { name: '被繼承人 甲', birth: '', death: '2026-06-01', num: 1, den: 1 },
             people: [] // { id, group: 'spouse'|'r1'|'r2'|'r3'|'r4', relLabel, name, birth, death, marriage, divorce, waived, disqualified, children: [], subSpouse: null }
         };
+
+        function saveDraft() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({ nextId, state }));
+            } catch (e) {}
+        }
+
+        function loadDraft() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return false;
+                const parsed = JSON.parse(raw);
+                if (!parsed || !parsed.state || !parsed.state.decedent || !Array.isArray(parsed.state.people)) return false;
+                state = parsed.state;
+                nextId = Math.max(1, parseInt(parsed.nextId, 10) || 1);
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function exportInheritanceJson() {
+            const safeName = (state.decedent.name || '未命名').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 24);
+            const now = new Date();
+            const dStr = now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0');
+            const payload = JSON.stringify({
+                tool: 'cg-inheritance-calc',
+                version: '1.1',
+                exportedAt: now.toISOString(),
+                nextId,
+                state
+            }, null, 2);
+            const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `繼承試算_${safeName}_${dStr}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function importInheritanceJson(event) {
+            const file = event && event.target && event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function () {
+                try {
+                    const parsed = JSON.parse(String(reader.result || ''));
+                    if (!parsed || !parsed.state || !parsed.state.decedent || !Array.isArray(parsed.state.people)) {
+                        alert('檔案格式不正確，請確認是本工具匯出的 JSON 檔！');
+                        return;
+                    }
+                    state = parsed.state;
+                    nextId = Math.max(1, parseInt(parsed.nextId, 10) || 100);
+                    saveDraft();
+                    renderInputs();
+                    renderResults();
+                    alert('✅ 已成功匯入案件資料！');
+                } catch (e) {
+                    alert('無法讀取此 JSON 檔：' + e.message);
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file, 'utf-8');
+        }
 
         const GROUP_META = {
             spouse: { label: '配偶', cls: 'spouse', defaultRel: '配偶' },
@@ -857,6 +928,7 @@
                     <td class="num">${fPct(totalRel)}</td>
                 </tr>
             `;
+            saveDraft();
         }
 
         // ===================== 操作函式 =====================
@@ -983,8 +1055,12 @@
             renderInputs(); renderResults();
         }
 
-        // 預設載入範例 1，打開就能立刻看效果
-        loadDemo('rep');
+        // 優先還原瀏覽器自動暫存資料，若無紀錄則預設載入範例 1
+        if (loadDraft()) {
+            renderInputs(); renderResults();
+        } else {
+            loadDemo('rep');
+        }
     </script>
 </body>
 </html>
