@@ -1615,6 +1615,310 @@
             }
         }
     </style>
+    <style id="fun-office-style">
+        /* ============ 辦公室補給站（1~5 互動小工具與小遊戲） ============ */
+        .fun-panel {
+            background: linear-gradient(135deg, #fffdf7 0%, #fef9ee 100%);
+            border: 1.5px solid #fcd34d;
+            border-radius: 16px;
+            padding: 16px 18px;
+            margin: 18px 0;
+            box-shadow: 0 4px 16px rgba(180, 83, 9, 0.08);
+        }
+        .fun-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .fun-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #92400e;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .offwork-bar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            color: #f8fafc;
+            border-radius: 12px;
+            padding: 10px 14px;
+            margin-bottom: 12px;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.12);
+        }
+        .offwork-cd {
+            font-size: 15px;
+            font-weight: 800;
+            color: #fde047;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.4px;
+        }
+        .offwork-ctrl {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-left: auto;
+            font-size: 12px;
+            flex-wrap: wrap;
+        }
+        .offwork-ctrl input[type="time"] {
+            background: rgba(255,255,255,0.14);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: #fff;
+            border-radius: 6px;
+            padding: 2px 6px;
+            font-size: 12px;
+            font-family: inherit;
+        }
+        .offwork-btn {
+            border: 1px solid rgba(255,255,255,0.35);
+            background: rgba(255,255,255,0.14);
+            color: #fff;
+            border-radius: 8px;
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.14s;
+        }
+        .offwork-btn:hover { background: rgba(255,255,255,0.24); }
+        .offwork-btn.active { background: #10b981; border-color: #6ee7b7; color: #fff; }
+        .fun-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 10px;
+        }
+        .fun-card-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-align: left;
+            padding: 12px 13px;
+            border-radius: 13px;
+            border: 1.5px solid rgba(255,255,255,0.55);
+            cursor: pointer;
+            color: #fff;
+            font-family: inherit;
+            box-shadow: 0 5px 14px rgba(15, 23, 42, 0.16), inset 0 1.5px 0 rgba(255,255,255,0.45);
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .fun-card-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15,23,42,0.24); }
+        .fun-card-btn:active { transform: translateY(1px); }
+        .fun-c-wheel { background: linear-gradient(145deg, #fb923c, #ea580c); }
+        .fun-c-fortune { background: linear-gradient(145deg, #ef4444, #b91c1c); }
+        .fun-c-game { background: linear-gradient(145deg, #6366f1, #4338ca); }
+        .fun-c-lamb { background: linear-gradient(145deg, #10b981, #047857); }
+        .fun-ico {
+            width: 40px; height: 40px; border-radius: 10px;
+            background: rgba(255,255,255,0.24);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px; flex-shrink: 0;
+        }
+        .fun-name { font-size: 14px; font-weight: 800; line-height: 1.25; }
+        .fun-sub { font-size: 11.5px; opacity: 0.92; margin-top: 2px; line-height: 1.3; }
+
+        /* 通用彈窗 */
+        .fun-modal-bg {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.56);
+            z-index: 10050;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+        }
+        .fun-modal-bg.open { display: flex; }
+        .fun-modal-card {
+            background: #fff;
+            border-radius: 16px;
+            width: 480px;
+            max-width: 96vw;
+            max-height: 92vh;
+            overflow-y: auto;
+            box-shadow: 0 24px 56px rgba(0,0,0,0.3);
+        }
+        .fun-modal-head {
+            padding: 13px 18px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 800;
+            font-size: 15.5px;
+        }
+        .fun-modal-close {
+            border: 1px solid rgba(255,255,255,0.4);
+            background: rgba(255,255,255,0.16);
+            color: #fff;
+            border-radius: 8px;
+            width: 30px; height: 30px;
+            cursor: pointer; font-weight: 800;
+        }
+        .fun-modal-body { padding: 16px 18px; }
+
+        /* 轉盤 */
+        .wheel-wrap { position: relative; width: 270px; height: 270px; margin: 4px auto 12px; }
+        .wheel-pointer {
+            position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+            width: 0; height: 0;
+            border-left: 11px solid transparent;
+            border-right: 11px solid transparent;
+            border-top: 20px solid #dc2626;
+            filter: drop-shadow(0 2px 3px rgba(0,0,0,0.3));
+            z-index: 3;
+        }
+        #lunchWheelCanvas { width: 270px; height: 270px; display: block; border-radius: 50%; box-shadow: 0 8px 22px rgba(15,23,42,0.22); }
+        .wheel-result {
+            text-align: center; font-size: 17px; font-weight: 900; color: #c2410c;
+            background: #fff7ed; border: 1.5px solid #fdba74; border-radius: 10px;
+            padding: 9px 12px; margin-bottom: 10px; min-height: 44px;
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        /* 每日一籤 */
+        .fortune-box {
+            text-align: center;
+            background: linear-gradient(180deg, #fff1f2 0%, #fffbeb 100%);
+            border: 2px solid #fca5a5;
+            border-radius: 14px;
+            padding: 18px 16px;
+        }
+        .fortune-grade {
+            display: inline-block;
+            font-size: 28px;
+            font-weight: 900;
+            color: #b91c1c;
+            background: linear-gradient(135deg, #fde047, #facc15);
+            border: 2px solid #b91c1c;
+            border-radius: 12px;
+            padding: 4px 20px;
+            letter-spacing: 3px;
+            box-shadow: 0 4px 12px rgba(185, 28, 28, 0.22);
+        }
+        .fortune-poem { font-size: 15.5px; font-weight: 800; color: #7f1d1d; margin: 14px 0 10px; line-height: 1.7; }
+        .fortune-dodont { font-size: 13px; color: #334155; background: rgba(255,255,255,0.8); border-radius: 8px; padding: 8px 12px; line-height: 1.6; }
+
+        /* 抓補正小遊戲 */
+        .whack-hud {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #f1f5f9; border-radius: 10px; padding: 8px 12px;
+            font-size: 13.5px; font-weight: 800; color: #1e293b; margin-bottom: 10px;
+        }
+        .whack-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+            margin-bottom: 12px;
+        }
+        .whack-cell {
+            height: 82px; border-radius: 12px;
+            border: 2px solid #cbd5e1;
+            background: #f8fafc;
+            cursor: pointer;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-family: inherit; font-weight: 800; font-size: 12.5px;
+            user-select: none;
+            transition: transform 0.08s, background 0.12s, border-color 0.12s;
+            padding: 4px;
+            text-align: center;
+        }
+        .whack-cell:active { transform: scale(0.94); }
+        .whack-cell.bad {
+            background: linear-gradient(145deg, #fee2e2, #fecaca);
+            border-color: #ef4444; color: #991b1b;
+            box-shadow: 0 4px 10px rgba(239,68,68,0.22);
+        }
+        .whack-cell.good {
+            background: linear-gradient(145deg, #dcfce7, #bbf7d0);
+            border-color: #22c55e; color: #166534;
+            box-shadow: 0 4px 10px rgba(34,197,94,0.22);
+        }
+        .whack-cell.stamped { background: #fef3c7; border-color: #f59e0b; color: #b45309; }
+
+        /* 角落小羊電子雞 */
+        .lamb-widget {
+            position: fixed;
+            right: 16px;
+            bottom: 16px;
+            z-index: 9990;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 6px;
+            pointer-events: none;
+        }
+        .lamb-bubble {
+            pointer-events: auto;
+            background: #fffbeb;
+            border: 1.5px solid #f59e0b;
+            color: #78350f;
+            border-radius: 12px;
+            padding: 6px 10px;
+            font-size: 11.5px;
+            font-weight: 700;
+            box-shadow: 0 6px 18px rgba(15,23,42,0.14);
+            max-width: 190px;
+            text-align: right;
+            display: none;
+        }
+        .lamb-bubble.show { display: block; }
+        .lamb-pill {
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255,255,255,0.94);
+            border: 2px solid #f59e0b;
+            border-radius: 999px;
+            padding: 5px 10px 5px 7px;
+            box-shadow: 0 8px 22px rgba(15,23,42,0.18);
+            cursor: pointer;
+            transition: transform 0.16s;
+        }
+        .lamb-pill:hover { transform: translateY(-3px) scale(1.03); }
+        .lamb-avatar {
+            font-size: 26px;
+            line-height: 1;
+            display: inline-block;
+            animation: lambBob 2.8s ease-in-out infinite;
+        }
+        @keyframes lambBob {
+            0%, 100% { transform: translateY(0) rotate(-3deg); }
+            50% { transform: translateY(-4px) rotate(3deg); }
+        }
+        .lamb-stats { font-size: 11px; line-height: 1.25; color: #334155; font-weight: 800; }
+        .lamb-hide-btn {
+            border: none; background: transparent; color: #94a3b8;
+            font-size: 13px; cursor: pointer; padding: 0 2px; line-height: 1;
+        }
+        .lamb-hide-btn:hover { color: #ef4444; }
+        .fun-toast {
+            position: fixed;
+            left: 50%;
+            bottom: 24px;
+            transform: translateX(-50%);
+            background: #0f172a;
+            color: #fde047;
+            padding: 9px 18px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 800;
+            box-shadow: 0 10px 26px rgba(0,0,0,0.28);
+            z-index: 10100;
+            display: none;
+        }
+        .fun-toast.show { display: block; }
+        @media (prefers-reduced-motion: reduce) {
+            .lamb-avatar { animation: none; }
+        }
+    </style>
 </head>
 <body>
     <header class="portal-header">
@@ -1960,6 +2264,54 @@
                     </div>
                 </div>
 
+                <!-- 辦公室補給站（1~5：下班倒數/護眼鬧鐘・午餐轉盤・每日一籤・抓補正・角落小羊） -->
+                <div class="fun-panel" id="office-fun-section">
+                    <div class="fun-head">
+                        <div class="fun-title">☕ 辦公室補給站（休息一下・掛著也有用）</div>
+                        <span style="font-size:11.5px; color:#b45309; font-weight:700;">資料僅存本機瀏覽器・不影響公文作業</span>
+                    </div>
+                    <div class="offwork-bar">
+                        <span>⏰ <span id="offwork-label">距離下班還有</span></span>
+                        <span class="offwork-cd" id="offwork-countdown">--:--:--</span>
+                        <div class="offwork-ctrl">
+                            <label style="opacity:0.85;">下班</label>
+                            <input type="time" id="offwork-time-input" value="17:00" onchange="saveOffworkTime(this.value)">
+                            <button type="button" class="offwork-btn" id="eye-remind-btn" onclick="toggleEyeReminder()">💧 喝水護眼提醒：關</button>
+                            <span id="eye-remind-cd" style="font-size:11.5px; color:#bae6fd; display:none;"></span>
+                        </div>
+                    </div>
+                    <div class="fun-grid">
+                        <button type="button" class="fun-card-btn fun-c-wheel" onclick="openLunchWheelModal()">
+                            <div class="fun-ico">🍱</div>
+                            <div>
+                                <div class="fun-name">中午吃什麼轉盤</div>
+                                <div class="fun-sub">午餐／飲料隨機抽・可自訂店家</div>
+                            </div>
+                        </button>
+                        <button type="button" class="fun-card-btn fun-c-fortune" onclick="openFortuneModal()">
+                            <div class="fun-ico">🧧</div>
+                            <div>
+                                <div class="fun-name">羊年每日一籤</div>
+                                <div class="fun-sub">每日限抽 1 次・今日運勢小語</div>
+                            </div>
+                        </button>
+                        <button type="button" class="fun-card-btn fun-c-game" onclick="openWhackModal()">
+                            <div class="fun-ico">🎯</div>
+                            <div>
+                                <div class="fun-name">30 秒抓補正遊戲</div>
+                                <div class="fun-sub" id="whack-best-sub">最高紀錄：0 分</div>
+                            </div>
+                        </button>
+                        <button type="button" class="fun-card-btn fun-c-lamb" onclick="toggleLambVisible(true)">
+                            <div class="fun-ico">🐑</div>
+                            <div>
+                                <div class="fun-name">2027 小羊電子雞</div>
+                                <div class="fun-sub" id="lamb-card-sub">Lv.1・點角落小羊餵牧草</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
                 <div class="info-panel">
                     <strong>💡 使用說明：</strong><br>
                     1. 建議將本頁加入瀏覽器書籤（Ctrl + D）；日後工具更新時，只要按重新整理（F5）即可使用最新版。<br>
@@ -1996,7 +2348,7 @@
          *  ★ 未來更新時，只需修改以下檔案名稱與 version 即可！
          *    改完 version 後，同事的瀏覽器會自動抓新版，不卡快取。
          * ========================================================= */
-        const SITE_UPDATED = '2026-12-30-r65';
+        const SITE_UPDATED = '2026-12-31-r66';
 
         const TOOLS = {
             travel: {
@@ -3023,6 +3375,507 @@
                     }
                 }
             };
+        })();
+    </script>
+
+    <!-- 🍱 午餐／下午茶轉盤 Modal -->
+    <div id="lunchWheelModal" class="fun-modal-bg" onclick="if(event.target===this) closeFunModal('lunchWheelModal')">
+        <div class="fun-modal-card">
+            <div class="fun-modal-head" style="background:linear-gradient(135deg,#ea580c,#f97316);">
+                <span>🍱 中午吃什麼／下午茶轉盤</span>
+                <button type="button" class="fun-modal-close" onclick="closeFunModal('lunchWheelModal')">✕</button>
+            </div>
+            <div class="fun-modal-body">
+                <div style="display:flex; gap:6px; justify-content:center; margin-bottom:10px;">
+                    <button type="button" class="btn-sm" style="padding:4px 12px; border-radius:999px; border:1.5px solid #fdba74; background:#fff7ed; color:#9a3412; font-weight:700; cursor:pointer;" onclick="switchWheelMode('lunch')">🍚 午餐清單</button>
+                    <button type="button" class="btn-sm" style="padding:4px 12px; border-radius:999px; border:1.5px solid #93c5fd; background:#eff6ff; color:#1e40af; font-weight:700; cursor:pointer;" onclick="switchWheelMode('drink')">🧋 下午茶／飲料</button>
+                </div>
+                <div class="wheel-wrap">
+                    <div class="wheel-pointer"></div>
+                    <canvas id="lunchWheelCanvas" width="320" height="320"></canvas>
+                </div>
+                <div class="wheel-result" id="wheel-result">按下「開始轉！」交給命運決定</div>
+                <button type="button" id="wheel-spin-btn" onclick="spinLunchWheel()" style="width:100%; padding:10px; border:none; border-radius:10px; background:linear-gradient(135deg,#ea580c,#f59e0b); color:#fff; font-size:15px; font-weight:800; cursor:pointer; margin-bottom:12px;">🎲 開始轉！</button>
+                <details style="font-size:12.5px; color:#475569;">
+                    <summary style="cursor:pointer; font-weight:800; color:#9a3412;">✏️ 編輯店家／選項（每行一個，自動存本機）</summary>
+                    <textarea id="wheel-items-ta" rows="5" style="width:100%; margin-top:6px; border:1.5px solid #cbd5e1; border-radius:8px; padding:8px; font-family:inherit; font-size:13px;"></textarea>
+                    <button type="button" onclick="saveWheelItems()" style="margin-top:6px; padding:5px 14px; border:none; border-radius:8px; background:#0f766e; color:#fff; font-weight:700; cursor:pointer;">✓ 儲存清單</button>
+                </details>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🧧 羊年每日一籤 Modal -->
+    <div id="fortuneModal" class="fun-modal-bg" onclick="if(event.target===this) closeFunModal('fortuneModal')">
+        <div class="fun-modal-card">
+            <div class="fun-modal-head" style="background:linear-gradient(135deg,#b91c1c,#ef4444);">
+                <span>🧧 2027 丁未羊年・每日一籤</span>
+                <button type="button" class="fun-modal-close" onclick="closeFunModal('fortuneModal')">✕</button>
+            </div>
+            <div class="fun-modal-body">
+                <div class="fortune-box" id="fortune-content">
+                    <div style="font-size:48px; margin-bottom:8px;">🎋</div>
+                    <div style="font-size:14px; color:#7f1d1d; font-weight:700; margin-bottom:12px;">每天限抽 1 支，祝你今日案件順利零補正！</div>
+                    <button type="button" onclick="drawDailyFortune()" style="padding:10px 24px; border:none; border-radius:999px; background:linear-gradient(135deg,#dc2626,#b91c1c); color:#fde047; font-size:15px; font-weight:900; cursor:pointer; box-shadow:0 4px 12px rgba(185,28,28,0.3);">🙏 誠心求籤</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🎯 30 秒抓補正小遊戲 Modal -->
+    <div id="whackModal" class="fun-modal-bg" onclick="if(event.target===this) closeWhackModal()">
+        <div class="fun-modal-card">
+            <div class="fun-modal-head" style="background:linear-gradient(135deg,#4338ca,#6366f1);">
+                <span>🎯 30 秒抓補正反應挑戰</span>
+                <button type="button" class="fun-modal-close" onclick="closeWhackModal()">✕</button>
+            </div>
+            <div class="fun-modal-body">
+                <div style="font-size:12.5px; color:#475569; margin-bottom:8px; line-height:1.45;">
+                    看到 <strong style="color:#dc2626;">紅色瑕疵案件</strong> 立刻點下去蓋「補正」<strong>(+10分)</strong>；
+                    千萬別誤點 <strong style="color:#16a34a;">綠色完美案件</strong> <strong>(-15分)</strong>！
+                </div>
+                <div class="whack-hud">
+                    <span>⏱️ 剩餘：<strong id="whack-time" style="color:#dc2626;">30</strong>s</span>
+                    <span>分數：<strong id="whack-score" style="color:#1d4ed8;">0</strong></span>
+                    <span>最高：<strong id="whack-best" style="color:#b45309;">0</strong></span>
+                </div>
+                <div class="whack-grid" id="whack-grid"></div>
+                <button type="button" id="whack-start-btn" onclick="startWhackGame()" style="width:100%; padding:10px; border:none; border-radius:10px; background:linear-gradient(135deg,#4f46e5,#7c3aed); color:#fff; font-size:15px; font-weight:800; cursor:pointer;">▶️ 開始挑戰</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🐑 角落小羊電子雞 -->
+    <div id="lambWidget" class="lamb-widget">
+        <div id="lambBubble" class="lamb-bubble"></div>
+        <div class="lamb-pill" onclick="petOrFeedLamb()" title="點我摸摸或餵牧草！使用本站小工具會自動獲得牧草">
+            <span class="lamb-avatar" id="lambEmoji">🐑</span>
+            <div class="lamb-stats">
+                <div id="lambLvText">Lv.1 小羊</div>
+                <div id="lambGrassText" style="color:#15803d;">🌿 牧草 3</div>
+            </div>
+            <button type="button" class="lamb-hide-btn" title="暫時隱藏小羊（可從補給站重新開啟）" onclick="event.stopPropagation(); toggleLambVisible(false);">×</button>
+        </div>
+    </div>
+    <div id="funToast" class="fun-toast"></div>
+
+    <script id="fun-office-script">
+        (function () {
+            function showFunToast(msg) {
+                const el = document.getElementById('funToast');
+                if (!el) return;
+                el.textContent = msg;
+                el.classList.add('show');
+                clearTimeout(window.__funToastT);
+                window.__funToastT = setTimeout(() => el.classList.remove('show'), 2800);
+            }
+            window.closeFunModal = function (id) {
+                const el = document.getElementById(id);
+                if (el) el.classList.remove('open');
+            };
+
+            /* ==================== 1. 下班倒數 ＋ 50分鐘喝水護眼提醒 ==================== */
+            const OFFWORK_KEY = 'cg_offwork_time_v1';
+            const EYE_SEC_INTERVAL = 50 * 60;
+            let eyeOn = false;
+            let eyeRemain = EYE_SEC_INTERVAL;
+
+            const savedOff = localStorage.getItem(OFFWORK_KEY) || '17:00';
+            const offInp = document.getElementById('offwork-time-input');
+            if (offInp) offInp.value = savedOff;
+
+            window.saveOffworkTime = function (val) {
+                if (!val) return;
+                localStorage.setItem(OFFWORK_KEY, val);
+                updateOffworkTick();
+            };
+            window.toggleEyeReminder = function () {
+                eyeOn = !eyeOn;
+                eyeRemain = EYE_SEC_INTERVAL;
+                const btn = document.getElementById('eye-remind-btn');
+                const cd = document.getElementById('eye-remind-cd');
+                if (btn) {
+                    btn.classList.toggle('active', eyeOn);
+                    btn.textContent = eyeOn ? '💧 喝水護眼提醒：開' : '💧 喝水護眼提醒：關';
+                }
+                if (cd) cd.style.display = eyeOn ? 'inline' : 'none';
+                if (eyeOn) showFunToast('💧 已開啟每 50 分鐘喝水護眼提醒！');
+            };
+            function updateOffworkTick() {
+                const cdEl = document.getElementById('offwork-countdown');
+                const lbEl = document.getElementById('offwork-label');
+                const val = localStorage.getItem(OFFWORK_KEY) || '17:00';
+                const parts = val.split(':');
+                const hh = parseInt(parts[0], 10) || 17;
+                const mm = parseInt(parts[1], 10) || 0;
+                const now = new Date();
+                const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0);
+                const diff = Math.floor((target - now) / 1000);
+                if (cdEl && lbEl) {
+                    if (now.getDay() === 0 || now.getDay() === 6) {
+                        lbEl.textContent = '假日愉快';
+                        cdEl.textContent = '🎉 好好休息！';
+                    } else if (diff <= 0) {
+                        lbEl.textContent = '時間到了';
+                        cdEl.textContent = '🎉 下班囉！辛苦了！';
+                    } else {
+                        lbEl.textContent = '距離下班還有';
+                        const h = String(Math.floor(diff / 3600)).padStart(2, '0');
+                        const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+                        const s = String(diff % 60).padStart(2, '0');
+                        cdEl.textContent = h + ':' + m + ':' + s;
+                    }
+                }
+                if (eyeOn) {
+                    eyeRemain--;
+                    const eEl = document.getElementById('eye-remind-cd');
+                    if (eyeRemain <= 0) {
+                        eyeRemain = EYE_SEC_INTERVAL;
+                        showFunToast('💧 50 分鐘到！喝口水、看遠方 20 秒吧 👀');
+                        setLambBubble('該喝水眨眨眼囉～ 💧');
+                    }
+                    if (eEl) {
+                        eEl.textContent = '(' + Math.floor(eyeRemain / 60) + ':' + String(eyeRemain % 60).padStart(2, '0') + ')';
+                    }
+                }
+            }
+            updateOffworkTick();
+            setInterval(updateOffworkTick, 1000);
+
+            /* ==================== 2. 午餐／下午茶轉盤 ==================== */
+            const WHEEL_KEY = 'cg_lunch_wheel_v1';
+            const WHEEL_DEFAULTS = {
+                lunch: ['便當店', '牛肉麵', '滷肉飯＋小菜', '鍋燒意麵', '水餃／鍋貼', '自助餐', '涼麵／壽司', '咖哩飯'],
+                drink: ['珍珠奶茶', '四季春無糖', '拿鐵咖啡', '檸檬愛玉', '冬瓜鮮奶', '美式咖啡', '仙草凍', '今日省錢喝水']
+            };
+            const WHEEL_COLORS = ['#f97316','#0ea5e9','#10b981','#eab308','#ec4899','#8b5cf6','#ef4444','#14b8a6'];
+            let wheelMode = 'lunch';
+            let wheelAngle = 0;
+            let wheelSpinning = false;
+
+            function loadWheelData() {
+                try {
+                    const parsed = JSON.parse(localStorage.getItem(WHEEL_KEY) || '{}');
+                    return {
+                        lunch: Array.isArray(parsed.lunch) && parsed.lunch.length ? parsed.lunch : WHEEL_DEFAULTS.lunch.slice(),
+                        drink: Array.isArray(parsed.drink) && parsed.drink.length ? parsed.drink : WHEEL_DEFAULTS.drink.slice()
+                    };
+                } catch (e) {
+                    return { lunch: WHEEL_DEFAULTS.lunch.slice(), drink: WHEEL_DEFAULTS.drink.slice() };
+                }
+            }
+            function drawWheel() {
+                const canvas = document.getElementById('lunchWheelCanvas');
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                const items = loadWheelData()[wheelMode];
+                const cx = 160, cy = 160, r = 152;
+                ctx.clearRect(0, 0, 320, 320);
+                const step = (Math.PI * 2) / items.length;
+                items.forEach((label, i) => {
+                    const start = wheelAngle + i * step;
+                    const end = start + step;
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy);
+                    ctx.arc(cx, cy, r, start, end);
+                    ctx.closePath();
+                    ctx.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length];
+                    ctx.fill();
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = '#fff';
+                    ctx.stroke();
+
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    ctx.rotate(start + step / 2);
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 14px "Microsoft JhengHei", sans-serif';
+                    ctx.shadowColor = 'rgba(0,0,0,0.35)';
+                    ctx.shadowBlur = 3;
+                    ctx.fillText(label.length > 7 ? label.slice(0, 7) + '…' : label, r - 14, 5);
+                    ctx.restore();
+                });
+                ctx.beginPath();
+                ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+                ctx.fillStyle = '#fff';
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#f97316';
+                ctx.stroke();
+            }
+            window.openLunchWheelModal = function () {
+                const ta = document.getElementById('wheel-items-ta');
+                if (ta) ta.value = loadWheelData()[wheelMode].join('\n');
+                drawWheel();
+                document.getElementById('lunchWheelModal').classList.add('open');
+            };
+            window.switchWheelMode = function (mode) {
+                if (wheelSpinning) return;
+                wheelMode = mode;
+                const ta = document.getElementById('wheel-items-ta');
+                if (ta) ta.value = loadWheelData()[wheelMode].join('\n');
+                document.getElementById('wheel-result').textContent = '按下「開始轉！」交給命運決定';
+                drawWheel();
+            };
+            window.saveWheelItems = function () {
+                const ta = document.getElementById('wheel-items-ta');
+                const lines = (ta.value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+                if (lines.length < 2) { alert('請至少輸入 2 個選項！'); return; }
+                const data = loadWheelData();
+                data[wheelMode] = lines;
+                localStorage.setItem(WHEEL_KEY, JSON.stringify(data));
+                drawWheel();
+                showFunToast('✅ 已儲存轉盤清單！');
+            };
+            window.spinLunchWheel = function () {
+                if (wheelSpinning) return;
+                const items = loadWheelData()[wheelMode];
+                wheelSpinning = true;
+                const btn = document.getElementById('wheel-spin-btn');
+                btn.disabled = true;
+                const extra = (5 + Math.random() * 4) * Math.PI * 2;
+                const startA = wheelAngle;
+                const dur = 2600;
+                const t0 = performance.now();
+                function step(now) {
+                    const p = Math.min(1, (now - t0) / dur);
+                    const ease = 1 - Math.pow(1 - p, 3);
+                    wheelAngle = startA + extra * ease;
+                    drawWheel();
+                    if (p < 1) {
+                        requestAnimationFrame(step);
+                    } else {
+                        wheelSpinning = false;
+                        btn.disabled = false;
+                        const slice = (Math.PI * 2) / items.length;
+                        const pointerA = -Math.PI / 2;
+                        const norm = ((pointerA - wheelAngle) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+                        const idx = Math.floor(norm / slice) % items.length;
+                        document.getElementById('wheel-result').textContent = '🎉 就決定是：「' + items[idx] + '」！';
+                        addLambGrass(1, '轉完轉盤獲得牧草 +1 🌿');
+                    }
+                }
+                requestAnimationFrame(step);
+            };
+
+            /* ==================== 3. 羊年每日一籤 ==================== */
+            const FORTUNE_KEY = 'cg_daily_fortune_v1';
+            const FORTUNES = [
+                { g: '大吉', p: '三羊開泰案件順，\n印鑑戶籍一次齊。', ok: '收件、核對、喝熱茶', no: '自己嚇自己' },
+                { g: '大吉', p: '貴人相助來遞補，\n準時打卡迎晚霞。', ok: '優先處理簡單案', no: '下班前接新急件' },
+                { g: '中吉', p: '持分加總剛好一，\n系統免改笑嘻嘻。', ok: '用小工具複驗數字', no: '心算挑戰極限' },
+                { g: '中吉', p: '微風徐徐好辦事，\n電話三句就講清。', ok: '說話放慢、多喝水', no: '空腹回民眾電話' },
+                { g: '中吉', p: '圖解容許都在內，\n紅燈閃開綠燈行。', ok: '整理桌面、備份資料', no: '拖延歸檔' },
+                { g: '小吉', p: '小事多看兩三眼，\n避開補正一整天。', ok: '核對日期與章戳', no: '邊吃零食邊蓋章' },
+                { g: '小吉', p: '午前稍忙莫慌張，\n午後咖啡解憂愁。', ok: '按優先順序慢慢清', no: '一次開十個分頁' },
+                { g: '平吉', p: '平平穩穩無風浪，\n準時吃飯最重要。', ok: '中午去轉盤挑好料', no: '跳過午餐硬撐' },
+                { g: '大吉', p: '繼承系統一目瞭，\n代位再轉不打結。', ok: '先存檔再安心下班', no: '忘記存草稿' },
+                { g: '中吉', p: '公文一次就核過，\n長官點頭說寫好。', ok: '抬頭微笑伸懶腰', no: '駝背盯螢幕太久' }
+            ];
+            function todayStr() {
+                const d = new Date();
+                return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            }
+            function renderFortune(item, isRepeat) {
+                const box = document.getElementById('fortune-content');
+                if (!box) return;
+                box.innerHTML =
+                    '<div style="font-size:12px; color:#64748b; margin-bottom:6px;">' + todayStr() + (isRepeat ? '（今日已抽籤）' : '（新鮮出爐！）') + '</div>' +
+                    '<div class="fortune-grade">' + item.g + '</div>' +
+                    '<div class="fortune-poem">' + item.p.replace('\n', '<br>') + '</div>' +
+                    '<div class="fortune-dodont"><strong>宜：</strong>' + item.ok + '<br><strong>忌：</strong>' + item.no + '</div>';
+            }
+            window.openFortuneModal = function () {
+                try {
+                    const saved = JSON.parse(localStorage.getItem(FORTUNE_KEY) || 'null');
+                    if (saved && saved.date === todayStr() && FORTUNES[saved.idx]) {
+                        renderFortune(FORTUNES[saved.idx], true);
+                    }
+                } catch (e) {}
+                document.getElementById('fortuneModal').classList.add('open');
+            };
+            window.drawDailyFortune = function () {
+                const idx = Math.floor(Math.random() * FORTUNES.length);
+                localStorage.setItem(FORTUNE_KEY, JSON.stringify({ date: todayStr(), idx }));
+                renderFortune(FORTUNES[idx], false);
+                addLambGrass(1, '抽每日一籤獲得牧草 +1 🌿');
+            };
+
+            /* ==================== 4. 30 秒抓補正小遊戲 ==================== */
+            const WHACK_BEST_KEY = 'cg_whack_best_v1';
+            const BAD_CASES = ['漏蓋印鑑','持分不平','少附戶籍','缺位置圖','漏簽章','日期填錯','面積超差'];
+            const GOOD_CASES = ['完美案件','資料齊全','已核准✓'];
+            let whackTimer = null, whackPopT = null, whackSec = 30, whackScore = 0;
+            let whackActive = new Array(9).fill(null);
+
+            function getWhackBest() { return parseInt(localStorage.getItem(WHACK_BEST_KEY) || '0', 10) || 0; }
+            function syncWhackBestUI() {
+                const b = getWhackBest();
+                const el1 = document.getElementById('whack-best');
+                const el2 = document.getElementById('whack-best-sub');
+                if (el1) el1.textContent = b;
+                if (el2) el2.textContent = '最高紀錄：' + b + ' 分';
+            }
+            function renderWhackGrid() {
+                const grid = document.getElementById('whack-grid');
+                if (!grid) return;
+                grid.innerHTML = whackActive.map((c, i) => {
+                    if (!c) return '<button type="button" class="whack-cell" disabled style="opacity:0.45;">—</button>';
+                    const cls = c.stamped ? 'stamped' : (c.bad ? 'bad' : 'good');
+                    const icon = c.stamped ? '💮' : (c.bad ? '⚠️' : '✅');
+                    return '<button type="button" class="whack-cell ' + cls + '" onclick="tapWhackCell(' + i + ')">' +
+                        '<div style="font-size:20px;">' + icon + '</div><div>' + (c.stamped ? '已蓋補正' : c.text) + '</div></button>';
+                }).join('');
+            }
+            window.openWhackModal = function () {
+                syncWhackBestUI();
+                whackActive = new Array(9).fill(null);
+                renderWhackGrid();
+                document.getElementById('whackModal').classList.add('open');
+            };
+            window.closeWhackModal = function () {
+                clearInterval(whackTimer);
+                clearInterval(whackPopT);
+                closeFunModal('whackModal');
+            };
+            window.startWhackGame = function () {
+                clearInterval(whackTimer);
+                clearInterval(whackPopT);
+                whackSec = 30; whackScore = 0;
+                whackActive = new Array(9).fill(null);
+                document.getElementById('whack-time').textContent = whackSec;
+                document.getElementById('whack-score').textContent = whackScore;
+                document.getElementById('whack-start-btn').disabled = true;
+                spawnWhack();
+                whackPopT = setInterval(spawnWhack, 820);
+                whackTimer = setInterval(() => {
+                    whackSec--;
+                    document.getElementById('whack-time').textContent = whackSec;
+                    if (whackSec <= 0) {
+                        clearInterval(whackTimer);
+                        clearInterval(whackPopT);
+                        whackActive = new Array(9).fill(null);
+                        renderWhackGrid();
+                        document.getElementById('whack-start-btn').disabled = false;
+                        document.getElementById('whack-start-btn').textContent = '🔄 再玩一次';
+                        if (whackScore > getWhackBest()) {
+                            localStorage.setItem(WHACK_BEST_KEY, String(whackScore));
+                            syncWhackBestUI();
+                            showFunToast('🏆 新紀錄！' + whackScore + ' 分！');
+                        } else {
+                            showFunToast('時間到！本次得分：' + whackScore + ' 分');
+                        }
+                        addLambGrass(1, '玩完遊戲獲得牧草 +1 🌿');
+                    }
+                }, 1000);
+            };
+            function spawnWhack() {
+                const idx = Math.floor(Math.random() * 9);
+                const isBad = Math.random() < 0.72;
+                const list = isBad ? BAD_CASES : GOOD_CASES;
+                whackActive[idx] = { bad: isBad, text: list[Math.floor(Math.random() * list.length)], stamped: false };
+                renderWhackGrid();
+                setTimeout(() => {
+                    if (whackActive[idx]) {
+                        whackActive[idx] = null;
+                        renderWhackGrid();
+                    }
+                }, 1500);
+            }
+            window.tapWhackCell = function (i) {
+                const c = whackActive[i];
+                if (!c || c.stamped) return;
+                if (c.bad) {
+                    whackScore += 10;
+                    c.stamped = true;
+                } else {
+                    whackScore = Math.max(0, whackScore - 15);
+                    whackActive[i] = null;
+                    showFunToast('😅 誤點完美案件 -15 分！');
+                }
+                document.getElementById('whack-score').textContent = whackScore;
+                renderWhackGrid();
+            };
+            syncWhackBestUI();
+
+            /* ==================== 5. 角落小羊電子雞（2027 羊年主題） ==================== */
+            const LAMB_KEY = 'cg_lamb_pet_v1';
+            const LAMB_STAGES = ['小羊', '快樂綿羊', '開運金羊', '地政羊神', '傳奇三陽羊'];
+            const LAMB_LINES = [
+                '咩～今天辛苦囉！',
+                '記得多喝水、護眼 20 秒～',
+                '祝你今日案件零補正！',
+                '牧草好好吃，咩～～',
+                '離下班又更近一點點了！'
+            ];
+            function loadLamb() {
+                try {
+                    const d = JSON.parse(localStorage.getItem(LAMB_KEY) || 'null');
+                    if (d && typeof d.xp === 'number') return d;
+                } catch (e) {}
+                return { xp: 0, grass: 3, hidden: false };
+            }
+            function saveLamb(d) { localStorage.setItem(LAMB_KEY, JSON.stringify(d)); }
+            function lambLevel(xp) { return Math.min(LAMB_STAGES.length, Math.floor(xp / 5) + 1); }
+            function setLambBubble(msg) {
+                const b = document.getElementById('lambBubble');
+                if (!b) return;
+                b.textContent = msg;
+                b.classList.add('show');
+                clearTimeout(window.__lambBT);
+                window.__lambBT = setTimeout(() => b.classList.remove('show'), 3600);
+            }
+            function renderLamb() {
+                const d = loadLamb();
+                const lv = lambLevel(d.xp);
+                const w = document.getElementById('lambWidget');
+                if (w) w.style.display = d.hidden ? 'none' : 'flex';
+                const lvT = document.getElementById('lambLvText');
+                const grT = document.getElementById('lambGrassText');
+                const cSub = document.getElementById('lamb-card-sub');
+                const em = document.getElementById('lambEmoji');
+                if (lvT) lvT.textContent = 'Lv.' + lv + ' ' + LAMB_STAGES[lv - 1];
+                if (grT) grT.textContent = '🌿 牧草 ' + d.grass;
+                if (cSub) cSub.textContent = 'Lv.' + lv + ' ' + LAMB_STAGES[lv - 1] + '・牧草 ' + d.grass;
+                if (em) em.textContent = lv >= 4 ? '🐏' : '🐑';
+            }
+            window.addLambGrass = function (n, toastMsg) {
+                const d = loadLamb();
+                d.grass += n;
+                saveLamb(d);
+                renderLamb();
+                if (toastMsg) showFunToast(toastMsg);
+            };
+            window.petOrFeedLamb = function () {
+                const d = loadLamb();
+                if (d.grass > 0) {
+                    const oldLv = lambLevel(d.xp);
+                    d.grass--;
+                    d.xp++;
+                    saveLamb(d);
+                    renderLamb();
+                    const newLv = lambLevel(d.xp);
+                    if (newLv > oldLv) setLambBubble('🎉 升級啦！進化成「' + LAMB_STAGES[newLv - 1] + '」！');
+                    else setLambBubble(LAMB_LINES[Math.floor(Math.random() * LAMB_LINES.length)]);
+                } else {
+                    setLambBubble('沒有牧草囉～用一下網站小工具就能領！');
+                }
+            };
+            window.toggleLambVisible = function (show) {
+                const d = loadLamb();
+                d.hidden = !show;
+                saveLamb(d);
+                renderLamb();
+                if (show) setLambBubble('咩～我回來囉！');
+            };
+            renderLamb();
+
+            // 使用本站小工具時自動贈送牧草 +1（每日避免狂點洗分，單次點擊給小鼓勵）
+            document.addEventListener('click', function (ev) {
+                const t = ev.target && ev.target.closest && ev.target.closest('.mini-tool-btn, .shortcut-chip');
+                if (t) addLambGrass(1);
+            });
         })();
     </script>
 </body>
